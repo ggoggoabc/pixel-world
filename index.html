@@ -38,7 +38,7 @@
       <div class="flex items-center gap-2.5">
         <span id="brandDot" class="w-3 h-3 rounded-sm bg-emerald-400 animate-pulse"></span>
         <div>
-          <div id="brandHandle" class="text-sm font-black tracking-wider text-white">@civil_pix</div>
+          <a id="brandHandle" href="https://www.instagram.com/civil_pix/" target="_blank" rel="noopener noreferrer" class="block text-sm font-black tracking-wider text-white hover:underline">@civil_pix</a>
           <div id="brandSub" class="text-[11px] text-slate-400 font-semibold">지하 100m 종말 생존 벙커 프로젝트</div>
         </div>
       </div>
@@ -78,18 +78,18 @@
         <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-right shrink-0">
           <div class="text-[11px] text-slate-400 font-semibold">현재 합류 인원</div>
           <div class="text-lg sm:text-xl font-black text-amber-400">
-            <span id="memberCount">1,248</span> <span class="text-xs text-slate-400 font-bold">/ 10,000명</span>
+            <span id="memberCount">2</span> <span class="text-xs text-slate-400 font-bold">/ 10,000명</span>
           </div>
         </div>
       </div>
 
       <!-- Progress Bar -->
       <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-        <div id="progressFill" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-500" style="width: 12.5%"></div>
+        <div id="progressFill" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-500" style="width: 0.02%"></div>
       </div>
       <div class="flex justify-between text-[11px] text-slate-400 font-semibold mt-1.5">
-        <span id="stageLeft">현재 단계: 지하 2층 굴착 완료</span>
-        <span id="stageRight">다음 해금: 2,000명 돌파 시 지하 발전소 가동</span>
+        <span id="stageLeft">현재 단계: 착공 준비 중</span>
+        <span id="stageRight">다음 해금: 100명 돌파 시 1단계 해금</span></div><div class="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2"><span class="text-[11px] text-slate-400">인스타 팔로우 후 원하는 시설·부대를 신청해 보세요</span><a id="followCta" href="https://www.instagram.com/civil_pix/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">인스타 팔로우 (@civil_pix) ↗</a>
       </div>
     </section>
 
@@ -271,16 +271,16 @@
         } catch (e) {}
       }
 
-      const CONFIG = {
+      const FOLLOWER_COUNTS = { civil: 2, military: 9 }; const FOLLOWER_GOAL = 10000; const CONFIG = {
         civil: {
-          handle: '@civil_pix',
+          handle: '@civil_pix', instaUrl: 'https://www.instagram.com/civil_pix/',
           sub: '지하 100m 종말 생존 벙커 프로젝트',
           badge: 'PROJECT BUNKER-100 · 착공 진행 중',
           title: '지하 100m 종말 생존 벙커, 팔로워와 함께 짓습니다',
           desc: '팔로우하면 선착순 10,000명 입주권이 발급되고, 신청한 시설은 다음 32비트 릴스 단면도에 아이디와 함께 실제 시공됩니다.',
-          members: 1248,
-          stageLeft: '현재 단계: 지하 2층 내진 골조 완료',
-          stageRight: '다음 해금: 2,000명 돌파 시 지하 발전소 가동',
+          members: FOLLOWER_COUNTS.civil,
+          stageLeft: '현재 단계: 착공 준비 중',
+          stageRight: '다음 해금: 100명 돌파 시 1단계 해금',
           canvasLabel: 'LIVE 32-BIT 지하 벙커 단면도 (아이디 배지 실시간 반영)',
           formTitle: '다음 화에 시공할 벙커 시설 신청',
           labelItem: '원하는 지하 시설 / 비축물',
@@ -294,23 +294,17 @@
           accent: '#34d399',
           gameTitle: '32비트 벙커 지진 낙석 방어 게임',
           gameDesc: '지하 벙커 위로 떨어지는 낙석을 클릭(터치)해 격파하세요! 3번 맞으면 붕괴됩니다.',
-          entries: [
-            { handle: '@seoul_arch', item: '라면 비축창고', role: '창고장', count: 14 },
-            { handle: '@civil_kim', item: '내진 스프링 기둥', role: '구조팀', count: 9 },
-            { handle: '@subway_99', item: '비상 방수문', role: '방수팀', count: 7 },
-            { handle: '@earth_77', item: '지하 수경농장', role: '농장주', count: 6 },
-            { handle: '@power_k', item: '지하 발전소', role: '전력팀', count: 5 }
-          ]
+          entries: []
         },
         military: {
-          handle: '@pixel.tactical',
+          handle: '@pixel.tactical', instaUrl: 'https://www.instagram.com/pixel.tactical/',
           sub: '32비트 최강 방어 요새 증축 프로젝트',
           badge: 'PROJECT FORTRESS-32 · 방어선 구축 중',
           title: '적 공습을 막는 32비트 최강 요새, 팔로워가 배치합니다',
           desc: '팔로우하면 수비대 군번줄이 발급되고, 댓글·신청으로 고른 무기는 다음 32비트 3D 요격 시뮬레이션에 아이디와 함께 배치됩니다.',
-          members: 2040,
-          stageLeft: '현재 단계: 1차 방공망(단거리) 가동 중',
-          stageRight: '다음 해금: 3,000명 돌파 시 중거리 L-SAM 포대 증설',
+          members: FOLLOWER_COUNTS.military,
+          stageLeft: '현재 단계: 방어선 구축 준비 중',
+          stageRight: '다음 해금: 100명 돌파 시 1단계 방공망 해금',
           canvasLabel: 'LIVE 32-BIT 방어 요새 작전도 (무기·아이디 실시간 배치)',
           formTitle: '요새 방어선에 배치할 무기 신청',
           labelItem: '배치할 무기 / 장비',
@@ -324,13 +318,7 @@
           accent: '#38bdf8',
           gameTitle: '32비트 방공망 미사일 요격 게임',
           gameDesc: '요새로 날아오는 적 미사일을 클릭(터치)해 공중 요격하세요! 3발 피격 시 방어 실패.',
-          entries: [
-            { handle: '@k2_panther', item: 'K2 흑표 전차', role: '전차장', count: 19 },
-            { handle: '@dome_kor', item: '천궁-II 방공포대', role: '포대장', count: 15 },
-            { handle: '@ciws_brrrt', item: '옥상 CIWS', role: '사수', count: 11 },
-            { handle: '@laser_ops', item: '안티드론 레이저', role: '관제관', count: 8 },
-            { handle: '@k9_thunder', item: 'K9 자주포', role: '포반장', count: 6 }
-          ]
+          entries: []
         }
       };
 
@@ -340,7 +328,7 @@
         military: JSON.parse(JSON.stringify(CONFIG.military.entries))
       };
       try {
-        const saved = localStorage.getItem('pixel_portal_entries_v1');
+        const saved = localStorage.getItem('pixel_portal_entries_v2');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed.civil && parsed.military) {
@@ -352,7 +340,7 @@
 
       function saveEntries() {
         try {
-          localStorage.setItem('pixel_portal_entries_v1', JSON.stringify(stateEntries));
+          localStorage.setItem('pixel_portal_entries_v2', JSON.stringify(stateEntries));
         } catch (e) {}
       }
 
@@ -380,7 +368,7 @@
         const isCivil = mode === 'civil';
 
         $('brandDot').className = 'w-3 h-3 rounded-sm animate-pulse ' + (isCivil ? 'bg-emerald-400' : 'bg-sky-400');
-        $('brandHandle').textContent = cfg.handle;
+        $('brandHandle').textContent = cfg.handle; $('brandHandle').href = cfg.instaUrl; const followCta = $('followCta'); if (followCta) { followCta.href = cfg.instaUrl; followCta.textContent = '\uC778\uC2A4\uD0C0 \uD314\uB85C\uC6B0 (' + cfg.handle + ') \u2197'; followCta.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black transition ' + (isCivil ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' : 'bg-sky-400 hover:bg-sky-300 text-slate-950'); }
         $('brandSub').textContent = cfg.sub;
 
         $('btnModeCivil').className = 'px-3 py-1.5 rounded-md text-xs font-bold transition ' +
@@ -397,7 +385,7 @@
         const extra = stateEntries[mode].reduce((s, e) => s + e.count, 0);
         const totalMembers = cfg.members + extra;
         $('memberCount').textContent = totalMembers.toLocaleString('ko-KR');
-        $('progressFill').style.width = Math.min(100, (totalMembers / 10000) * 100).toFixed(1) + '%';
+        $('progressFill').style.width = Math.min(100, (totalMembers / FOLLOWER_GOAL) * 100).toFixed(2) + '%';
         $('stageLeft').textContent = cfg.stageLeft;
         $('stageRight').textContent = cfg.stageRight;
 
@@ -439,12 +427,12 @@
         });
 
         renderAggList();
-        renderPassCard($('passHandleInput').value.trim() || cfg.handle);
+        renderPassCard($('passHandleInput').value.trim());
       }
 
       function renderAggList() {
         const box = $('aggList');
-        const list = [...stateEntries[mode]].sort((a, b) => b.count - a.count);
+        const list = [...stateEntries[mode]].sort((a, b) => b.count - a.count); if (list.length === 0) { box.innerHTML = '<div class="rounded-xl bg-slate-950/70 border border-dashed border-slate-700 px-3 py-4 text-center text-xs text-slate-400">\uC544\uC9C1 \uB4F1\uB85D\uB41C \uC2E0\uCCAD\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uCCAB \uBC88\uC9F8 \uC2E0\uCCAD\uC744 \uB0A8\uACA8\uC8FC\uC138\uC694!</div>'; return; }
         box.innerHTML = '';
         list.forEach((entry, idx) => {
           const card = document.createElement('div');
@@ -489,8 +477,7 @@
 
       // --- Copy Creator Export JSON ---
       $('btnCopyExport').addEventListener('click', () => {
-        const list = [...stateEntries[mode]].sort((a, b) => b.count - a.count);
-        const text = list.map((e) => `${e.handle} | ${e.item} x${e.count} (${e.role})`).join('\n');
+        const list = [...stateEntries[mode]].sort((a, b) => b.count - a.count); if (list.length === 0) { showToast('\uBCF5\uC0AC\uD560 \uC2E0\uCCAD \uB0B4\uC5ED\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.'); return; } const text = list.map((e) => `${e.handle} | ${e.item} x${e.count} (${e.role})`).join('\n');
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(() => showToast('제작자용 집계 목록이 복사되었습니다!'))
             .catch(() => fallbackCopy(text));
@@ -513,12 +500,12 @@
       // --- Pass / Dog-Tag Canvas Renderer ---
       function renderPassCard(rawHandle) {
         const cfg = CONFIG[mode];
-        const handle = rawHandle.startsWith('@') ? rawHandle : '@' + rawHandle;
+        const isPending = !rawHandle || !rawHandle.trim(); const cleanHandle = (rawHandle || '').trim(); const handle = isPending ? (mode === 'civil' ? '\uC785\uC8FC\uAD8C \uBC1C\uAE09 \uB300\uAE30' : '\uAD70\uBC88\uC904 \uBC1C\uAE09 \uB300\uAE30') : (cleanHandle.startsWith('@') ? cleanHandle : '@' + cleanHandle);
         const h = hashStr(mode + ':' + handle.toLowerCase());
-        const num = String((h % 8999) + 1000);
-        const zone = cfg.zones[h % cfg.zones.length];
-        const role = cfg.roles[(h >> 3) % cfg.roles.length];
-        const floor = mode === 'civil' ? `지하 ${(h % 10) + 1}층 · ${(h % 40) + 101}호` : `방어섹터 #${(h % 8) + 1} · SN-${num}`;
+        const num = isPending ? '----' : String((h % 8999) + 1000);
+        const zone = isPending ? '\uC778\uC2A4\uD0C0 ID \uC785\uB825 \uD544\uC694' : cfg.zones[h % cfg.zones.length];
+        const role = isPending ? '\uBBF8\uBC30\uC815' : cfg.roles[(h >> 3) % cfg.roles.length];
+        const floor = isPending ? '\uBC1C\uAE09 \uB300\uAE30 \uC0C1\uD0DC' : mode === 'civil' ? `지하 ${(h % 10) + 1}층 · ${(h % 40) + 101}호` : `방어섹터 #${(h % 8) + 1} · SN-${num}`;
 
         const canvas = $('passCanvas');
         const ctx = canvas.getContext('2d');
@@ -678,7 +665,7 @@
 
             // Draw top 5 user facility badges directly inside bunker rooms!
             const slots = [[54, 78], [180, 78], [54, 130], [180, 130], [54, 182]];
-            const top5 = [...stateEntries.civil].sort((a, b) => b.count - a.count).slice(0, 5);
+            const top5 = [...stateEntries.civil].sort((a, b) => b.count - a.count).slice(0, 5); if (top5.length === 0) { const [sx, sy] = slots[0]; ctx.save(); ctx.strokeStyle = 'rgba(52,211,153,0.5)'; ctx.setLineDash([4, 3]); ctx.strokeRect(sx, sy, 86, 26); ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('\uCCAB \uC2E0\uCCAD \uB300\uAE30 \uC911', sx + 43, sy + 16); ctx.restore(); }
             top5.forEach((entry, i) => {
               const [sx, sy] = slots[i];
               ctx.fillStyle = '#142238';
@@ -732,7 +719,7 @@
 
             // Top 5 user weapons placed around fortress!
             const slots = [[14, 118], [218, 118], [14, 160], [218, 160], [116, 128]];
-            const top5 = [...stateEntries.military].sort((a, b) => b.count - a.count).slice(0, 5);
+            const top5 = [...stateEntries.military].sort((a, b) => b.count - a.count).slice(0, 5); if (top5.length === 0) { const [sx, sy] = slots[0]; ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,0.5)'; ctx.setLineDash([4, 3]); ctx.strokeRect(sx, sy, 86, 26); ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('\uCCAB \uC2E0\uCCAD \uB300\uAE30 \uC911', sx + 43, sy + 16); ctx.restore(); }
             top5.forEach((entry, i) => {
               const [sx, sy] = slots[i];
               ctx.fillStyle = 'rgba(15,23,42,0.92)';
@@ -943,7 +930,7 @@ ctx.beginPath(); ctx.arc(685, 601, 20, 0, Math.PI * 2); ctx.stroke();
 ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px monospace';
 ctx.fillText('BUNKER CORE // PWR OK', 612, 640);
 const slots = [[136, 222], [532, 222], [136, 382], [532, 382], [136, 542]];
-const top5 = [...stateEntries.civil].sort((a, b) => b.count - a.count).slice(0, 5);
+const top5 = [...stateEntries.civil].sort((a, b) => b.count - a.count).slice(0, 5); if (top5.length === 0) { const [sx, sy] = slots[0]; ctx.save(); ctx.strokeStyle = 'rgba(52,211,153,0.5)'; ctx.setLineDash([4, 3]); ctx.strokeRect(sx, sy, 86, 26); ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('\uCCAB \uC2E0\uCCAD \uB300\uAE30 \uC911', sx + 43, sy + 16); ctx.restore(); }
 top5.forEach((entry, i) => {
 const [sx, sy] = slots[i];
 drawBadge(sx, sy, 298, 122, entry, '#34d399', '#10b981');
@@ -1025,7 +1012,7 @@ ctx.fillStyle = deckGrad; ctx.fillRect(0, 585, W, 135);
 ctx.fillStyle = '#475569'; ctx.fillRect(0, 585, W, 5);
 drawRivets(12, 595, W - 12, 595, 36, '#64748b');
 const mSlots = [[8, 590], [198, 590], [388, 590], [578, 590], [768, 590]];
-const top5 = [...stateEntries.military].sort((a, b) => b.count - a.count).slice(0, 5);
+const top5 = [...stateEntries.military].sort((a, b) => b.count - a.count).slice(0, 5); if (top5.length === 0) { const [sx, sy] = slots[0]; ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,0.5)'; ctx.setLineDash([4, 3]); ctx.strokeRect(sx, sy, 86, 26); ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('\uCCAB \uC2E0\uCCAD \uB300\uAE30 \uC911', sx + 43, sy + 16); ctx.restore(); }
 top5.forEach((entry, i) => {
 const [sx, sy] = mSlots[i];
 drawBadge(sx, sy, 184, 122, entry, '#f43f5e', '#fb7185');
