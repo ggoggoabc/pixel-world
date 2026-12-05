@@ -1034,7 +1034,7 @@ requestAnimationFrame(drawWorldLoop);
       let gameRaf = null;
 
       function startGame() {
-      cconst c = $('gameCanvas');
+      const c = $('gameCanvas');
       c.width = 1440;
       c.height = 900;
       gameRunning = true;
@@ -1264,7 +1264,7 @@ requestAnimationFrame(drawWorldLoop);
 
    /*    $('gameCanvas').addEventListener('pointerdown', (e) => {
         if (!gameRunning) return;
-        cconst c = $('gameCanvas');
+        const c = $('gameCanvas');
         const rect = c.getBoundingClientRect();
         const mx = (e.clientX - rect.left) * (c.width / rect.width);
         const my = (e.clientY - rect.top) * (c.height / rect.height);
@@ -1303,7 +1303,7 @@ requestAnimationFrame(drawWorldLoop);
         playTone(620, 0.05, 'sine');
         updateUI();
        /*  if (!gameRaf) {
-          cconst c = $('gameCanvas');
+          const c = $('gameCanvas');
           c.width = 480;
           c.height = 300;
           stepGame();
