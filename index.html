@@ -171,7 +171,31 @@
     .toast-ok {
       padding: 8px 12px; font-size: 12px; font-weight: 800;
       background: rgba(6, 78, 59, 0.9); border: 2px solid #10b981; color: #a7f3d0;
-    }
+    }    .w-full { width: 100%; }
+    .max-w-full { max-width: 100%; }
+    .overflow-hidden { overflow: hidden; }
+    .box-border { box-sizing: border-box; }
+    #noticeBanner { display: none; width: 100%; box-sizing: border-box; background: #020617; border: 2px solid var(--accent); box-shadow: 0 3px 0 #020617; color: var(--accent); font-size: 12px; font-weight: 800; padding: 8px 12px; margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #viewGame { width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; }
+    #viewGame > div { width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+    #viewGame > div > div:first-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    #pwGameTabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    #pwGameTabs button { background: #1e293b; color: #cbd5e1; border: 2px solid var(--border-inner); box-shadow: 0 3px 0 #020617; padding: 8px 12px; font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit; }
+    #pwGameTabs button.bg-cyan-400 { background: var(--accent); color: #020617; border-color: #ffffff; font-weight: 900; }
+    #pwModeBadge { font-size: 11px; font-weight: 800; padding: 4px 10px; background: #020617; border: 2px solid var(--border-inner); color: var(--accent); }
+    #viewGame > div > div:nth-child(2) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; background: #020617; border: 2px solid var(--border-inner); box-sizing: border-box; }
+    #pwTitle { margin: 0; font-size: 15px; font-weight: 900; color: #ffffff; }
+    #pwDesc { margin: 4px 0 0; font-size: 12px; color: #94a3b8; }
+    #viewGame > div > div:nth-child(2) > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    #viewGame > div > div:nth-child(2) > div:last-child > div { font-size: 12px; font-weight: 800; padding: 6px 10px; background: var(--bg-panel); border: 2px solid var(--border-inner); color: #e2e8f0; }
+    #pwScore { color: #fbbf24; }
+    #pwCombo { color: #38bdf8; }
+    #pwBest { color: #34d399; }
+    #pwStartBtn { padding: 8px 14px; font-size: 12px; font-weight: 900; background: var(--accent); color: #020617; border: 2px solid #ffffff; box-shadow: 0 3px 0 #020617; cursor: pointer; font-family: inherit; }
+    #viewGame > div > div:last-child { width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; background: #020617; border: 2px solid var(--border-inner); }
+    #viewGame canvas { width: 100% !important; max-width: 100% !important; height: auto !important; display: block !important; }
+    #viewGame canvas.hidden { display: none !important; }
+    
   </style>
 </head>
 <body class="mode-civil scanline-grid-bg">
@@ -198,6 +222,7 @@
 
     <!-- HERO DASHBOARD -->
     <section class="pixel-box">
+<div id="noticeBanner"></div>
       <div class="hero-top">
         <div style="flex:1;min-width:240px;">
           <div class="badge-row">
@@ -262,7 +287,7 @@
 
       <div class="pixel-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-          <h3 style="margin:0;font-size:15px;font-weight:900;">📋 등록 멤버 명단</h3>
+          <h3 style="margin:0;font-size:15px;font-weight:900;">📋 채택된 시설·무기 명단 (릴스 댓글 선정 기준)</h3>
           <span id="rosterCountBadge" style="font-size:11px;font-weight:800;padding:3px 8px;background:#020617;border:1px solid #475569;color:#cbd5e1;">0명 등록</span>
         </div>
         <div id="rosterList"></div>
@@ -296,7 +321,7 @@
     </section>
 
     <!-- TAB 4: SURVIVAL MINI GAMES -->
-    <section id="viewGame" class="hidden pixel-box">
+    <section id="viewGame" class="hidden pixel-box w-full max-w-full overflow-hidden box-border">
       <div style="text-align:center;padding:30px 0;font-size:13px;color:#94a3b8;">생존 미니게임 모듈 로딩 중...</div>
     </section>
 
@@ -307,7 +332,130 @@
       civil: { members: 2, goal: 100, instaUrl: 'https://www.instagram.com/civil_pix/', googleFormUrl: '', roster: [] },
       military: { members: 10, goal: 100, instaUrl: 'https://www.instagram.com/pixel.tactical/', googleFormUrl: '', roster: [] }
     };
+const SETTINGS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1PS2H8z26FsK1FejFtVezo4Dehn_fv8HdVgWWchyiVeE/gviz/tq?tqx=out:csv&sheet=%EC%84%A4%EC%A0%95';
+const ROSTER_CSV_URL = 'https://docs.google.com/spreadsheets/d/1PS2H8z26FsK1FejFtVezo4Dehn_fv8HdVgWWchyiVeE/gviz/tq?tqx=out:csv&sheet=%EB%AA%85%EB%8B%A8';
 
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  const src = String(text || '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const next = src[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field.trim());
+        field = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(field.trim());
+        rows.push(row);
+        row = [];
+        field = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(field.trim());
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field.trim());
+    rows.push(row);
+  }
+  return rows.filter(r => r.some(cell => cell !== ''));
+}
+
+async function loadGoogleSheetsData() {
+  const ts = Date.now();
+  try {
+    if (SETTINGS_CSV_URL) {
+      const res = await fetch(SETTINGS_CSV_URL + '&_t=' + ts, { cache: 'no-store' });
+      if (res.ok) {
+        const rows = parseCSV(await res.text());
+        if (rows.length > 0) {
+          const headers = rows[0].map(h => h.toLowerCase().trim());
+          const settings = {};
+          if (headers.includes('civil_members') || headers.includes('military_members') || headers.includes('civil_notice') || headers.includes('military_notice')) {
+            const vals = rows[1] || [];
+            headers.forEach((h, idx) => { settings[h] = vals[idx] || ''; });
+          } else {
+            rows.forEach(r => {
+              if (r[0]) settings[r[0].toLowerCase().trim()] = r[1] !== undefined ? r[1] : '';
+            });
+          }
+          if (settings.civil_members !== undefined && settings.civil_members !== '' && !isNaN(Number(settings.civil_members))) {
+            ADMIN_CONFIG.civil.members = Number(settings.civil_members);
+          }
+          if (settings.military_members !== undefined && settings.military_members !== '' && !isNaN(Number(settings.military_members))) {
+            ADMIN_CONFIG.military.members = Number(settings.military_members);
+          }
+          if (settings.civil_notice !== undefined) {
+            ADMIN_CONFIG.civil.notice = String(settings.civil_notice).trim();
+          }
+          if (settings.military_notice !== undefined) {
+            ADMIN_CONFIG.military.notice = String(settings.military_notice).trim();
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Settings CSV load failed:', e);
+  }
+  try {
+    if (ROSTER_CSV_URL) {
+      const res = await fetch(ROSTER_CSV_URL + '&_t=' + ts, { cache: 'no-store' });
+      if (res.ok) {
+        const rows = parseCSV(await res.text());
+        if (rows.length >= 1) {
+          const headers = rows[0].map(h => h.toLowerCase().trim());
+          const idxMode = headers.indexOf('mode');
+          const idxHandle = headers.indexOf('handle');
+          const idxItem = headers.indexOf('item');
+          const idxRole = headers.indexOf('role');
+          const idxApproved = headers.indexOf('approved');
+          const civilList = [];
+          const militaryList = [];
+          for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            const approved = (idxApproved >= 0 ? (r[idxApproved] || '') : '').trim().toUpperCase();
+            if (!['O', 'Y', 'TRUE', '1'].includes(approved)) continue;
+            const mode = (idxMode >= 0 ? (r[idxMode] || '') : '').trim().toLowerCase();
+            const entry = {
+              id: idxHandle >= 0 ? (r[idxHandle] || '') : '',
+              facility: idxItem >= 0 ? (r[idxItem] || '') : '',
+              role: idxRole >= 0 ? (r[idxRole] || '') : ''
+            };
+            if (mode === 'civil') civilList.push(entry);
+            else if (mode === 'military') militaryList.push(entry);
+          }
+          ADMIN_CONFIG.civil.roster = civilList;
+          ADMIN_CONFIG.military.roster = militaryList;
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Roster CSV load failed:', e);
+  }
+  if (typeof updateUI === 'function') updateUI();
+}
+    
     const ROADMAP_DATA = {
       civil: [
         { lv: 'Lv.0', req: 0, title: '삽뜨기', desc: '맨땅 측량 & 지하 1층 기초 굴착 시작' },
@@ -381,6 +529,17 @@
 
     function updateUI() {
       const cfg = ADMIN_CONFIG[currentMode];
+const bannerEl = document.getElementById('noticeBanner');
+if (bannerEl) {
+const noticeText = String(cfg.notice || '').trim();
+if (noticeText) {
+bannerEl.textContent = '📢 ' + noticeText;
+bannerEl.style.display = 'block';
+} else {
+bannerEl.textContent = '';
+bannerEl.style.display = 'none';
+}
+}
       const members = cfg.members;
       const goal = cfg.goal || 100;
       const pct = Math.min(100, Math.round((members / goal) * 100));
@@ -498,7 +657,7 @@
       if (!listEl) return;
 
       if (roster.length === 0) {
-        listEl.innerHTML = `<div class="roster-empty">1호 창립 멤버 신청 대기 중</div>`;
+        listEl.innerHTML = `<div class="roster-empty">댓글로 채택된 1호 시설/무기를 기다리고 있습니다.</div>`;
         return;
       }
       listEl.innerHTML = `<div class="grid-3">` + roster.map((m, idx) => `
@@ -750,6 +909,7 @@
 
     setMode(detectInitialMode(), false);
     requestAnimationFrame(renderLoop);
+loadGoogleSheetsData();
   </script>
   <script src="games.js"></script>
 </body>
