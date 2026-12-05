@@ -623,7 +623,7 @@
 
       // --- LIVE 32-BIT WORLD CANVAS ANIMATION ---
       let worldTime = 0;
-      function drawWorldLoop() {
+      /* function drawWorldLoop() {
         const canvas = $('worldCanvas');
         if (activeTab === 'scene' && canvas) {
           const rect = canvas.getBoundingClientRect();
@@ -750,7 +750,286 @@
           }
         }
         requestAnimationFrame(drawWorldLoop);
+      } */
+      function drawWorldLoop() {
+        const canvas = $('worldCanvas');
+if (activeTab === 'scene' && canvas) {
+const rect = canvas.getBoundingClientRect();
+if (rect.width > 10 && (canvas.width !== 960 || canvas.height !== 720)) {
+canvas.width = 960;
+canvas.height = 720;
+}
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = true;
+const W = canvas.width, H = canvas.height;
+worldTime += 0.03;
+const drawRivets = (x1, y1, x2, y2, step, color) => {
+ctx.fillStyle = color || '#94a3b8';
+const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+const n = Math.max(1, Math.floor(len / step));
+for (let k = 0; k <= n; k++) {
+const rx = x1 + (dx * k) / n, ry = y1 + (dy * k) / n;
+ctx.beginPath(); ctx.arc(rx, ry, 2, 0, Math.PI * 2); ctx.fill();
+}
+};
+const drawBadge = (sx, sy, bw, bh, entry, accent, ledColor) => {
+const bg = ctx.createLinearGradient(sx, sy, sx, sy + bh);
+bg.addColorStop(0, 'rgba(15, 23, 42, 0.94)');
+bg.addColorStop(1, 'rgba(7, 11, 22, 0.96)');
+ctx.fillStyle = bg;
+ctx.fillRect(sx, sy, bw, bh);
+ctx.strokeStyle = accent;
+ctx.lineWidth = 2;
+ctx.strokeRect(sx + 1, sy + 1, bw - 2, bh - 2);
+ctx.fillStyle = accent;
+ctx.fillRect(sx, sy, 10, 3); ctx.fillRect(sx, sy, 3, 10);
+ctx.fillRect(sx + bw - 10, sy + bh - 3, 10, 3); ctx.fillRect(sx + bw - 3, sy + bh - 10, 3, 10);
+const pulse = 0.65 + 0.35 * Math.sin(worldTime * 4 + sx);
+ctx.save();
+ctx.fillStyle = ledColor;
+ctx.shadowColor = ledColor;
+ctx.shadowBlur = 8 * pulse;
+ctx.beginPath(); ctx.arc(sx + bw - 14, sy + 14, 4.5, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+ctx.fillStyle = '#e2e8f0';
+ctx.font = 'bold 14px "Pretendard", "Noto Sans KR", sans-serif';
+ctx.fillText(entry.handle.slice(0, 14), sx + 12, sy + 24);
+ctx.fillStyle = accent;
+ctx.font = '600 13px "Pretendard", "Noto Sans KR", sans-serif';
+ctx.fillText(entry.item.slice(0, 13), sx + 12, sy + 48);
+const qText = `x${entry.count}`;
+ctx.font = 'bold 13px monospace';
+const qw = ctx.measureText(qText).width + 14;
+ctx.fillStyle = 'rgba(255,255,255,0.08)';
+ctx.fillRect(sx + 12, sy + bh - 30, qw, 20);
+ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+ctx.lineWidth = 1;
+ctx.strokeRect(sx + 12, sy + bh - 30, qw, 20);
+ctx.fillStyle = '#facc15';
+ctx.fillText(qText, sx + 19, sy + bh - 16);
+};
+  if (mode === 'civil') {
+const sky = ctx.createLinearGradient(0, 0, 0, 176);
+sky.addColorStop(0, '#050b1a');
+sky.addColorStop(0.6, '#0f2040');
+sky.addColorStop(1, '#1e3a5f');
+ctx.fillStyle = sky;
+ctx.fillRect(0, 0, W, 176);
+for (let s = 0; s < 48; s++) {
+const sx = (s * 197 + 31) % W;
+const sy = (s * 73 + 11) % 105;
+const tw = 0.4 + 0.6 * Math.abs(Math.sin(worldTime * 2 + s));
+ctx.fillStyle = `rgba(226, 232, 240, ${tw})`;
+ctx.fillRect(sx, sy, s % 3 === 0 ? 2 : 1.5, s % 3 === 0 ? 2 : 1.5);
+}
+ctx.save();
+ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+ctx.beginPath(); ctx.arc(820, 46, 26, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fef08a';
+ctx.beginPath(); ctx.arc(820, 46, 13, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#0a162d';
+ctx.beginPath(); ctx.arc(825, 42, 11, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+ctx.fillStyle = '#0b1528';
+const bgBld = [[20,90,55],[85,72,65],[160,84,50],[240,65,70],[330,80,60],[540,70,75],[635,88,55],[710,62,70],[800,82,65],[880,75,60]];
+bgBld.forEach(([bx, by, bw]) => ctx.fillRect(bx, by, bw, 158 - by));
+const blds = [[35,58,76,'#1e293b','#334155'],[125,38,84,'#172554','#1e3a8a'],[225,68,72,'#1e293b','#475569'],[315,48,88,'#0f172a','#334155'],[555,42,92,'#1e293b','#334155'],[665,64,78,'#172554','#1e3a8a'],[765,46,86,'#0f172a','#334155'],[865,70,68,'#1e293b','#475569']];
+blds.forEach(([bx, by, bw, c1, c2], idx) => {
+const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
+bg.addColorStop(0, c2); bg.addColorStop(0.25, c1); bg.addColorStop(1, '#090f1d');
+ctx.fillStyle = bg;
+ctx.fillRect(bx, by, bw, 156 - by);
+ctx.fillStyle = 'rgba(255,255,255,0.12)';
+ctx.fillRect(bx, by, bw, 3);
+ctx.fillStyle = '#334155';
+ctx.fillRect(bx + bw * 0.5 - 1, by - 14, 2, 14);
+if (Math.sin(worldTime * 3 + idx) > 0.2) {
+ctx.fillStyle = '#ef4444';
+ctx.beginPath(); ctx.arc(bx + bw * 0.5, by - 15, 2.5, 0, Math.PI * 2); ctx.fill();
+}
+for (let wy = by + 10; wy < 142; wy += 14) {
+for (let wx = bx + 10; wx < bx + bw - 12; wx += 14) {
+const lit = ((wx + wy + idx * 7) % 5) !== 0;
+ctx.fillStyle = lit ? ((wx + idx) % 3 === 0 ? '#bae6fd' : '#fde047') : '#0f172a';
+ctx.fillRect(wx, wy, 7, 8);
+}
+}
+});
+ctx.fillStyle = '#1e293b';
+ctx.fillRect(0, 156, W, 20);
+ctx.fillStyle = '#475569';
+for (let rx = 10; rx < W; rx += 40) ctx.fillRect(rx, 165, 22, 2);
+for (let lx = 60; lx < W; lx += 180) {
+ctx.fillStyle = '#64748b'; ctx.fillRect(lx, 134, 3, 22); ctx.fillRect(lx, 134, 10, 2);
+const lg = ctx.createRadialGradient(lx + 8, 138, 2, lx + 8, 156, 26);
+lg.addColorStop(0, 'rgba(253, 224, 71, 0.38)'); lg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx + 8, 148, 26, 0, Math.PI * 2); ctx.fill();
+}
+for (let c = 0; c < 3; c++) {
+const cx = ((worldTime * (45 + c * 18) + c * 310) % (W + 80)) - 40;
+const cy = c % 2 === 0 ? 159 : 168;
+ctx.fillStyle = c === 0 ? '#38bdf8' : (c === 1 ? '#f59e0b' : '#34d399');
+ctx.fillRect(cx, cy, 22, 7);
+ctx.fillStyle = '#fef08a';
+ctx.fillRect(cx + 20, cy + 2, 3, 3);
+}
+const strata = [[176, 100, '#5c3d28', '#4a301f'], [276, 120, '#4a301f', '#382418'], [396, 130, '#382418', '#271912'], [526, 194, '#271912', '#130e10']];
+strata.forEach(([sy, sh, sc1, sc2]) => {
+const sg = ctx.createLinearGradient(0, sy, 0, sy + sh);
+sg.addColorStop(0, sc1); sg.addColorStop(1, sc2);
+ctx.fillStyle = sg; ctx.fillRect(0, sy, W, sh);
+});
+for (let k = 0; k < 140; k++) {
+const rx = (k * 137 + 19) % W;
+const ry = 182 + ((k * 89 + 7) % 525);
+ctx.fillStyle = k % 4 === 0 ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.28)';
+ctx.fillRect(rx, ry, 4 + (k % 5), 2 + (k % 3));
+}
+ctx.fillStyle = '#090d16';
+ctx.fillRect(102, 192, 756, 496);
+const frameGrad = ctx.createLinearGradient(110, 200, 850, 680);
+frameGrad.addColorStop(0, '#475569'); frameGrad.addColorStop(0.5, '#334155'); frameGrad.addColorStop(1, '#1e293b');
+ctx.strokeStyle = frameGrad; ctx.lineWidth = 10;
+ctx.strokeRect(110, 200, 740, 480);
+drawRivets(110, 200, 850, 200, 32, '#94a3b8');
+drawRivets(110, 680, 850, 680, 32, '#94a3b8');
+drawRivets(110, 200, 110, 680, 32, '#94a3b8');
+drawRivets(850, 200, 850, 680, 32, '#94a3b8');
+const roomBg = ctx.createLinearGradient(115, 205, 115, 675);
+roomBg.addColorStop(0, '#131c2e'); roomBg.addColorStop(0.5, '#0f172a'); roomBg.addColorStop(1, '#0a101d');
+ctx.fillStyle = roomBg; ctx.fillRect(115, 205, 730, 470);
+[205, 362, 519].forEach((fy) => {
+if (fy > 205) {
+ctx.fillStyle = '#334155'; ctx.fillRect(115, fy - 8, 730, 12);
+ctx.fillStyle = '#64748b'; ctx.fillRect(115, fy - 8, 730, 2);
+drawRivets(124, fy - 2, 840, fy - 2, 36, '#94a3b8');
+}
+[235, 645].forEach((lx) => {
+ctx.fillStyle = '#e0f2fe'; ctx.fillRect(lx, fy + 4, 80, 4);
+const cone = ctx.createLinearGradient(lx, fy + 8, lx, fy + 110);
+cone.addColorStop(0, 'rgba(56, 189, 248, 0.14)'); cone.addColorStop(1, 'rgba(56, 189, 248, 0)');
+ctx.fillStyle = cone;
+ctx.beginPath(); ctx.moveTo(lx, fy + 8); ctx.lineTo(lx + 80, fy + 8); ctx.lineTo(lx + 115, fy + 115); ctx.lineTo(lx - 35, fy + 115); ctx.closePath(); ctx.fill();
+});
+});
+const pipeColors = [['#0ea5e9', 124], ['#f59e0b', 832], ['#10b981', 840]];
+pipeColors.forEach(([pc, px]) => {
+ctx.fillStyle = '#1e293b'; ctx.fillRect(px - 2, 208, 7, 464);
+ctx.fillStyle = pc; ctx.fillRect(px, 208, 3, 464);
+const flowY = 212 + ((worldTime * 60 + px) % 440);
+ctx.fillStyle = '#ffffff'; ctx.fillRect(px, flowY, 3, 12);
+});
+ctx.fillStyle = '#070b12'; ctx.fillRect(445, 206, 70, 468);
+ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.strokeRect(445, 206, 70, 468);
+ctx.fillStyle = '#334155'; ctx.fillRect(452, 206, 3, 468); ctx.fillRect(505, 206, 3, 468);
+const elevY = 230 + Math.sin(worldTime * 0.9) * 185 + 185;
+ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
+ctx.beginPath(); ctx.moveTo(474, 206); ctx.lineTo(474, elevY); ctx.moveTo(486, 206); ctx.lineTo(486, elevY); ctx.stroke();
+ctx.fillStyle = '#475569'; ctx.fillRect(458, elevY, 44, 52);
+ctx.fillStyle = '#38bdf8'; ctx.fillRect(464, elevY + 10, 32, 22);
+ctx.fillStyle = '#facc15'; ctx.fillRect(477, elevY - 4, 6, 4);
+ctx.fillStyle = '#1e293b'; ctx.fillRect(545, 552, 280, 98);
+ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.strokeRect(545, 552, 280, 98);
+const coreGlow = 0.5 + 0.5 * Math.sin(worldTime * 3.5);
+ctx.fillStyle = `rgba(14, 165, 233, ${0.25 + coreGlow * 0.35})`;
+ctx.beginPath(); ctx.arc(685, 601, 28, 0, Math.PI * 2); ctx.fill();
+ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+ctx.beginPath(); ctx.arc(685, 601, 20, 0, Math.PI * 2); ctx.stroke();
+ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px monospace';
+ctx.fillText('BUNKER CORE // PWR OK', 612, 640);
+const slots = [[135, 232], [545, 232], [135, 392], [545, 392], [135, 552]];
+const top5 = [...stateEntries.civil].sort((a, b) => b.count - a.count).slice(0, 5);
+top5.forEach((entry, i) => {
+const [sx, sy] = slots[i];
+drawBadge(sx, sy, 280, 98, entry, '#34d399', '#10b981');
+});
+} else {
+  const nSky = ctx.createLinearGradient(0, 0, 0, 585);
+nSky.addColorStop(0, '#020617'); nSky.addColorStop(0.55, '#091326'); nSky.addColorStop(1, '#122442');
+ctx.fillStyle = nSky; ctx.fillRect(0, 0, W, 585);
+ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)'; ctx.lineWidth = 1;
+for (let gx = 0; gx < W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 585); ctx.stroke(); }
+for (let gy = 0; gy < 585; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+for (let s = 0; s < 65; s++) {
+const sx = (s * 173 + 29) % W;
+const sy = (s * 97 + 13) % 420;
+const tw = 0.35 + 0.65 * Math.abs(Math.sin(worldTime * 2.2 + s));
+ctx.fillStyle = `rgba(226, 232, 240, ${tw})`;
+ctx.fillRect(sx, sy, s % 4 === 0 ? 2.5 : 1.5, s % 4 === 0 ? 2.5 : 1.5);
+}
+ctx.fillStyle = '#091122';
+ctx.beginPath(); ctx.moveTo(0, 585);
+[[0,530],[90,480],[185,515],[290,460],[400,510],[510,470],[630,520],[740,465],[850,505],[960,485],[960,585]].forEach(([mx, my]) => ctx.lineTo(mx, my));
+ctx.closePath(); ctx.fill();
+const cx = 480, cy = 585;
+const domeGrad = ctx.createRadialGradient(cx, cy, 80, cx, cy, 385);
+domeGrad.addColorStop(0, 'rgba(56, 189, 248, 0.02)'); domeGrad.addColorStop(1, 'rgba(56, 189, 248, 0.11)');
+ctx.fillStyle = domeGrad;
+ctx.beginPath(); ctx.arc(cx, cy, 380, Math.PI, 0); ctx.closePath(); ctx.fill();
+[[380, '#facc15', [12, 8]], [300, '#c084fc', [8, 6]], [220, '#38bdf8', []]].forEach(([r, col, dash], di) => {
+ctx.save();
+ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+ctx.shadowColor = col; ctx.shadowBlur = 10;
+ctx.setLineDash(dash);
+ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0); ctx.stroke();
+const pulseAng = Math.PI + ((worldTime * (0.7 + di * 0.25)) % Math.PI);
+ctx.setLineDash([]); ctx.lineWidth = 4;
+ctx.beginPath(); ctx.arc(cx, cy, r, pulseAng - 0.15, pulseAng + 0.15); ctx.stroke();
+ctx.restore();
+});
+const ang = -Math.PI + ((worldTime * 1.15) % Math.PI);
+const rGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 375);
+rGrad.addColorStop(0, 'rgba(56, 189, 248, 0.28)'); rGrad.addColorStop(1, 'rgba(56, 189, 248, 0.04)');
+ctx.fillStyle = rGrad;
+ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 375, ang - 0.24, ang); ctx.closePath(); ctx.fill();
+ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * 375, cy + Math.sin(ang) * 375); ctx.stroke();
+[[310, 290], [640, 260], [520, 210]].forEach(([bx, by], bi) => {
+const bAlpha = Math.max(0, Math.sin(worldTime * 3 + bi * 2));
+ctx.fillStyle = `rgba(244, 63, 94, ${bAlpha})`;
+ctx.beginPath(); ctx.arc(bx, by, 4, 0, Math.PI * 2); ctx.fill();
+});
+[175, 785].forEach((tx, ti) => {
+ctx.fillStyle = '#334155'; ctx.fillRect(tx - 24, 563, 48, 22);
+ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(tx, 563, 18, Math.PI, 0); ctx.fill();
+const aim = -Math.PI * 0.5 + Math.sin(worldTime * 1.3 + ti * 2) * 0.45;
+ctx.save(); ctx.translate(tx, 558); ctx.rotate(aim);
+ctx.fillStyle = '#94a3b8'; ctx.fillRect(-5, -28, 4, 24); ctx.fillRect(2, -28, 4, 24);
+ctx.restore();
+ctx.fillStyle = '#f43f5e'; ctx.fillRect(tx - 3, 554, 6, 4);
+});
+[295, 665].forEach((sx) => {
+ctx.fillStyle = '#1e293b'; ctx.fillRect(sx - 26, 568, 52, 17);
+ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - 18, 571, 36, 14);
+ctx.fillStyle = '#e2e8f0'; ctx.fillRect(sx - 5, 556, 10, 22);
+ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(sx - 5, 556); ctx.lineTo(sx, 544); ctx.lineTo(sx + 5, 556); ctx.closePath(); ctx.fill();
+ctx.fillStyle = Math.sin(worldTime * 5) > 0 ? '#facc15' : '#713f12';
+ctx.fillRect(sx - 24, 564, 5, 4); ctx.fillRect(sx + 19, 564, 5, 4);
+});
+const citGrad = ctx.createLinearGradient(425, 500, 535, 585);
+citGrad.addColorStop(0, '#475569'); citGrad.addColorStop(0.5, '#334155'); citGrad.addColorStop(1, '#1e293b');
+ctx.fillStyle = citGrad; ctx.fillRect(425, 515, 110, 70);
+ctx.fillRect(450, 488, 60, 27);
+ctx.fillStyle = '#38bdf8'; ctx.fillRect(458, 496, 44, 7);
+ctx.fillStyle = '#94a3b8'; ctx.fillRect(478, 464, 4, 24);
+ctx.fillStyle = Math.sin(worldTime * 4) > 0 ? '#ef4444' : '#7f1d1d';
+ctx.beginPath(); ctx.arc(480, 462, 3.5, 0, Math.PI * 2); ctx.fill();
+const deckGrad = ctx.createLinearGradient(0, 585, 0, 720);
+deckGrad.addColorStop(0, '#1e293b'); deckGrad.addColorStop(0.2, '#0f172a'); deckGrad.addColorStop(1, '#020617');
+ctx.fillStyle = deckGrad; ctx.fillRect(0, 585, W, 135);
+ctx.fillStyle = '#475569'; ctx.fillRect(0, 585, W, 5);
+drawRivets(12, 595, W - 12, 595, 36, '#64748b');
+const mSlots = [[16, 606], [204, 606], [392, 606], [580, 606], [768, 606]];
+const top5 = [...stateEntries.military].sort((a, b) => b.count - a.count).slice(0, 5);
+top5.forEach((entry, i) => {
+const [sx, sy] = mSlots[i];
+drawBadge(sx, sy, 176, 96, entry, '#f43f5e', '#fb7185');
+});
+}
+}
+requestAnimationFrame(drawWorldLoop);
       }
+      
 
       // --- MINI-GAME LOOP ---
       let gameRunning = false;
