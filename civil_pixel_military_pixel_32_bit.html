@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIVIL PIXEL & MILITARY PIXEL — 32-Bit 참여형 세계관 포털</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background-color: #080d18;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .pixel-border {
+      box-shadow: 0 0 0 2px #1e293b, 0 4px 0 0 #020617;
+    }
+    .pixel-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .scanline-bg {
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(56, 189, 248, 0.03) 0px,
+        rgba(56, 189, 248, 0.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+  </style>
+</head>
+<body class="min-h-screen scanline-bg pb-16">
+  <!-- Top Header & Channel Switcher -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span id="brandDot" class="w-3 h-3 rounded-sm bg-emerald-400 animate-pulse"></span>
+        <div>
+          <div id="brandHandle" class="text-sm font-black tracking-wider text-white">@civil_pix</div>
+          <div id="brandSub" class="text-[11px] text-slate-400 font-semibold">지하 100m 종말 생존 벙커 프로젝트</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-800">
+          <button id="btnModeCivil" type="button" class="px-3 py-1.5 rounded-md text-xs font-bold transition">
+            토목 벙커
+          </button>
+          <button id="btnModeMilitary" type="button" class="px-3 py-1.5 rounded-md text-xs font-bold transition">
+            밀리터리 요새
+          </button>
+        </div>
+        <button id="btnSoundToggle" type="button" title="레트로 효과음 켜기/끄기"
+          class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-slate-300 hover:text-white">
+          SFX ON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+    <!-- Hero Progress Card -->
+    <section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 pixel-border">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+        <div>
+          <span id="heroBadge" class="inline-block px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold tracking-wide mb-1.5">
+            PROJECT BUNKER-100 · 착공 진행 중
+          </span>
+          <h1 id="heroTitle" class="text-xl sm:text-2xl font-black text-white leading-tight">
+            지하 100m 종말 생존 벙커, 팔로워와 함께 짓습니다
+          </h1>
+          <p id="heroDesc" class="text-xs sm:text-sm text-slate-400 mt-1">
+            팔로우하면 선착순 10,000명 입주권이 발급되고, 신청한 시설은 다음 32비트 릴스 단면도에 아이디와 함께 실제 시공됩니다.
+          </p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-right shrink-0">
+          <div class="text-[11px] text-slate-400 font-semibold">현재 합류 인원</div>
+          <div class="text-lg sm:text-xl font-black text-amber-400">
+            <span id="memberCount">1,248</span> <span class="text-xs text-slate-400 font-bold">/ 10,000명</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+        <div id="progressFill" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-500" style="width: 12.5%"></div>
+      </div>
+      <div class="flex justify-between text-[11px] text-slate-400 font-semibold mt-1.5">
+        <span id="stageLeft">현재 단계: 지하 2층 굴착 완료</span>
+        <span id="stageRight">다음 해금: 2,000명 돌파 시 지하 발전소 가동</span>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-3 gap-2">
+      <button id="tabScene" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border transition">
+        1. 실시간 32비트 도면
+      </button>
+      <button id="tabPass" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border transition">
+        2. 내 입주권 / 군번줄
+      </button>
+      <button id="tabGame" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border transition">
+        3. 생존 미니게임
+      </button>
+    </nav>
+
+    <!-- VIEW 1: Live 32-Bit Canvas + Facility/Weapon Submission + Aggregator -->
+    <section id="viewScene" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <!-- Interactive 32-bit Canvas -->
+        <div class="lg:col-span-3 rounded-2xl bg-slate-900 border border-slate-800 p-3 flex flex-col">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <span id="canvasLabel" class="text-xs font-extrabold text-cyan-300">LIVE 32-BIT 단면도 (아이디 배지 실시간 반영)</span>
+            <span class="text-[11px] text-slate-400">30fps 픽셀 렌더</span>
+          </div>
+          <div class="relative w-full aspect-[4/3] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+            <canvas id="worldCanvas" class="w-full h-full pixel-canvas block"></canvas>
+          </div>
+        </div>
+
+        <!-- Request Submission Form -->
+        <div class="lg:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div>
+              <h2 id="formTitle" class="text-base font-black text-white">다음 화에 시공할 시설 신청</h2>
+              <p id="formHint" class="text-xs text-slate-400 mt-0.5">
+                신청하면 왼쪽 32비트 도면에 즉시 반영되고, 인기 항목은 다음 릴스에 @아이디와 함께 박제됩니다.
+              </p>
+            </div>
+            <form id="submitForm" class="space-y-2.5">
+              <div>
+                <label for="inputHandle" class="block text-xs font-bold text-slate-300 mb-1">인스타그램 아이디</label>
+                <input id="inputHandle" type="text" required maxlength="24" placeholder="@my_insta_id"
+                  class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label id="labelItem" for="inputItem" class="block text-xs font-bold text-slate-300 mb-1">원하는 시설 / 짐</label>
+                <input id="inputItem" type="text" required maxlength="18" placeholder="예: 라면 비축창고, 지하 헬스장"
+                  class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label for="inputRole" class="block text-xs font-bold text-slate-300 mb-1">희망 직책 (선택)</label>
+                <input id="inputRole" type="text" maxlength="16" placeholder="예: 비상 방수팀장, 라면 감별사"
+                  class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <button id="btnSubmitItem" type="submit"
+                class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition">
+                32비트 도면에 바로 배치하기
+              </button>
+            </form>
+          </div>
+
+          <!-- Quick Popular Chips -->
+          <div>
+            <div class="text-[11px] font-bold text-slate-400 mb-1.5">인기 빠른 선택 (클릭 시 자동 입력)</div>
+            <div id="quickChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Creator Aggregator Board (Shows how comments/requests turn into counts like 라면 x58) -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-black text-white">실시간 신청 집계 보드 (릴스 제작용 자동 카운트)</h3>
+            <p class="text-[11px] text-slate-400">중복 신청은 자동으로 합산되며, 버튼 한 번으로 다음 릴스 제작용 JSON 목록을 복사할 수 있습니다.</p>
+          </div>
+          <button id="btnCopyExport" type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-cyan-300 transition">
+            제작자용 목록 복사
+          </button>
+        </div>
+        <div id="aggList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Boarding Pass / Tactical Dog-Tag Generator -->
+    <section id="viewPass" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+          <div>
+            <h2 id="passHeading" class="text-lg font-black text-white">내 32비트 지하 벙커 입주권 발급</h2>
+            <p class="text-xs text-slate-400 mt-1">
+              인스타 아이디를 입력하면 고유 구역·층수·번호가 자동 배정됩니다. 카드를 저장해 인스타 스토리에 태그(@civil_pix / @pixel.tactical)해 보세요!
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label for="passHandleInput" class="block text-xs font-bold text-slate-300 mb-1">인스타그램 아이디</label>
+              <input id="passHandleInput" type="text" maxlength="24" placeholder="@your_id"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div class="flex gap-2">
+              <button id="btnGenPass" type="button"
+                class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition">
+                입주권 발급하기
+              </button>
+              <button id="btnDownloadPass" type="button"
+                class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition">
+                PNG 저장
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-col items-center">
+          <div class="text-xs font-bold text-slate-400 mb-2">발급된 32비트 공식 카드 미리보기</div>
+          <canvas id="passCanvas" width="480" height="280" class="w-full max-w-[480px] h-auto rounded-xl border border-slate-700 pixel-canvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Playable 32-Bit Mini-Game -->
+    <section id="viewGame" class="hidden space-y-4">
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="gameTitle" class="text-base font-black text-white">32비트 벙커 방어 시뮬레이션</h2>
+            <p id="gameDesc" class="text-xs text-slate-400">떨어지는 낙석/미사일을 클릭(또는 터치)해서 요격하세요! 3발 놓치면 게임 오버.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="text-xs font-extrabold text-amber-400">점수: <span id="gameScore">0</span></div>
+            <div class="text-xs font-extrabold text-rose-400">내구도: <span id="gameLives">3</span></div>
+            <button id="btnStartGame" type="button"
+              class="px-3.5 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs transition">
+              게임 시작
+            </button>
+          </div>
+        </div>
+        <div class="relative w-full aspect-[16/10] max-h-[380px] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+          <canvas id="gameCanvas" class="w-full h-full pixel-canvas block cursor-crosshair"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-cyan-400 text-xs font-bold text-cyan-200 shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+      완료되었습니다!
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      // --- URL param detection (?mode=civil or ?mode=military) ---
+      const params = new URLSearchParams(window.location.search);
+      let mode = params.get('mode') === 'military' ? 'military' : 'civil';
+      let activeTab = 'scene';
+      let soundOn = true;
+      let audioCtx = null;
+
+      function playTone(freq, dur, type) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'square';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (e) {}
+      }
+
+      const CONFIG = {
+        civil: {
+          handle: '@civil_pix',
+          sub: '지하 100m 종말 생존 벙커 프로젝트',
+          badge: 'PROJECT BUNKER-100 · 착공 진행 중',
+          title: '지하 100m 종말 생존 벙커, 팔로워와 함께 짓습니다',
+          desc: '팔로우하면 선착순 10,000명 입주권이 발급되고, 신청한 시설은 다음 32비트 릴스 단면도에 아이디와 함께 실제 시공됩니다.',
+          members: 1248,
+          stageLeft: '현재 단계: 지하 2층 내진 골조 완료',
+          stageRight: '다음 해금: 2,000명 돌파 시 지하 발전소 가동',
+          canvasLabel: 'LIVE 32-BIT 지하 벙커 단면도 (아이디 배지 실시간 반영)',
+          formTitle: '다음 화에 시공할 벙커 시설 신청',
+          labelItem: '원하는 지하 시설 / 비축물',
+          itemPh: '예: 라면 비축창고, 지하 발전소, 비상 방수문',
+          quick: ['라면 비축창고', '내진 스프링 기둥', '지하 수경농장', '비상 방수문', '지하 발전소'],
+          passHeading: '내 32비트 지하 벙커 입주권 발급',
+          passBtn: '입주권 발급하기',
+          cardTitle: 'CIVIL PIXEL · BUNKER-100 PASS',
+          zones: ['A구역 (내진 코어)', 'B구역 (식량 창고)', 'C구역 (발전실)', 'D구역 (지하 농장)'],
+          roles: ['내진 구조 감독관', '비상 방수팀장', '라면 창고 관리자', '지하수 정화 기사', '환기 덕트 기술자'],
+          accent: '#34d399',
+          gameTitle: '32비트 벙커 지진 낙석 방어 게임',
+          gameDesc: '지하 벙커 위로 떨어지는 낙석을 클릭(터치)해 격파하세요! 3번 맞으면 붕괴됩니다.',
+          entries: [
+            { handle: '@seoul_arch', item: '라면 비축창고', role: '창고장', count: 14 },
+            { handle: '@civil_kim', item: '내진 스프링 기둥', role: '구조팀', count: 9 },
+            { handle: '@subway_99', item: '비상 방수문', role: '방수팀', count: 7 },
+            { handle: '@earth_77', item: '지하 수경농장', role: '농장주', count: 6 },
+            { handle: '@power_k', item: '지하 발전소', role: '전력팀', count: 5 }
+          ]
+        },
+        military: {
+          handle: '@pixel.tactical',
+          sub: '32비트 최강 방어 요새 증축 프로젝트',
+          badge: 'PROJECT FORTRESS-32 · 방어선 구축 중',
+          title: '적 공습을 막는 32비트 최강 요새, 팔로워가 배치합니다',
+          desc: '팔로우하면 수비대 군번줄이 발급되고, 댓글·신청으로 고른 무기는 다음 32비트 3D 요격 시뮬레이션에 아이디와 함께 배치됩니다.',
+          members: 2040,
+          stageLeft: '현재 단계: 1차 방공망(단거리) 가동 중',
+          stageRight: '다음 해금: 3,000명 돌파 시 중거리 L-SAM 포대 증설',
+          canvasLabel: 'LIVE 32-BIT 방어 요새 작전도 (무기·아이디 실시간 배치)',
+          formTitle: '요새 방어선에 배치할 무기 신청',
+          labelItem: '배치할 무기 / 장비',
+          itemPh: '예: K2 흑표, 천궁-II, 옥상 CIWS',
+          quick: ['K2 흑표 전차', '천궁-II 방공포대', '옥상 CIWS', '안티드론 레이저', 'K9 자주포'],
+          passHeading: '내 32비트 수비대 군번줄 발급',
+          passBtn: '군번줄 발급하기',
+          cardTitle: 'MILITARY PIXEL · FORTRESS-32 ID',
+          zones: ['제1방공포대', '제2기갑중대', '옥상 CIWS 반', '지하 지휘통제실'],
+          roles: ['방공포대장', 'K2 흑표 전차장', '레이더 통제관', '드론 요격수', '탄약 보급관'],
+          accent: '#38bdf8',
+          gameTitle: '32비트 방공망 미사일 요격 게임',
+          gameDesc: '요새로 날아오는 적 미사일을 클릭(터치)해 공중 요격하세요! 3발 피격 시 방어 실패.',
+          entries: [
+            { handle: '@k2_panther', item: 'K2 흑표 전차', role: '전차장', count: 19 },
+            { handle: '@dome_kor', item: '천궁-II 방공포대', role: '포대장', count: 15 },
+            { handle: '@ciws_brrrt', item: '옥상 CIWS', role: '사수', count: 11 },
+            { handle: '@laser_ops', item: '안티드론 레이저', role: '관제관', count: 8 },
+            { handle: '@k9_thunder', item: 'K9 자주포', role: '포반장', count: 6 }
+          ]
+        }
+      };
+
+      // Load saved entries from localStorage safely
+      const stateEntries = {
+        civil: JSON.parse(JSON.stringify(CONFIG.civil.entries)),
+        military: JSON.parse(JSON.stringify(CONFIG.military.entries))
+      };
+      try {
+        const saved = localStorage.getItem('pixel_portal_entries_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.civil && parsed.military) {
+            stateEntries.civil = parsed.civil;
+            stateEntries.military = parsed.military;
+          }
+        }
+      } catch (e) {}
+
+      function saveEntries() {
+        try {
+          localStorage.setItem('pixel_portal_entries_v1', JSON.stringify(stateEntries));
+        } catch (e) {}
+      }
+
+      const $ = (id) => document.getElementById(id);
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
+      }
+
+      function hashStr(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return Math.abs(h);
+      }
+
+      function updateUI() {
+        const cfg = CONFIG[mode];
+        const isCivil = mode === 'civil';
+
+        $('brandDot').className = 'w-3 h-3 rounded-sm animate-pulse ' + (isCivil ? 'bg-emerald-400' : 'bg-sky-400');
+        $('brandHandle').textContent = cfg.handle;
+        $('brandSub').textContent = cfg.sub;
+
+        $('btnModeCivil').className = 'px-3 py-1.5 rounded-md text-xs font-bold transition ' +
+          (isCivil ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white');
+        $('btnModeMilitary').className = 'px-3 py-1.5 rounded-md text-xs font-bold transition ' +
+          (!isCivil ? 'bg-sky-400 text-slate-950' : 'text-slate-400 hover:text-white');
+
+        $('heroBadge').textContent = cfg.badge;
+        $('heroBadge').className = 'inline-block px-2.5 py-0.5 rounded text-[11px] font-extrabold tracking-wide mb-1.5 border ' +
+          (isCivil ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-sky-500/20 border-sky-400/40 text-sky-300');
+        $('heroTitle').textContent = cfg.title;
+        $('heroDesc').textContent = cfg.desc;
+
+        const extra = stateEntries[mode].reduce((s, e) => s + e.count, 0);
+        const totalMembers = cfg.members + extra;
+        $('memberCount').textContent = totalMembers.toLocaleString('ko-KR');
+        $('progressFill').style.width = Math.min(100, (totalMembers / 10000) * 100).toFixed(1) + '%';
+        $('stageLeft').textContent = cfg.stageLeft;
+        $('stageRight').textContent = cfg.stageRight;
+
+        $('canvasLabel').textContent = cfg.canvasLabel;
+        $('formTitle').textContent = cfg.formTitle;
+        $('labelItem').textContent = cfg.labelItem;
+        $('inputItem').placeholder = cfg.itemPh;
+        $('btnSubmitItem').className = 'w-full py-2.5 rounded-xl font-black text-sm transition text-slate-950 ' +
+          (isCivil ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-sky-400 hover:bg-sky-300');
+
+        $('passHeading').textContent = cfg.passHeading;
+        $('btnGenPass').textContent = cfg.passBtn;
+        $('gameTitle').textContent = cfg.gameTitle;
+        $('gameDesc').textContent = cfg.gameDesc;
+
+        // Tabs styling
+        [['scene', 'tabScene', 'viewScene'], ['pass', 'tabPass', 'viewPass'], ['game', 'tabGame', 'viewGame']].forEach(([key, tid, vid]) => {
+          const active = activeTab === key;
+          $(tid).className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border transition ' +
+            (active
+              ? (isCivil ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-sky-500/20 border-sky-400 text-sky-200')
+              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white');
+          $(vid).classList.toggle('hidden', !active);
+        });
+
+        // Quick chips
+        const chips = $('quickChips');
+        chips.innerHTML = '';
+        cfg.quick.forEach((q) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = '+ ' + q;
+          b.className = 'px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 hover:border-cyan-400 text-[11px] font-bold text-slate-300 transition';
+          b.addEventListener('click', () => {
+            $('inputItem').value = q;
+            playTone(660, 0.06, 'sine');
+          });
+          chips.appendChild(b);
+        });
+
+        renderAggList();
+        renderPassCard($('passHandleInput').value.trim() || cfg.handle);
+      }
+
+      function renderAggList() {
+        const box = $('aggList');
+        const list = [...stateEntries[mode]].sort((a, b) => b.count - a.count);
+        box.innerHTML = '';
+        list.forEach((entry, idx) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2';
+          card.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-black text-white truncate">${idx + 1}. ${entry.item}</div>
+              <div class="text-[11px] text-slate-400 truncate">${entry.handle} · ${entry.role || '대원'}</div>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-black">×${entry.count}</span>
+          `;
+          box.appendChild(card);
+        });
+      }
+
+      // --- Submit Facility / Weapon ---
+      $('submitForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        let h = $('inputHandle').value.trim();
+        const item = $('inputItem').value.trim();
+        const role = $('inputRole').value.trim() || (mode === 'civil' ? '입주민' : '수비대원');
+        if (!h || !item) return;
+        if (!h.startsWith('@')) h = '@' + h;
+
+        const list = stateEntries[mode];
+        const existing = list.find((x) => x.item.toLowerCase() === item.toLowerCase());
+        if (existing) {
+          existing.count += 1;
+          existing.handle = h;
+          if ($('inputRole').value.trim()) existing.role = role;
+        } else {
+          list.unshift({ handle: h, item, role, count: 1 });
+        }
+        saveEntries();
+        $('inputItem').value = '';
+        $('inputRole').value = '';
+        playTone(880, 0.08, 'triangle');
+        setTimeout(() => playTone(1174, 0.1, 'triangle'), 75);
+        updateUI();
+        showToast(`${h}님의 [${item}] 배치가 32비트 도면에 반영되었습니다!`);
+      });
+
+      // --- Copy Creator Export JSON ---
+      $('btnCopyExport').addEventListener('click', () => {
+        const list = [...stateEntries[mode]].sort((a, b) => b.count - a.count);
+        const text = list.map((e) => `${e.handle} | ${e.item} x${e.count} (${e.role})`).join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('제작자용 집계 목록이 복사되었습니다!'))
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+        playTone(740, 0.07, 'sine');
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        showToast('제작자용 집계 목록이 복사되었습니다!');
+      }
+
+      // --- Pass / Dog-Tag Canvas Renderer ---
+      function renderPassCard(rawHandle) {
+        const cfg = CONFIG[mode];
+        const handle = rawHandle.startsWith('@') ? rawHandle : '@' + rawHandle;
+        const h = hashStr(mode + ':' + handle.toLowerCase());
+        const num = String((h % 8999) + 1000);
+        const zone = cfg.zones[h % cfg.zones.length];
+        const role = cfg.roles[(h >> 3) % cfg.roles.length];
+        const floor = mode === 'civil' ? `지하 ${(h % 10) + 1}층 · ${(h % 40) + 101}호` : `방어섹터 #${(h % 8) + 1} · SN-${num}`;
+
+        const canvas = $('passCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+
+        // Deep dark pixel card background
+        ctx.fillStyle = '#091122';
+        ctx.fillRect(0, 0, W, H);
+        // Grid lines
+        ctx.strokeStyle = 'rgba(56,189,248,0.09)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y < H; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+        // Outer neon border
+        ctx.strokeStyle = cfg.accent;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(8, 8, W - 16, H - 16);
+
+        // Header bar
+        ctx.fillStyle = mode === 'civil' ? '#064e3b' : '#0c4a6e';
+        ctx.fillRect(10, 10, W - 20, 44);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '900 15px Inter, sans-serif';
+        ctx.fillText(cfg.cardTitle, 24, 38);
+        ctx.fillStyle = '#facc15';
+        ctx.font = '900 14px Inter, sans-serif';
+        ctx.fillText('NO. ' + num, W - 96, 38);
+
+        // Pixel avatar icon box
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(24, 72, 92, 92);
+        ctx.strokeStyle = cfg.accent;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(24, 72, 92, 92);
+        // Draw deterministic 32-bit pixel emblem
+        for (let py = 0; py < 6; py++) {
+          for (let px = 0; px < 3; px++) {
+            if (((h >> (py * 3 + px)) & 1) === 1) {
+              ctx.fillStyle = (py % 2 === 0) ? cfg.accent : '#facc15';
+              ctx.fillRect(36 + px * 11, 84 + py * 11, 10, 10);
+              ctx.fillRect(36 + (5 - px) * 11, 84 + py * 11, 10, 10);
+            }
+          }
+        }
+
+        // Info fields
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.fillText('INSTAGRAM ID', 136, 86);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 22px Inter, sans-serif';
+        ctx.fillText(handle, 136, 112);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.fillText(mode === 'civil' ? '배정 구역 / 호실' : '배정 부대 / 군번', 136, 138);
+        ctx.fillStyle = cfg.accent;
+        ctx.font = '800 15px Inter, sans-serif';
+        ctx.fillText(`${zone} · ${floor}`, 136, 160);
+
+        // Role badge
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(24, 184, W - 48, 38);
+        ctx.strokeStyle = '#334155';
+        ctx.strokeRect(24, 184, W - 48, 38);
+        ctx.fillStyle = '#facc15';
+        ctx.font = '800 14px Inter, sans-serif';
+        ctx.fillText(`공식 보직: ${role}`, 38, 208);
+
+        // Footer barcode strip
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.fillText(`VERIFIED BY ${cfg.handle} · 32-BIT OFFICIAL PASS`, 24, 250);
+        for (let i = 0; i < 18; i++) {
+          const bw = ((h >> (i % 12)) & 1) ? 4 : 2;
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(W - 118 + i * 5, 234, bw, 22);
+        }
+      }
+
+      $('btnGenPass').addEventListener('click', () => {
+        const val = $('passHandleInput').value.trim();
+        if (!val) {
+          showToast('인스타 아이디를 먼저 입력해 주세요!');
+          return;
+        }
+        renderPassCard(val);
+        playTone(587, 0.07, 'square');
+        setTimeout(() => playTone(880, 0.12, 'square'), 80);
+        showToast('32비트 공식 카드가 발급되었습니다!');
+      });
+
+      $('btnDownloadPass').addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = (mode === 'civil' ? 'civil_pix_bunker_pass.png' : 'pixel_tactical_dogtag.png');
+        link.href = $('passCanvas').toDataURL('image/png');
+        link.click();
+        playTone(988, 0.09, 'sine');
+        showToast('카드 PNG 이미지를 저장했습니다!');
+      });
+
+      // --- LIVE 32-BIT WORLD CANVAS ANIMATION ---
+      let worldTime = 0;
+      function drawWorldLoop() {
+        const canvas = $('worldCanvas');
+        if (activeTab === 'scene' && canvas) {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width > 10 && (canvas.width !== 320 || canvas.height !== 240)) {
+            canvas.width = 320;
+            canvas.height = 240;
+          }
+          const ctx = canvas.getContext('2d');
+          const W = canvas.width, H = canvas.height;
+          worldTime += 0.03;
+
+          if (mode === 'civil') {
+            // Sky & surface city
+            ctx.fillStyle = '#0c1528';
+            ctx.fillRect(0, 0, W, 54);
+            const bldgs = [[18, 22, 26, 32], [52, 14, 30, 40], [92, 26, 22, 28], [204, 16, 34, 38], [248, 24, 28, 30], [284, 18, 24, 36]];
+            bldgs.forEach(([x, y, w, h]) => {
+              ctx.fillStyle = '#1e293b';
+              ctx.fillRect(x, y, w, h);
+              ctx.fillStyle = '#facc15';
+              for (let wy = y + 4; wy < y + h - 4; wy += 6) {
+                for (let wx = x + 4; wx < x + w - 4; wx += 6) {
+                  if ((wx + wy) % 3 !== 0) ctx.fillRect(wx, wy, 3, 3);
+                }
+              }
+            });
+            // Road
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(0, 52, W, 6);
+            // Soil strata
+            ctx.fillStyle = '#3b281e'; ctx.fillRect(0, 58, W, 48);
+            ctx.fillStyle = '#2d221c'; ctx.fillRect(0, 106, W, 62);
+            ctx.fillStyle = '#1d1f2b'; ctx.fillRect(0, 168, W, 72);
+
+            // Underground bunker concrete shaft & 3 floors
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(42, 68, 236, 154);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(42, 68, 236, 154);
+            // Floor slabs
+            [118, 170].forEach((fy) => {
+              ctx.fillStyle = '#64748b';
+              ctx.fillRect(42, fy, 236, 5);
+            });
+            // Moving elevator in center shaft
+            const ey = 74 + Math.round((Math.sin(worldTime * 1.4) * 0.5 + 0.5) * 118);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(150, 70, 20, 150);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(153, ey, 14, 18);
+
+            // Draw top 5 user facility badges directly inside bunker rooms!
+            const slots = [[54, 78], [180, 78], [54, 130], [180, 130], [54, 182]];
+            const top5 = [...stateEntries.civil].sort((a, b) => b.count - a.count).slice(0, 5);
+            top5.forEach((entry, i) => {
+              const [sx, sy] = slots[i];
+              ctx.fillStyle = '#142238';
+              ctx.fillRect(sx, sy, 88, 32);
+              ctx.strokeStyle = '#34d399';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(sx, sy, 88, 32);
+              ctx.fillStyle = '#34d399';
+              ctx.font = 'bold 8px sans-serif';
+              ctx.fillText(entry.handle.slice(0, 12), sx + 4, sy + 12);
+              ctx.fillStyle = '#f8fafc';
+              ctx.font = 'bold 9px sans-serif';
+              ctx.fillText(`${entry.item.slice(0, 7)} ×${entry.count}`, sx + 4, sy + 25);
+            });
+          } else {
+            // Military 32-bit Fortress Night Sky + Radar Dome + User Weapons
+            ctx.fillStyle = '#070c18';
+            ctx.fillRect(0, 0, W, H);
+            // Stars
+            for (let i = 0; i < 32; i++) {
+              const sx = (i * 197 + i * i * 37) % W;
+              const sy = (i * 73 + i * i * 19) % 130;
+              ctx.fillStyle = '#cbd5e1';
+              ctx.fillRect(sx, sy, 1.5, 1.5);
+            }
+            // 3-layer air defense dome arc
+            [115, 90, 66].forEach((r, idx) => {
+              ctx.strokeStyle = ['#facc15', '#c084fc', '#38bdf8'][idx];
+              ctx.setLineDash([5, 4]);
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.arc(160, 198, r, Math.PI, 0);
+              ctx.stroke();
+            });
+            ctx.setLineDash([]);
+            // Rotating radar beam
+            const ang = -Math.PI + (Math.sin(worldTime * 1.5) * 0.5 + 0.5) * Math.PI;
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(160, 194);
+            ctx.lineTo(160 + Math.cos(ang) * 112, 194 + Math.sin(ang) * 112);
+            ctx.stroke();
+            // Ground & Fortress base
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, 196, W, 44);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(108, 168, 104, 30);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.strokeRect(108, 168, 104, 30);
+
+            // Top 5 user weapons placed around fortress!
+            const slots = [[14, 118], [218, 118], [14, 160], [218, 160], [116, 128]];
+            const top5 = [...stateEntries.military].sort((a, b) => b.count - a.count).slice(0, 5);
+            top5.forEach((entry, i) => {
+              const [sx, sy] = slots[i];
+              ctx.fillStyle = 'rgba(15,23,42,0.92)';
+              ctx.fillRect(sx, sy, 88, 30);
+              ctx.strokeStyle = '#38bdf8';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(sx, sy, 88, 30);
+              ctx.fillStyle = '#38bdf8';
+              ctx.font = 'bold 8px sans-serif';
+              ctx.fillText(entry.handle.slice(0, 12), sx + 4, sy + 11);
+              ctx.fillStyle = '#facc15';
+              ctx.font = 'bold 9px sans-serif';
+              ctx.fillText(`${entry.item.slice(0, 7)} ×${entry.count}`, sx + 4, sy + 24);
+            });
+          }
+        }
+        requestAnimationFrame(drawWorldLoop);
+      }
+
+      // --- MINI-GAME LOOP ---
+      let gameRunning = false;
+      let gameScore = 0;
+      let gameLives = 3;
+      let threats = [];
+      let blasts = [];
+      let gameRaf = null;
+
+      function startGame() {
+        const c = $('gameCanvas');
+        c.width = 480;
+        c.height = 300;
+        gameRunning = true;
+        gameScore = 0;
+        gameLives = 3;
+        threats = [];
+        blasts = [];
+        $('gameScore').textContent = '0';
+        $('gameLives').textContent = '3';
+        $('btnStartGame').textContent = '다시 시작';
+        playTone(523, 0.08, 'square');
+        if (gameRaf) cancelAnimationFrame(gameRaf);
+        stepGame();
+      }
+
+      function stepGame() {
+        const c = $('gameCanvas');
+        const ctx = c.getContext('2d');
+        const W = c.width, H = c.height;
+
+        ctx.fillStyle = '#080e1a';
+        ctx.fillRect(0, 0, W, H);
+        // Base line
+        ctx.fillStyle = mode === 'civil' ? '#065f46' : '#0c4a6e';
+        ctx.fillRect(0, H - 36, W, 36);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.fillText(mode === 'civil' ? '지하 100m 생존 벙커 보호구역' : '32비트 최강 요새 방어선', 16, H - 14);
+
+        if (gameRunning) {
+          if (Math.random() < 0.035 + gameScore * 0.0008) {
+            threats.push({
+              x: 28 + Math.random() * (W - 56),
+              y: -12,
+              vy: 1.2 + Math.random() * 1.4 + gameScore * 0.02,
+              r: 13
+            });
+          }
+          for (let i = threats.length - 1; i >= 0; i--) {
+            const th = threats[i];
+            th.y += th.vy;
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(th.x, th.y, th.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(th.x - 4, th.y - 4, 8, 8);
+            if (th.y >= H - 38) {
+              threats.splice(i, 1);
+              gameLives -= 1;
+              $('gameLives').textContent = String(Math.max(0, gameLives));
+              playTone(150, 0.18, 'sawtooth');
+              if (gameLives <= 0) {
+                gameRunning = false;
+                showToast(`방어 종료! 최종 점수: ${gameScore}점`);
+              }
+            }
+          }
+        } else {
+          ctx.fillStyle = 'rgba(8,13,24,0.72)';
+          ctx.fillRect(0, 0, W, H - 36);
+          ctx.fillStyle = '#facc15';
+          ctx.font = '900 20px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(gameLives <= 0 ? `GAME OVER · ${gameScore}점` : '상단 [게임 시작] 버튼을 눌러 시작!', W / 2, H / 2 - 10);
+          ctx.textAlign = 'left';
+        }
+
+        for (let i = blasts.length - 1; i >= 0; i--) {
+          const b = blasts[i];
+          b.r += 2.2;
+          b.a -= 0.07;
+          if (b.a <= 0) { blasts.splice(i, 1); continue; }
+          ctx.strokeStyle = `rgba(56,189,248,${b.a.toFixed(2)})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        gameRaf = requestAnimationFrame(stepGame);
+      }
+
+      $('gameCanvas').addEventListener('pointerdown', (e) => {
+        if (!gameRunning) return;
+        const c = $('gameCanvas');
+        const rect = c.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (c.width / rect.width);
+        const my = (e.clientY - rect.top) * (c.height / rect.height);
+        for (let i = threats.length - 1; i >= 0; i--) {
+          const th = threats[i];
+          if (Math.hypot(mx - th.x, my - th.y) <= th.r + 18) {
+            threats.splice(i, 1);
+            blasts.push({ x: th.x, y: th.y, r: 6, a: 1.0 });
+            gameScore += 10;
+            $('gameScore').textContent = String(gameScore);
+            playTone(880, 0.07, 'square');
+            break;
+          }
+        }
+      });
+
+      $('btnStartGame').addEventListener('click', startGame);
+
+      // --- Switchers & Tab Controls ---
+      $('btnModeCivil').addEventListener('click', () => { mode = 'civil'; playTone(520, 0.06, 'sine'); updateUI(); });
+      $('btnModeMilitary').addEventListener('click', () => { mode = 'military'; playTone(640, 0.06, 'sine'); updateUI(); });
+      $('btnSoundToggle').addEventListener('click', () => {
+        soundOn = !soundOn;
+        $('btnSoundToggle').textContent = soundOn ? 'SFX ON' : 'SFX OFF';
+      });
+      $('tabScene').addEventListener('click', () => { activeTab = 'scene'; playTone(480, 0.05, 'sine'); updateUI(); });
+      $('tabPass').addEventListener('click', () => { activeTab = 'pass'; playTone(560, 0.05, 'sine'); updateUI(); });
+      $('tabGame').addEventListener('click', () => {
+        activeTab = 'game';
+        playTone(620, 0.05, 'sine');
+        updateUI();
+        if (!gameRaf) {
+          const c = $('gameCanvas');
+          c.width = 480;
+          c.height = 300;
+          stepGame();
+        }
+      });
+
+      window.addEventListener('load', () => {
+        updateUI();
+        drawWorldLoop();
+      });
+    })();
+  </script>
+</body>
+</html>
