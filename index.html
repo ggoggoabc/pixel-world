@@ -288,7 +288,7 @@
       <div class="pixel-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
           <h3 style="margin:0;font-size:15px;font-weight:900;">📋 채택된 시설·무기 명단 (릴스 댓글 선정 기준)</h3>
-          <span id="rosterCountBadge" style="font-size:11px;font-weight:800;padding:3px 8px;background:#020617;border:1px solid #475569;color:#cbd5e1;">0명 등록</span>
+          <span id="rosterCountBadge" style="font-size:11px;font-weight:800;padding:3px 8px;background:#020617;border:1px solid #475569;color:#cbd5e1;">0건 채택</span>
         </div>
         <div id="rosterList"></div>
       </div>
@@ -438,7 +438,7 @@ async function loadGoogleSheetsData() {
             if (!['O', 'Y', 'TRUE', '1'].includes(approved)) continue;
             const mode = (idxMode >= 0 ? (r[idxMode] || '') : '').trim().toLowerCase();
             const entry = {
-              id: idxHandle >= 0 ? (r[idxHandle] || '') : '',
+              id: (h => h ? (h.startsWith('@') ? h : '@' + h) : '')(idxHandle >= 0 ? (r[idxHandle] || '').trim() : ''),
               facility: idxItem >= 0 ? (r[idxItem] || '') : '',
               role: idxRole >= 0 ? (r[idxRole] || '') : ''
             };
@@ -653,7 +653,7 @@ bannerEl.style.display = 'none';
       const roster = Array.isArray(ADMIN_CONFIG[currentMode].roster) ? ADMIN_CONFIG[currentMode].roster : [];
       const listEl = document.getElementById('rosterList');
       const countBadge = document.getElementById('rosterCountBadge');
-      if (countBadge) countBadge.textContent = `${roster.length}명 등록`;
+      if (countBadge) countBadge.textContent = `${roster.length}건 채택`;
       if (!listEl) return;
 
       if (roster.length === 0) {
@@ -666,7 +666,7 @@ bannerEl.style.display = 'none';
             <div style="font-weight:800;color:#fff;font-size:13px;">${m.id || '@member'}</div>
             <div style="font-size:11px;color:#94a3b8;">${m.facility || ''} · ${m.role || '대원'}</div>
           </div>
-          <span class="font-pixel" style="font-size:10px;color:#fde047;">#${String(idx + 1).padStart(3, '0')}</span>
+          <span class="font-pixel" style="font-size:10px;color:#fde047;">#${String(idx + 1).padStart(3, '0')}</span>${idx < 3 ? '<span style="background:linear-gradient(135deg,#facc15,#eab308);color:#020617;padding:2px 5px;border-radius:4px;font-weight:900;font-size:10px;margin-left:4px;">★ VIP</span>' : ''}
         </div>`).join('') + `</div>`;
     }
 
@@ -835,7 +835,7 @@ bannerEl.style.display = 'none';
 
       if (members < 75) drawLockedOverlay(ctx, 275, 82, 410, 90, 75, '지상 강화 방호 돔');
 
-      if (members >= 1) {
+      if (false && members >= 1) {
         ctx.fillStyle = '#facc15'; ctx.fillRect(442, 168, 76, 20);
         ctx.fillStyle = '#020617'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
         ctx.fillText('VIP #1', 480, 182);
@@ -893,7 +893,7 @@ bannerEl.style.display = 'none';
         if (ctx) {
           const members = ADMIN_CONFIG[currentMode].members;
           if (currentMode === 'civil') drawCivilCanvas(ctx, members, animTick);
-          else drawMilitaryCanvas(ctx, members, animTick);
+          else drawMilitaryCanvas(ctx, members, animTick); (ADMIN_CONFIG[currentMode].roster || []).slice(0, 6).forEach((r, i) => { const bx = 20 + (i % 3) * 310, by = 14 + Math.floor(i / 3) * 30; ctx.fillStyle = i < 3 ? '#facc15' : '#0f172a'; ctx.fillRect(bx, by, 298, 24); ctx.strokeStyle = i < 3 ? '#fef08a' : '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, 298, 24); ctx.fillStyle = i < 3 ? '#020617' : '#e2e8f0'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left'; const tag = (i < 3 ? '★ ' : '') + '#' + String(i + 1).padStart(3, '0') + ' ' + (r.id || '@member') + ' · ' + (r.facility || ''); ctx.fillText(tag.slice(0, 34), bx + 8, by + 16); });
         }
       }
       requestAnimationFrame(renderLoop);
