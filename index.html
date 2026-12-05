@@ -774,13 +774,13 @@ ctx.beginPath(); ctx.arc(rx, ry, 2, 0, Math.PI * 2); ctx.fill();
 };
 const drawBadge = (sx, sy, bw, bh, entry, accent, ledColor) => {
 const bg = ctx.createLinearGradient(sx, sy, sx, sy + bh);
-bg.addColorStop(0, 'rgba(15, 23, 42, 0.94)');
-bg.addColorStop(1, 'rgba(7, 11, 22, 0.96)');
+bg.addColorStop(0, 'rgba(4, 8, 18, 0.97)');
+        bg.addColorStop(1, 'rgba(2, 5, 14, 0.98)');
 ctx.fillStyle = bg;
 ctx.fillRect(sx, sy, bw, bh);
 ctx.strokeStyle = accent;
-ctx.lineWidth = 2;
-ctx.strokeRect(sx + 1, sy + 1, bw - 2, bh - 2);
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx + 1.5, sy + 1.5, bw - 3, bh - 3);
 ctx.fillStyle = accent;
 ctx.fillRect(sx, sy, 10, 3); ctx.fillRect(sx, sy, 3, 10);
 ctx.fillRect(sx + bw - 10, sy + bh - 3, 10, 3); ctx.fillRect(sx + bw - 3, sy + bh - 10, 3, 10);
@@ -791,22 +791,27 @@ ctx.shadowColor = ledColor;
 ctx.shadowBlur = 8 * pulse;
 ctx.beginPath(); ctx.arc(sx + bw - 14, sy + 14, 4.5, 0, Math.PI * 2); ctx.fill();
 ctx.restore();
-ctx.fillStyle = '#e2e8f0';
-ctx.font = 'bold 14px "Pretendard", "Noto Sans KR", sans-serif';
-ctx.fillText(entry.handle.slice(0, 14), sx + 12, sy + 24);
-ctx.fillStyle = accent;
-ctx.font = '600 13px "Pretendard", "Noto Sans KR", sans-serif';
-ctx.fillText(entry.item.slice(0, 13), sx + 12, sy + 48);
-const qText = `x${entry.count}`;
-ctx.font = 'bold 13px monospace';
-const qw = ctx.measureText(qText).width + 14;
-ctx.fillStyle = 'rgba(255,255,255,0.08)';
-ctx.fillRect(sx + 12, sy + bh - 30, qw, 20);
-ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-ctx.lineWidth = 1;
-ctx.strokeRect(sx + 12, sy + bh - 30, qw, 20);
-ctx.fillStyle = '#facc15';
-ctx.fillText(qText, sx + 19, sy + bh - 16);
+ctx.save();
+        ctx.beginPath();
+        ctx.rect(sx + 4, sy + 4, bw - 8, bh - 8);
+        ctx.clip();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 25px "Pretendard", "Noto Sans KR", sans-serif';
+        ctx.fillText(entry.handle, sx + 10, sy + 36, bw - 30);
+        ctx.fillStyle = accent;
+        ctx.font = 'bold 21px "Pretendard", "Noto Sans KR", sans-serif';
+        ctx.fillText(entry.item, sx + 10, sy + 70, bw - 20);
+        const qText = '×' + entry.count;
+        ctx.font = 'bold 21px "Pretendard", "Noto Sans KR", monospace';
+        const qw = Math.min(bw - 20, ctx.measureText(qText).width + 18);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+        ctx.fillRect(sx + 10, sy + bh - 38, qw, 28);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(sx + 10, sy + bh - 38, qw, 28);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(qText, sx + 19, sy + bh - 17, qw - 14);
+        ctx.restore();
 };
   if (mode === 'civil') {
 const sky = ctx.createLinearGradient(0, 0, 0, 176);
@@ -937,11 +942,11 @@ ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
 ctx.beginPath(); ctx.arc(685, 601, 20, 0, Math.PI * 2); ctx.stroke();
 ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px monospace';
 ctx.fillText('BUNKER CORE // PWR OK', 612, 640);
-const slots = [[135, 232], [545, 232], [135, 392], [545, 392], [135, 552]];
+const slots = [[136, 222], [532, 222], [136, 382], [532, 382], [136, 542]];
 const top5 = [...stateEntries.civil].sort((a, b) => b.count - a.count).slice(0, 5);
 top5.forEach((entry, i) => {
 const [sx, sy] = slots[i];
-drawBadge(sx, sy, 280, 98, entry, '#34d399', '#10b981');
+drawBadge(sx, sy, 298, 122, entry, '#34d399', '#10b981');
 });
 } else {
   const nSky = ctx.createLinearGradient(0, 0, 0, 585);
@@ -1019,11 +1024,11 @@ deckGrad.addColorStop(0, '#1e293b'); deckGrad.addColorStop(0.2, '#0f172a'); deck
 ctx.fillStyle = deckGrad; ctx.fillRect(0, 585, W, 135);
 ctx.fillStyle = '#475569'; ctx.fillRect(0, 585, W, 5);
 drawRivets(12, 595, W - 12, 595, 36, '#64748b');
-const mSlots = [[16, 606], [204, 606], [392, 606], [580, 606], [768, 606]];
+const mSlots = [[8, 590], [198, 590], [388, 590], [578, 590], [768, 590]];
 const top5 = [...stateEntries.military].sort((a, b) => b.count - a.count).slice(0, 5);
 top5.forEach((entry, i) => {
 const [sx, sy] = mSlots[i];
-drawBadge(sx, sy, 176, 96, entry, '#f43f5e', '#fb7185');
+drawBadge(sx, sy, 184, 122, entry, '#f43f5e', '#fb7185');
 });
 }
 }
@@ -1037,91 +1042,237 @@ requestAnimationFrame(drawWorldLoop);
       let gameLives = 3;
       let threats = [];
       let blasts = [];
+    let shockwaves = [];
+    let sparks = [];
       let gameRaf = null;
 
       function startGame() {
-        const c = $('gameCanvas');
-        c.width = 480;
-        c.height = 300;
-        gameRunning = true;
-        gameScore = 0;
-        gameLives = 3;
-        threats = [];
-        blasts = [];
-        $('gameScore').textContent = '0';
-        $('gameLives').textContent = '3';
-        $('btnStartGame').textContent = '다시 시작';
-        playTone(523, 0.08, 'square');
-        if (gameRaf) cancelAnimationFrame(gameRaf);
-        stepGame();
-      }
+      const c = $('gameCanvas');
+      c.width = 1440;
+      c.height = 900;
+      gameRunning = true;
+      gameScore = 0;
+      gameLives = 3;
+      threats = [];
+      blasts = [];
+      shockwaves = [];
+      sparks = [];
+      $('gameScore').textContent = '0';
+      $('gameLives').textContent = '3';
+      $('btnStartGame').textContent = '다시 시작';
+      playTone(523, 0.08, 'square');
+      if (gameRaf) cancelAnimationFrame(gameRaf);
+      stepGame();
+    }
 
       function stepGame() {
-        const c = $('gameCanvas');
-        const ctx = c.getContext('2d');
-        const W = c.width, H = c.height;
+      const c = $('gameCanvas');
+      if (c.width !== 1440 || c.height !== 900) { c.width = 1440; c.height = 900; }
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      const W = c.width, H = c.height;
+      const tNow = Date.now() * 0.002;
 
-        ctx.fillStyle = '#080e1a';
-        ctx.fillRect(0, 0, W, H);
-        // Base line
-        ctx.fillStyle = mode === 'civil' ? '#065f46' : '#0c4a6e';
-        ctx.fillRect(0, H - 36, W, 36);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 12px Inter, sans-serif';
-        ctx.fillText(mode === 'civil' ? '지하 100m 생존 벙커 보호구역' : '32비트 최강 요새 방어선', 16, H - 14);
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      if (mode === 'civil') {
+        sky.addColorStop(0, '#050b18');
+        sky.addColorStop(0.6, '#0f172a');
+        sky.addColorStop(1, '#1e293b');
+      } else {
+        sky.addColorStop(0, '#020617');
+        sky.addColorStop(0.55, '#0b132b');
+        sky.addColorStop(1, '#1e1b4b');
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
 
-        if (gameRunning) {
-          if (Math.random() < 0.035 + gameScore * 0.0008) {
-            threats.push({
-              x: 28 + Math.random() * (W - 56),
-              y: -12,
-              vy: 1.2 + Math.random() * 1.4 + gameScore * 0.02,
-              r: 13
-            });
-          }
-          for (let i = threats.length - 1; i >= 0; i--) {
-            const th = threats[i];
-            th.y += th.vy;
+      ctx.strokeStyle = mode === 'civil' ? 'rgba(52,211,153,0.07)' : 'rgba(56,189,248,0.08)';
+      ctx.lineWidth = 1.5;
+      for (let gx = 0; gx < W; gx += 90) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H - 120); ctx.stroke(); }
+      for (let gy = 0; gy < H - 120; gy += 90) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      const baseGrad = ctx.createLinearGradient(0, H - 120, 0, H);
+      if (mode === 'civil') {
+        baseGrad.addColorStop(0, '#047857');
+        baseGrad.addColorStop(0.25, '#065f46');
+        baseGrad.addColorStop(1, '#022c22');
+      } else {
+        baseGrad.addColorStop(0, '#0369a1');
+        baseGrad.addColorStop(0.25, '#075985');
+        baseGrad.addColorStop(1, '#082f49');
+      }
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, H - 120, W, 120);
+      ctx.fillStyle = mode === 'civil' ? '#34d399' : '#38bdf8';
+      ctx.fillRect(0, H - 120, W, 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px "Pretendard", "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(mode === 'civil' ? '🛡️ 32비트 HD 방공 벙커 방어선 (낙석을 터치해 파쇄!)' : '🚀 32비트 HD 대공 방어 기지 (미사일을 터치해 요격!)', 32, H - 48);
+
+      if (gameRunning) {
+        if (Math.random() < 0.032 + Math.min(0.035, gameScore * 0.0004)) {
+          const r = mode === 'civil' ? 36 + Math.random() * 22 : 30 + Math.random() * 14;
+          const pts = [];
+          for (let k = 0; k < 8; k++) pts.push(0.78 + Math.random() * 0.34);
+          threats.push({
+            x: 70 + Math.random() * (W - 140),
+            y: -45,
+            vx: (Math.random() - 0.5) * (mode === 'civil' ? 2.4 : 4.2),
+            vy: (mode === 'civil' ? 3.2 : 4.2) + Math.random() * 2.8 + Math.min(4.8, gameScore * 0.045),
+            r,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.08,
+            pts
+          });
+        }
+        for (let i = threats.length - 1; i >= 0; i--) {
+          const th = threats[i];
+          th.x += th.vx; th.y += th.vy; th.rot += th.vrot;
+          if (th.x < th.r) { th.x = th.r; th.vx = Math.abs(th.vx); }
+          if (th.x > W - th.r) { th.x = W - th.r; th.vx = -Math.abs(th.vx); }
+
+          if (mode === 'civil') {
+            const trail = ctx.createLinearGradient(th.x, th.y - th.r * 2.2, th.x, th.y);
+            trail.addColorStop(0, 'rgba(251,146,60,0)');
+            trail.addColorStop(1, 'rgba(251,146,60,0.45)');
+            ctx.fillStyle = trail;
+            ctx.beginPath();
+            ctx.moveTo(th.x - th.r * 0.6, th.y);
+            ctx.lineTo(th.x, th.y - th.r * 2.2);
+            ctx.lineTo(th.x + th.r * 0.6, th.y);
+            ctx.fill();
+            ctx.save();
+            ctx.translate(th.x, th.y);
+            ctx.rotate(th.rot);
+            ctx.beginPath();
+            for (let k = 0; k < 8; k++) {
+              const a = (k / 8) * Math.PI * 2;
+              const rr = th.r * th.pts[k];
+              if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+              else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+            }
+            ctx.closePath();
+            const rg = ctx.createRadialGradient(-th.r * 0.3, -th.r * 0.3, th.r * 0.1, 0, 0, th.r * 1.1);
+            rg.addColorStop(0, '#cbd5e1');
+            rg.addColorStop(0.55, '#64748b');
+            rg.addColorStop(1, '#1e293b');
+            ctx.fillStyle = rg;
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#0f172a';
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            const ang = Math.atan2(th.vy, th.vx);
+            ctx.save();
+            ctx.translate(th.x, th.y);
+            ctx.rotate(ang);
+            const fl = ctx.createLinearGradient(-th.r * 1.8, 0, -th.r * 0.5, 0);
+            fl.addColorStop(0, 'rgba(251,146,60,0)');
+            fl.addColorStop(0.5, 'rgba(251,146,60,0.85)');
+            fl.addColorStop(1, '#fef08a');
+            ctx.fillStyle = fl;
+            ctx.beginPath();
+            ctx.moveTo(-th.r * 0.5, -th.r * 0.32);
+            ctx.lineTo(-th.r * (1.5 + Math.sin(tNow * 12) * 0.25), 0);
+            ctx.lineTo(-th.r * 0.5, th.r * 0.32);
+            ctx.fill();
+            const bodyG = ctx.createLinearGradient(0, -th.r * 0.4, 0, th.r * 0.4);
+            bodyG.addColorStop(0, '#f8fafc');
+            bodyG.addColorStop(0.5, '#94a3b8');
+            bodyG.addColorStop(1, '#334155');
+            ctx.fillStyle = bodyG;
+            ctx.fillRect(-th.r * 0.6, -th.r * 0.32, th.r * 1.1, th.r * 0.64);
             ctx.fillStyle = '#ef4444';
             ctx.beginPath();
-            ctx.arc(th.x, th.y, th.r, 0, Math.PI * 2);
+            ctx.moveTo(th.r * 0.5, -th.r * 0.32);
+            ctx.lineTo(th.r * 1.15, 0);
+            ctx.lineTo(th.r * 0.5, th.r * 0.32);
+            ctx.closePath();
             ctx.fill();
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(th.x - 4, th.y - 4, 8, 8);
-            if (th.y >= H - 38) {
-              threats.splice(i, 1);
-              gameLives -= 1;
-              $('gameLives').textContent = String(Math.max(0, gameLives));
-              playTone(150, 0.18, 'sawtooth');
-              if (gameLives <= 0) {
-                gameRunning = false;
-                showToast(`방어 종료! 최종 점수: ${gameScore}점`);
-              }
+            ctx.fillStyle = '#e11d48';
+            ctx.beginPath();
+            ctx.moveTo(-th.r * 0.6, -th.r * 0.32);
+            ctx.lineTo(-th.r * 0.95, -th.r * 0.68);
+            ctx.lineTo(-th.r * 0.2, -th.r * 0.32);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-th.r * 0.6, th.r * 0.32);
+            ctx.lineTo(-th.r * 0.95, th.r * 0.68);
+            ctx.lineTo(-th.r * 0.2, th.r * 0.32);
+            ctx.fill();
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(244,63,94,0.55)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(th.x, th.y, th.r + 12, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          if (th.y >= H - 125) {
+            threats.splice(i, 1);
+            blasts.push({ x: th.x, y: H - 125, r: 18, maxR: 130, a: 1, col: '#ef4444' });
+            shockwaves.push({ x: th.x, y: H - 125, r: 20, maxR: 180, a: 1, col: '#f87171' });
+            for (let s = 0; s < 14; s++) {
+              const sa = -Math.random() * Math.PI;
+              const sp = 4 + Math.random() * 9;
+              sparks.push({ x: th.x, y: H - 125, vx: Math.cos(sa) * sp, vy: Math.sin(sa) * sp, sz: 4 + Math.random() * 5, a: 1, col: '#fb923c' });
+            }
+            gameLives--;
+            $('gameLives').textContent = String(Math.max(0, gameLives));
+            playTone(150, 0.18, 'sawtooth');
+            if (gameLives <= 0) {
+              gameRunning = false;
+              showToast('방어 종료! 최종 점수: ' + gameScore + '점');
             }
           }
-        } else {
-          ctx.fillStyle = 'rgba(8,13,24,0.72)';
-          ctx.fillRect(0, 0, W, H - 36);
-          ctx.fillStyle = '#facc15';
-          ctx.font = '900 20px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(gameLives <= 0 ? `GAME OVER · ${gameScore}점` : '상단 [게임 시작] 버튼을 눌러 시작!', W / 2, H / 2 - 10);
-          ctx.textAlign = 'left';
         }
-
-        for (let i = blasts.length - 1; i >= 0; i--) {
-          const b = blasts[i];
-          b.r += 2.2;
-          b.a -= 0.07;
-          if (b.a <= 0) { blasts.splice(i, 1); continue; }
-          ctx.strokeStyle = `rgba(56,189,248,${b.a.toFixed(2)})`;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        gameRaf = requestAnimationFrame(stepGame);
+      } else {
+        ctx.fillStyle = 'rgba(4,8,20,0.78)';
+        ctx.fillRect(0, 0, W, H - 120);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 52px "Pretendard", "Noto Sans KR", sans-serif';
+        ctx.fillText(gameLives <= 0 ? 'GAME OVER · ' + gameScore + '점' : (mode === 'civil' ? '지진 낙석 방어 작전' : '미사일 요격 방어 작전'), W / 2, H / 2 - 70);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 32px "Pretendard", "Noto Sans KR", sans-serif';
+        ctx.fillText(mode === 'civil' ? '떨어지는 낙석을 클릭/터치해 벙커를 지키세요!' : '날아오는 미사일을 클릭/터치해 요격하세요!', W / 2, H / 2 - 8);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 24px "Pretendard", "Noto Sans KR", sans-serif';
+        ctx.fillText('상단 [게임 시작] 버튼을 누르면 작전이 시작됩니다', W / 2, H / 2 + 46);
+        ctx.textAlign = 'left';
       }
+
+      for (let i = blasts.length - 1; i >= 0; i--) {
+        const b = blasts[i];
+        b.r += 5.5; b.a -= 0.055;
+        if (b.a <= 0) { blasts.splice(i, 1); continue; }
+        const bg = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, b.r);
+        bg.addColorStop(0, 'rgba(255,255,255,' + b.a.toFixed(2) + ')');
+        bg.addColorStop(0.45, 'rgba(250,204,21,' + (b.a * 0.85).toFixed(2) + ')');
+        bg.addColorStop(1, 'rgba(239,68,68,0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += 8; sw.a -= 0.05;
+        if (sw.a <= 0) { shockwaves.splice(i, 1); continue; }
+        ctx.strokeStyle = sw.col === '#f87171' ? 'rgba(248,113,113,' + sw.a.toFixed(2) + ')' : 'rgba(56,189,248,' + sw.a.toFixed(2) + ')';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.35; sp.a -= 0.035;
+        if (sp.a <= 0) { sparks.splice(i, 1); continue; }
+        ctx.fillStyle = sp.col === '#fb923c' ? 'rgba(251,146,60,' + sp.a.toFixed(2) + ')' : 'rgba(52,211,153,' + sp.a.toFixed(2) + ')';
+        ctx.fillRect(sp.x - sp.sz / 2, sp.y - sp.sz / 2, sp.sz, sp.sz);
+      }
+      gameRaf = requestAnimationFrame(stepGame);
+    }
 
       $('gameCanvas').addEventListener('pointerdown', (e) => {
         if (!gameRunning) return;
@@ -1131,9 +1282,15 @@ requestAnimationFrame(drawWorldLoop);
         const my = (e.clientY - rect.top) * (c.height / rect.height);
         for (let i = threats.length - 1; i >= 0; i--) {
           const th = threats[i];
-          if (Math.hypot(mx - th.x, my - th.y) <= th.r + 18) {
-            threats.splice(i, 1);
-            blasts.push({ x: th.x, y: th.y, r: 6, a: 1.0 });
+          if (Math.hypot(mx - th.x, my - th.y) <= th.r + 54) {
+          threats.splice(i, 1);
+          blasts.push({ x: th.x, y: th.y, r: 18, a: 1.0 });
+          shockwaves.push({ x: th.x, y: th.y, r: 16, a: 1.0, col: '#38bdf8' });
+          for (let s = 0; s < 14; s++) {
+            const sa = Math.random() * Math.PI * 2;
+            const sp = 4 + Math.random() * 10;
+            sparks.push({ x: th.x, y: th.y, vx: Math.cos(sa) * sp, vy: Math.sin(sa) * sp, sz: 4 + Math.random() * 5, a: 1, col: '#34d399' });
+          }
             gameScore += 10;
             $('gameScore').textContent = String(gameScore);
             playTone(880, 0.07, 'square');
