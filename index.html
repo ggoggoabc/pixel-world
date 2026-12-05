@@ -396,10 +396,10 @@
         $('btnSubmitItem').className = 'w-full py-2.5 rounded-xl font-black text-sm transition text-slate-950 ' +
           (isCivil ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-sky-400 hover:bg-sky-300');
 
-        $('passHeading').textContent = cfg.passHeading;
-        $('btnGenPass').textContent = cfg.passBtn;
-        $('gameTitle').textContent = cfg.gameTitle;
-        $('gameDesc').textContent = cfg.gameDesc;
+        if ($('passHeading')) $('passHeading').textContent = cfg.passHeading;
+        if ($('btnGenPass')) $('btnGenPass').textContent = cfg.passBtn;
+        if ($('gameTitle')) $('gameTitle').textContent = cfg.gameTitle;
+        if ($('gameDesc')) $('gameDesc').textContent = cfg.gameDesc;
 
         // Tabs styling
         [['scene', 'tabScene', 'viewScene'], ['pass', 'tabPass', 'viewPass'], ['game', 'tabGame', 'viewGame']].forEach(([key, tid, vid]) => {
