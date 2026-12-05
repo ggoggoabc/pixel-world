@@ -1012,7 +1012,7 @@ ctx.fillStyle = deckGrad; ctx.fillRect(0, 585, W, 135);
 ctx.fillStyle = '#475569'; ctx.fillRect(0, 585, W, 5);
 drawRivets(12, 595, W - 12, 595, 36, '#64748b');
 const mSlots = [[8, 590], [198, 590], [388, 590], [578, 590], [768, 590]];
-const top5 = [...stateEntries.military].sort((a, b) => b.count - a.count).slice(0, 5); if (top5.length === 0) { const [sx, sy] = slots[0]; ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,0.5)'; ctx.setLineDash([4, 3]); ctx.strokeRect(sx, sy, 86, 26); ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('\uCCAB \uC2E0\uCCAD \uB300\uAE30 \uC911', sx + 43, sy + 16); ctx.restore(); }
+const top5 = [...stateEntries.military].sort((a, b) => b.count - a.count).slice(0, 5); if (top5.length === 0) { const [sx, sy] = mSlots[0]; ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,0.5)'; ctx.setLineDash([4, 3]); ctx.strokeRect(sx, sy, 86, 26); ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('\uCCAB \uC2E0\uCCAD \uB300\uAE30 \uC911', sx + 43, sy + 16); ctx.restore(); }
 top5.forEach((entry, i) => {
 const [sx, sy] = mSlots[i];
 drawBadge(sx, sy, 184, 122, entry, '#f43f5e', '#fb7185');
