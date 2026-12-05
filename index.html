@@ -1034,7 +1034,7 @@ requestAnimationFrame(drawWorldLoop);
       let gameRaf = null;
 
       function startGame() {
-      const c = $('gameCanvas');
+      cconst c = $('gameCanvas');
       c.width = 1440;
       c.height = 900;
       gameRunning = true;
@@ -1053,7 +1053,8 @@ requestAnimationFrame(drawWorldLoop);
     }
 
       function stepGame() {
-      const c = $('gameCanvas');
+      return; // disabled for games.js
+        const c = $('gameCanvas');
       if (c.width !== 1440 || c.height !== 900) { c.width = 1440; c.height = 900; }
       const ctx = c.getContext('2d');
       ctx.imageSmoothingEnabled = true;
@@ -1261,9 +1262,9 @@ requestAnimationFrame(drawWorldLoop);
       gameRaf = requestAnimationFrame(stepGame);
     }
 
-      $('gameCanvas').addEventListener('pointerdown', (e) => {
+   /*    $('gameCanvas').addEventListener('pointerdown', (e) => {
         if (!gameRunning) return;
-        const c = $('gameCanvas');
+        cconst c = $('gameCanvas');
         const rect = c.getBoundingClientRect();
         const mx = (e.clientX - rect.left) * (c.width / rect.width);
         const my = (e.clientY - rect.top) * (c.height / rect.height);
@@ -1284,9 +1285,9 @@ requestAnimationFrame(drawWorldLoop);
             break;
           }
         }
-      });
+      }); */
 
-      $('btnStartGame').addEventListener('click', startGame);
+   //    $('btnStartGame').addEventListener('click', startGame);
 
       // --- Switchers & Tab Controls ---
       $('btnModeCivil').addEventListener('click', () => { mode = 'civil'; playTone(520, 0.06, 'sine'); updateUI(); });
@@ -1301,12 +1302,12 @@ requestAnimationFrame(drawWorldLoop);
         activeTab = 'game';
         playTone(620, 0.05, 'sine');
         updateUI();
-        if (!gameRaf) {
-          const c = $('gameCanvas');
+       /*  if (!gameRaf) {
+          cconst c = $('gameCanvas');
           c.width = 480;
           c.height = 300;
           stepGame();
-        }
+        } */
       });
 
       window.addEventListener('load', () => {
@@ -1315,5 +1316,6 @@ requestAnimationFrame(drawWorldLoop);
       });
     })();
   </script>
+<script src="games.js"></script>
 </body>
 </html>
