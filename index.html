@@ -289,80 +289,10 @@
 
     <!-- TAB 3: PASS / DOG TAG & FORM -->
     <section id="viewPass" class="hidden">
-      <div class="grid-2">
-        <div class="pixel-box" style="display:flex;flex-direction:column;gap:12px;">
-          <div>
-            <h2 id="passTitle" style="margin:0;font-size:16px;font-weight:900;">🪪 내 입주권 · 신청 양식 발급기</h2>
-            <p id="passDesc" class="muted" style="margin-top:4px;">인스타 아이디를 입력하면 고유 구역·층수·번호가 자동 배정됩니다.</p>
-          </div>
-
-          <div>
-            <label for="inputInsta" class="field-label">인스타그램 아이디</label>
-            <input id="inputInsta" type="text" class="pixel-input" placeholder="예: @my_pixel_id" />
-          </div>
-
-          <div>
-            <label for="selectFacility" class="field-label">희망 구역 / 시설</label>
-            <select id="selectFacility" class="pixel-input"></select>
-          </div>
-
-          <div>
-            <label for="inputRole" class="field-label">희망 직책 (선택)</label>
-            <input id="inputRole" type="text" class="pixel-input" placeholder="예: 비상 방수팀장, 라면 감별사" />
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;">
-            <button id="btnGeneratePass" type="button" class="pixel-btn btn-accent" style="flex:1;min-width:160px;">⚡ 배정 코드 발급하기</button>
-            <button id="btnCopyApply" type="button" class="pixel-btn btn-amber" style="flex:1;min-width:180px;">📋 인스타 댓글용 신청 양식 복사</button>
-          </div>
-
-          <a id="btnGoogleForm" href="#" target="_blank" rel="noopener noreferrer" class="hidden pixel-btn btn-sky" style="width:100%;">
-            📝 구글 폼으로 공식 신청서 제출
-          </a>
-
-          <div id="copyFeedback" class="hidden toast-ok">복사 완료!</div>
-        </div>
-
-        <div class="pixel-box" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="font-pixel" style="font-size:10px;color:#fde047;">PIXEL ID CARD</span>
-            <span id="passModeTag" style="font-size:11px;font-weight:800;padding:3px 8px;background:#020617;border:1px solid #475569;color:var(--accent);">BUNKER-100</span>
-          </div>
-
-          <div id="passCard" class="pixel-card" style="border-color:var(--accent);display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;">
-              <span id="cardHeaderLabel" class="font-pixel" style="font-size:11px;color:var(--accent);">CIVIL RESIDENT PASS</span>
-              <span id="cardSerial" class="font-pixel" style="font-size:11px;color:#fde047;">#B1-000</span>
-            </div>
-            <div class="grid-2" style="gap:10px;font-size:12px;">
-              <div>
-                <div style="font-size:11px;color:#94a3b8;">CODENAME / ID</div>
-                <div id="cardId" style="font-weight:800;color:#fff;font-size:14px;">@GUEST</div>
-              </div>
-              <div>
-                <div id="cardSectorLabel" style="font-size:11px;color:#94a3b8;">배정 구역 · 층수</div>
-                <div id="cardSector" style="font-weight:800;color:var(--accent);font-size:14px;">B1층 A구역</div>
-              </div>
-              <div>
-                <div style="font-size:11px;color:#94a3b8;">희망 시설</div>
-                <div id="cardFacility" style="font-weight:800;color:#e2e8f0;font-size:13px;">B1 중앙 관제실</div>
-              </div>
-              <div>
-                <div style="font-size:11px;color:#94a3b8;">직책</div>
-                <div id="cardRole" style="font-weight:800;color:#fde047;font-size:13px;">창립 예비 입주자</div>
-              </div>
-            </div>
-            <div style="border-top:1px solid #334155;padding-top:8px;display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;gap:8px;">
-              <span>STATUS: VERIFIED</span>
-              <span id="cardCommandPreview" style="color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">[벙커-100 신청]</span>
-            </div>
-          </div>
-
-          <p class="muted" style="font-size:11px;">
-            ※ 복사된 양식을 인스타그램 최신 릴스/게시물 댓글에 붙여넣으면 관리자 검수 후 명단과 도면에 반영됩니다.
-          </p>
-        </div>
-      </div>
+    
+<div class="pixel-box" style="margin-bottom:16px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><h2 id="passTitle" style="margin:0;font-size:18px;">32-BIT HD ID CARD / DOG TAG</h2><span id="passModeTag" style="font-size:11px;padding:3px 8px;border:1px solid currentColor;border-radius:4px;">BUNKER-100</span></div><p id="passDesc" class="muted" style="font-size:12px;margin:0 0 12px 0;">인스타그램 아이디(@ 자동 보정)를 입력하면 고유 발급 코드와 32비트 HD 메탈릭 카드가 즉시 발급됩니다.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input id="passHandleInput" type="text" class="pixel-input" placeholder="@insta_id (예: pixel_hero)" autocomplete="off" spellcheck="false" style="flex:1;min-width:210px;padding:10px 12px;font-size:14px;"><button id="btnGenPass" type="button" class="pixel-btn btn-accent" style="padding:10px 18px;font-weight:700;cursor:pointer;">입주권/군번줄 발급하기</button></div></div><div class="pixel-box" style="margin-bottom:16px;padding:14px;background:rgba(10,14,22,0.85);"><canvas id="passCanvas" width="1200" height="700" style="width:100%;max-width:920px;height:auto;display:block;margin:0 auto;border-radius:14px;box-shadow:0 18px 45px rgba(0,0,0,0.65);border:1px solid rgba(255,255,255,0.12);"></canvas></div><div id="passCodeBox" class="pixel-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;"><div><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">ISSUED CODE &amp; ASSIGNMENT</div><div id="passCodeText" style="font-size:18px;font-weight:800;letter-spacing:1px;color:#34d399;">대기 중 — 아이디를 입력하고 발급 버튼을 눌러주세요</div><div id="passMetaText" class="muted" style="font-size:12px;margin-top:4px;">@- · 구역/보직 정보 대기 중</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button id="btnCopyPassCode" type="button" class="pixel-btn btn-amber" style="cursor:pointer;">발급 코드 복사</button><button id="btnDownloadPass" type="button" class="pixel-btn btn-sky" style="cursor:pointer;">PNG 저장</button><a id="btnGoogleForm" href="#" target="_blank" rel="noopener" class="pixel-btn hidden">신청 폼</a></div></div>
+    
+    
     </section>
 
     <!-- TAB 4: SURVIVAL MINI GAMES -->
@@ -634,66 +564,15 @@
       return Math.abs(h);
     }
 
-    function updatePassCard() {
-      const rawId = (document.getElementById('inputInsta')?.value || '').trim().replace(/^@+/, '');
-      const id = rawId || 'GUEST';
-      const facility = document.getElementById('selectFacility')?.value || FACILITY_OPTIONS[currentMode][0];
-      const role = (document.getElementById('inputRole')?.value || '').trim() || (currentMode === 'civil' ? '창립 예비 입주자' : '창립 예비 대원');
-      const h = hashString(currentMode + ':' + id.toLowerCase());
-      const num = String((h % 99) + 1).padStart(3, '0');
+    let lastIssuedPass = null; function generatePassData(rawHandle, mode) { const m = mode === 'military' ? 'military' : 'civil'; const clean = String(rawHandle || '').trim().replace(/^@+/, ''); if (!clean) { return { issued: false, mode: m, handle: '@STANDBY', code: m === 'civil' ? 'BNK-100-0000' : 'FTR-32-0000', sector: 'SECTOR-A (대기)', floor: 'B1F', room: '#00A', unit: '제1기갑방어여단', post: 'OP-ALPHA-1', serial: m === 'civil' ? 'CIV-STANDBY' : 'SN-2026-0000', locLabel: m === 'civil' ? 'SECTOR-A · B1F · #00A' : '제1기갑방어여단 · OP-ALPHA-1 · SN-2026-0000', role: m === 'civil' ? '입주 대기 시민' : '작전 대기 요원', hash: 0x13572468 }; } const h1 = hashString(m + ':' + clean.toLowerCase()); const h2 = hashString('s2:' + clean.toLowerCase() + ':' + m); const h3 = hashString('s3:' + clean + ':' + m); const xxxx = ((h1 >>> 0).toString(36).toUpperCase().padStart(4, '0')).slice(-4); if (m === 'civil') { const sectors = ['SECTOR-A (중앙 코어)', 'SECTOR-B (수경 농장)', 'SECTOR-C (동력 발전)', 'SECTOR-D (정수 플랜트)', 'SECTOR-E (의료 연구동)', 'SECTOR-F (지휘 통제실)']; const roles = ['수석 발전 엔지니어', '수경재배 바이오매니저', '핵융합 냉각수 기술자', '지하 통신망 아키텍트', '생명유지장치 총괄', '방사능 차폐 설계사', '의료 나노봇 오퍼레이터', '정수 플랜트 감독관']; const sector = sectors[h1 % sectors.length]; const floor = 'B' + ((h2 % 12) + 1) + 'F'; const room = '#' + String((h3 % 89) + 10) + String.fromCharCode(65 + (h1 % 4)); const serial = 'CIV-' + (2026 + (h2 % 4)) + '-' + xxxx; return { issued: true, mode: m, handle: '@' + clean, code: 'BNK-100-' + xxxx, sector, floor, room, serial, locLabel: sector + ' · ' + floor + ' · ' + room, role: roles[h2 % roles.length], hash: h1 }; } else { const units = ['제1기갑방어여단', '제3전술요격대대', '제7특수수색중대', '제9전자전사령부', '제12강습공병단', '제5레이더관제대']; const posts = ['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'VANGUARD']; const roles = ['전술 요격 지휘관', '미사일 방어 관제사', '사이버 전자전 오퍼레이터', '특수 정찰 저격수', '기갑 화력 지원장', '드론 편대 전술통제관', 'EMP 방어체계 기술장', '야간 침투 분대장']; const unit = units[h1 % units.length]; const post = 'OP-' + posts[h2 % posts.length] + '-' + ((h3 % 9) + 1); const serial = 'SN-' + (2026 + (h3 % 5)) + '-' + String((h2 % 9000) + 1000); return { issued: true, mode: m, handle: '@' + clean, code: 'FTR-32-' + xxxx, unit, post, serial, locLabel: unit + ' · ' + post + ' · ' + serial, role: roles[h2 % roles.length], hash: h1 }; } } function pCardShape(ctx, w, h, cut, isMil) { ctx.beginPath(); if (isMil) { ctx.moveTo(cut, 0); ctx.lineTo(w - cut, 0); ctx.lineTo(w, cut); ctx.lineTo(w, h - cut); ctx.lineTo(w - cut, h); ctx.lineTo(cut, h); ctx.lineTo(0, h - cut); ctx.lineTo(0, cut); } else { ctx.roundRect(0, 0, w, h, cut); } ctx.closePath(); } function drawHexBolt(ctx, cx, cy, r) { ctx.save(); const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 1, cx, cy, r); g.addColorStop(0, '#e2e8f0'); g.addColorStop(0.5, '#64748b'); g.addColorStop(1, '#1e293b'); ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i - Math.PI / 6; const px = cx + Math.cos(a) * r; const py = cy + Math.sin(a) * r; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); } ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0f172a'; ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2); ctx.fillStyle = '#0f172a'; ctx.fill(); ctx.beginPath(); ctx.moveTo(cx - r * 0.25, cy); ctx.lineTo(cx + r * 0.25, cy); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore(); } function drawChip(ctx, x, y, w, h, isGold) { ctx.save(); const g = ctx.createLinearGradient(x, y, x + w, y + h); if (isGold) { g.addColorStop(0, '#fef08a'); g.addColorStop(0.45, '#eab308'); g.addColorStop(1, '#854d0e'); } else { g.addColorStop(0, '#e2e8f0'); g.addColorStop(0.5, '#64748b'); g.addColorStop(1, '#334155'); } ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = isGold ? '#fef9c3' : '#22d3ee'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.strokeStyle = isGold ? 'rgba(113,63,18,0.75)' : 'rgba(15,23,42,0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.33, y); ctx.lineTo(x + w * 0.33, y + h); ctx.moveTo(x + w * 0.67, y); ctx.lineTo(x + w * 0.67, y + h); ctx.moveTo(x, y + h * 0.5); ctx.lineTo(x + w * 0.33, y + h * 0.5); ctx.moveTo(x + w * 0.67, y + h * 0.5); ctx.lineTo(x + w, y + h * 0.5); ctx.stroke(); ctx.strokeRect(x + w * 0.33, y + h * 0.25, w * 0.34, h * 0.5); ctx.restore(); }
+    function drawPixelAvatar(ctx, ax, ay, size, isMil, hash, issued) { const p = size / 16; const hIdx = Math.abs(hash) % 4; const civHelmets = ['#f59e0b', '#10b981', '#38bdf8', '#fb923c']; const milHelmets = ['#334155', '#3f6212', '#1e293b', '#475569']; const milVisors = ['#22d3ee', '#4ade80', '#f43f5e', '#a855f7']; const helmet = isMil ? milHelmets[hIdx] : civHelmets[hIdx]; const visor = isMil ? milVisors[hIdx] : '#38bdf8'; const vest = isMil ? '#1e293b' : (hIdx % 2 === 0 ? '#84cc16' : '#f97316'); const suit = isMil ? '#0f172a' : '#1e293b'; const skin = '#f3c69f'; const skinDark = '#d49a6a'; const lamp = '#fef08a'; const grid = isMil ? [ '......HHHH......', '.....HHHHHH.....', '....HHHHHHHH....', '...HHVHHHHVHH...', '...HHVVHHVVHH...', '...HHHHHHHHHH...', '....VVVVVVVV....', '....SSSSSSSS....', '....SSDDDDSS....', '.....DDDDDD.....', '...MMVVVVVVMM...', '..MMVVVTTVVVMM..', '..MMVVTTTTVVMM..', '..MMVVVVVVVVMM..', '...MMVVVVVVMM...', '...MMMMMMMMMM...' ] : [ '......HHHH......', '.....HHLLHH.....', '....HHHHHHHH....', '...HHHHHHHHHH...', '...GGGGGGGGGG...', '...GGGGGGGGGG...', '....SSSSSSSS....', '....SSDDDDSS....', '.....DDDDDD.....', '...SSVVVVVVSS...', '..SSVVRRRRVVSS..', '..SSVVRRRRVVSS..', '..SSVVVVVVVVSS..', '..SSVVRRRRVVSS..', '...SSVVVVVVSS...', '...SSSSSSSSSS...' ]; const map = { H: helmet, L: lamp, G: visor, V: isMil ? visor : vest, R: '#fef08a', S: isMil ? skin : suit, D: skinDark, T: '#38bdf8', M: suit }; if (!isMil) { map.S = skin; } ctx.save(); if (!issued) ctx.globalAlpha = 0.55; for (let r = 0; r < 16; r++) { for (let c = 0; c < 16; c++) { const ch = grid[r][c]; if (ch === '.') continue; const col = (!isMil && r >= 9 && ch === 'S') ? suit : (map[ch] || '#64748b'); const px = ax + c * p; const py = ay + r * p; ctx.fillStyle = col; ctx.fillRect(px, py, p + 0.5, p + 0.5); ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(px, py, p, 2); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(px, py + p - 2, p, 2); } } if (issued) { ctx.shadowColor = isMil ? visor : lamp; ctx.shadowBlur = 18; ctx.fillStyle = isMil ? visor : lamp; if (isMil) { ctx.fillRect(ax + 4 * p, ay + 6 * p, 8 * p, p * 0.6); } else { ctx.fillRect(ax + 7 * p, ay + 1 * p, 2 * p, p); } } ctx.restore(); } function drawBarcode(ctx, x, y, w, h, seed, color) { ctx.save(); ctx.fillStyle = color; let s = Math.abs(seed) || 12345; const bars = 56; const step = w / bars; for (let i = 0; i < bars; i++) { s = (s * 1664525 + 1013904223) >>> 0; const bw = ((s % 3) + 1) * (step * 0.34); if (i % 2 === 0 || (s % 5) > 1) { ctx.fillRect(x + i * step, y, Math.min(bw, step * 0.85), h); } } ctx.restore(); } function drawQRMatrix(ctx, x, y, size, seed, color) { ctx.save(); const n = 12; const cell = size / n; let s = Math.abs(seed) || 98765; ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(x - 6, y - 6, size + 12, size + 12); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.strokeRect(x - 6, y - 6, size + 12, size + 12); const finder = (fx, fy) => { ctx.fillStyle = color; ctx.fillRect(fx, fy, 3 * cell, 3 * cell); ctx.fillStyle = '#0f172a'; ctx.fillRect(fx + cell * 0.5, fy + cell * 0.5, 2 * cell, 2 * cell); ctx.fillStyle = color; ctx.fillRect(fx + cell, fy + cell, cell, cell); }; finder(x, y); finder(x + (n - 3) * cell, y); finder(x, y + (n - 3) * cell); ctx.fillStyle = color; for (let r = 0; r < n; r++) { for (let c = 0; c < n; c++) { if ((r < 4 && c < 4) || (r < 4 && c >= n - 4) || (r >= n - 4 && c < 4)) continue; s = (s * 1103515245 + 12345) >>> 0; if ((s >>> 16) % 2 === 0) ctx.fillRect(x + c * cell, y + r * cell, cell - 1, cell - 1); } } ctx.restore(); } function drawPassStamp(ctx, cx, cy, title, sub, color) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.18); ctx.globalAlpha = 0.82; ctx.strokeStyle = color; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = color; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(title, 0, -9); ctx.font = 'bold 11px monospace'; ctx.fillText(sub, 0, 10); ctx.restore(); }
+    function renderPassCard(data) { const canvas = document.getElementById('passCanvas'); if (!canvas) return; if (canvas.width !== 1200) canvas.width = 1200; if (canvas.height !== 700) canvas.height = 700; const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = true; const raw = (document.getElementById('passHandleInput')?.value || ''); const d = data || generatePassData(raw, currentMode); const isMil = d.mode === 'military'; const W = 1200, H = 700; ctx.clearRect(0, 0, W, H); ctx.save(); pCardShape(ctx, W, H, isMil ? 32 : 24, isMil); ctx.clip(); const bg = ctx.createLinearGradient(0, 0, W, H); if (isMil) { bg.addColorStop(0, '#272c35'); bg.addColorStop(0.5, '#11151c'); bg.addColorStop(1, '#1f252e'); } else { bg.addColorStop(0, '#1e293b'); bg.addColorStop(0.5, '#0f172a'); bg.addColorStop(1, '#1e293b'); } ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 4) { ctx.fillStyle = (y % 8 === 0) ? 'rgba(255,255,255,0.024)' : 'rgba(0,0,0,0.09)'; ctx.fillRect(0, y, W, 2); } const sheen = ctx.createLinearGradient(0, 0, W, H * 0.7); sheen.addColorStop(0, 'rgba(255,255,255,0.08)'); sheen.addColorStop(0.45, 'rgba(255,255,255,0)'); sheen.addColorStop(0.55, 'rgba(255,255,255,0.05)'); sheen.addColorStop(1, 'rgba(0,0,0,0.2)'); ctx.fillStyle = sheen; ctx.fillRect(0, 0, W, H); if (isMil) { ctx.strokeStyle = 'rgba(34,211,238,0.11)'; ctx.lineWidth = 1.2; const rcx = 860, rcy = 340; [80, 150, 220, 290].forEach(r => { ctx.beginPath(); ctx.arc(rcx, rcy, r, 0, Math.PI * 2); ctx.stroke(); }); ctx.beginPath(); ctx.moveTo(rcx - 310, rcy); ctx.lineTo(rcx + 310, rcy); ctx.moveTo(rcx, rcy - 310); ctx.lineTo(rcx, rcy + 310); ctx.stroke(); ctx.fillStyle = 'rgba(34,211,238,0.05)'; ctx.font = '900 92px monospace'; ctx.textAlign = 'right'; ctx.fillText('FORTRESS-32', W - 55, 395); } else { ctx.strokeStyle = 'rgba(16,185,129,0.10)'; ctx.lineWidth = 1; for (let gx = 0; gx < W; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); } for (let gy = 0; gy < H; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); } ctx.fillStyle = 'rgba(16,185,129,0.05)'; ctx.font = '900 96px monospace'; ctx.textAlign = 'right'; ctx.fillText('BUNKER-100', W - 55, 395); } if (!isMil) { [0, H - 26].forEach(sy => { ctx.fillStyle = '#0f172a'; ctx.fillRect(0, sy, W, 26); ctx.fillStyle = '#f59e0b'; for (let sx = -30; sx < W + 30; sx += 36) { ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 18, sy); ctx.lineTo(sx + 4, sy + 26); ctx.lineTo(sx - 14, sy + 26); ctx.closePath(); ctx.fill(); } }); } else { ctx.fillStyle = 'rgba(34,211,238,0.18)'; ctx.fillRect(0, 0, W, 10); ctx.fillRect(0, H - 10, W, 10); } ctx.strokeStyle = isMil ? 'rgba(34,211,238,0.55)' : 'rgba(248,250,252,0.28)'; ctx.lineWidth = 4; pCardShape(ctx, W, H, isMil ? 32 : 24, isMil); ctx.stroke(); ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 2; ctx.strokeRect(14, 34, W - 28, H - 68); [[38, 52], [W - 38, 52], [38, H - 52], [W - 38, H - 52]].forEach(([bx, by]) => drawHexBolt(ctx, bx, by, 13)); const fx = 64, fy = 86, fw = 310, fh = 370; ctx.fillStyle = 'rgba(6,10,18,0.82)'; ctx.fillRect(fx, fy, fw, fh); const accent = isMil ? '#22d3ee' : '#10b981'; ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.strokeRect(fx, fy, fw, fh); for (let sl = fy + 4; sl < fy + fh; sl += 6) { ctx.fillStyle = isMil ? 'rgba(34,211,238,0.04)' : 'rgba(16,185,129,0.04)'; ctx.fillRect(fx + 2, sl, fw - 4, 2); } drawPixelAvatar(ctx, fx + 35, fy + 45, 240, isMil, d.hash, d.issued); ctx.fillStyle = accent; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText(d.issued ? (isMil ? 'TACTICAL HUD // LOCKED' : 'BIO-SCAN // VERIFIED') : 'STANDBY // AWAITING ID', fx + fw / 2, fy + fh - 22); drawChip(ctx, 64, 490, 114, 78, !isMil); ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(194, 490, 180, 78); ctx.strokeStyle = isMil ? 'rgba(34,211,238,0.4)' : 'rgba(16,185,129,0.4)'; ctx.lineWidth = 1.5; ctx.strokeRect(194, 490, 180, 78); ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left'; ctx.fillText('SECURITY LEVEL', 208, 515); ctx.fillStyle = d.issued ? accent : '#f59e0b'; ctx.font = 'bold 20px monospace'; ctx.fillText(d.issued ? (isMil ? 'TIER-1 OPS' : 'CLASS-A CIV') : 'STANDBY', 208, 548); const rx = 420; ctx.fillStyle = accent; ctx.font = 'bold 16px monospace'; ctx.fillText(isMil ? 'FORTRESS-32 // TACTICAL DOG TAG' : 'BUNKER-100 // CIVILIAN RESIDENT PASS', rx, 108); ctx.fillStyle = d.issued ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)'; ctx.fillRect(W - 210, 82, 145, 34); ctx.strokeStyle = d.issued ? accent : '#f59e0b'; ctx.strokeRect(W - 210, 82, 145, 34); ctx.fillStyle = d.issued ? accent : '#f59e0b'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText(d.issued ? 'ACTIVE' : 'PREVIEW', W - 137, 104); ctx.textAlign = 'left'; ctx.fillStyle = '#f8fafc'; ctx.font = '900 44px sans-serif'; ctx.fillText(d.handle, rx, 175); ctx.fillStyle = 'rgba(15,23,42,0.9)'; ctx.fillRect(rx, 200, 715, 92); ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.strokeRect(rx, 200, 715, 92); ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 13px monospace'; ctx.fillText(isMil ? 'TACTICAL ID CODE' : 'ISSUED PASS CODE', rx + 22, 226); ctx.fillStyle = d.issued ? (isMil ? '#22d3ee' : '#34d399') : '#94a3b8'; ctx.font = '900 46px monospace'; ctx.fillText(d.code, rx + 22, 274); const cells = isMil ? [['ASSIGNED UNIT', d.unit], ['OUTPOST', d.post], ['SERVICE NO.', d.serial], ['TACTICAL ROLE', d.role]] : [['SECTOR', d.sector], ['FLOOR / ROOM', d.floor + ' · ' + d.room], ['SERIAL NO.', d.serial], ['OFFICIAL ROLE', d.role]]; cells.forEach(([lbl, val], idx) => { const cx = rx + (idx % 2) * 365; const cy = 320 + Math.floor(idx / 2) * 90; ctx.fillStyle = 'rgba(15,23,42,0.68)'; ctx.fillRect(cx, cy, 350, 74); ctx.strokeStyle = 'rgba(148,163,184,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(cx, cy, 350, 74); ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 12px monospace'; ctx.fillText(lbl, cx + 16, cy + 23); ctx.fillStyle = '#f1f5f9'; ctx.font = 'bold 21px sans-serif'; ctx.fillText(val, cx + 16, cy + 54); }); if (d.issued) { drawPassStamp(ctx, 945, 435, isMil ? 'FORTRESS-32' : 'BUNKER-100', isMil ? 'AUTHORIZED' : 'APPROVED', isMil ? '#f43f5e' : '#10b981'); } drawBarcode(ctx, rx, 525, 460, 74, d.hash, '#e2e8f0'); ctx.fillStyle = '#94a3b8'; ctx.font = '13px monospace'; ctx.fillText(d.code + ' // ' + d.handle, rx, 622); drawQRMatrix(ctx, W - 185, 510, 114, d.hash ^ 0x5A5A, accent); ctx.restore(); }
+    function syncPassInfoBox(d) { const codeEl = document.getElementById('passCodeText'); const metaEl = document.getElementById('passMetaText'); const btnGen = document.getElementById('btnGenPass'); if (btnGen) { btnGen.textContent = d.mode === 'military' ? '군번줄 발급하기' : '입주권 발급하기'; } if (!codeEl || !metaEl) return; if (d.issued) { codeEl.style.color = d.mode === 'military' ? '#22d3ee' : '#34d399'; codeEl.textContent = d.handle + ' · ' + d.code; metaEl.textContent = d.locLabel + ' · ' + d.role; } else { codeEl.style.color = '#f59e0b'; codeEl.textContent = '대기 중 — 아이디를 입력하고 발급 버튼을 눌러주세요'; metaEl.textContent = '@- · ' + (d.mode === 'military' ? '부대/진지/군번 대기 중' : '구역/층수/호실 대기 중'); } } function updatePassCard() { const raw = document.getElementById('passHandleInput')?.value || ''; const d = generatePassData(raw, currentMode); lastIssuedPass = d.issued ? d : null; renderPassCard(d); syncPassInfoBox(d); } function issuePassCard() { const inp = document.getElementById('passHandleInput'); if (!inp) return; const clean = inp.value.trim().replace(/^@+/, ''); if (!clean) { const codeEl = document.getElementById('passCodeText'); if (codeEl) { codeEl.style.color = '#f43f5e'; codeEl.textContent = '인스타그램 아이디를 입력해주세요!'; } inp.focus(); renderPassCard(generatePassData('', currentMode)); return; } inp.value = '@' + clean; const d = generatePassData(inp.value, currentMode); lastIssuedPass = d; renderPassCard(d); syncPassInfoBox(d); } function copyPassCode() { const d = lastIssuedPass || generatePassData(document.getElementById('passHandleInput')?.value || '', currentMode); if (!d.issued) { const codeEl = document.getElementById('passCodeText'); if (codeEl) { codeEl.style.color = '#f43f5e'; codeEl.textContent = '먼저 아이디를 입력하고 발급을 완료해주세요!'; } return; } const txt = d.code; const btn = document.getElementById('btnCopyPassCode'); const done = () => { if (btn) { const orig = btn.textContent; btn.textContent = '복사 완료!'; setTimeout(() => { btn.textContent = orig; }, 1600); } }; if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done).catch(() => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }); } else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); } } function downloadPassPNG() { const canvas = document.getElementById('passCanvas'); if (!canvas) return; const d = lastIssuedPass || generatePassData(document.getElementById('passHandleInput')?.value || '', currentMode); renderPassCard(d); const link = document.createElement('a'); const safeId = d.handle.replace(/[^a-zA-Z0-9_-]/g, '') || 'standby'; link.download = (d.mode === 'military' ? 'fortress32-tag-' : 'bunker100-pass-') + safeId + '.png'; link.href = canvas.toDataURL('image/png'); document.body.appendChild(link); link.click(); link.remove(); }
+    
 
-      const cardId = document.getElementById('cardId');
-      const cardSerial = document.getElementById('cardSerial');
-      const cardSector = document.getElementById('cardSector');
-      const cardFacility = document.getElementById('cardFacility');
-      const cardRole = document.getElementById('cardRole');
-      const cardCommandPreview = document.getElementById('cardCommandPreview');
+    
 
-      if (cardId) cardId.textContent = '@' + id;
-      if (cardFacility) cardFacility.textContent = facility;
-      if (cardRole) cardRole.textContent = role;
-
-      if (currentMode === 'civil') {
-        const fl = ['B1', 'B2', 'B3', 'B4'][h % 4];
-        const sec = ['A', 'B', 'C'][(h >> 2) % 3];
-        if (cardSerial) cardSerial.textContent = `#${fl}-${num}`;
-        if (cardSector) cardSector.textContent = `${fl}층 ${sec}구역`;
-        if (cardCommandPreview) cardCommandPreview.textContent = `[벙커-100 신청] @${id} / ${facility} / ${role}`;
-      } else {
-        const u = ['제1방공포대', '제2전차소대', '레이더관제대', '전략사일로대'][h % 4];
-        const p = ['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'][(h >> 2) % 4];
-        if (cardSerial) cardSerial.textContent = `#FT32-${num}`;
-        if (cardSector) cardSector.textContent = `${u} · ${p}진지`;
-        if (cardCommandPreview) cardCommandPreview.textContent = `[요새-32 신청] @${id} / ${facility} / ${role}`;
-      }
-    }
-
-    function copyApplyFormat() {
-      updatePassCard();
-      const rawId = (document.getElementById('inputInsta')?.value || '').trim().replace(/^@+/, '') || '아이디';
-      const facility = document.getElementById('selectFacility')?.value || FACILITY_OPTIONS[currentMode][0];
-      const role = (document.getElementById('inputRole')?.value || '').trim() || (currentMode === 'civil' ? '생존대원' : '방공요원');
-      const prefix = currentMode === 'civil' ? '[벙커-100 신청]' : '[요새-32 신청]';
-      const text = `${prefix} @${rawId} / ${facility} / ${role}`;
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).catch(() => {});
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
-
-      const fb = document.getElementById('copyFeedback');
-      if (fb) {
-        fb.textContent = `복사 완료: ${text}`;
-        fb.classList.remove('hidden');
-        setTimeout(() => fb.classList.add('hidden'), 3000);
-      }
-    }
+    
 
     function drawLockedOverlay(ctx, x, y, w, h, reqMembers, label) {
       ctx.save();
@@ -867,11 +746,7 @@
     document.getElementById('tabRoadmap')?.addEventListener('click', () => setTab('roadmap'));
     document.getElementById('tabPass')?.addEventListener('click', () => setTab('pass'));
     document.getElementById('tabGame')?.addEventListener('click', () => setTab('game'));
-    document.getElementById('btnGeneratePass')?.addEventListener('click', updatePassCard);
-    document.getElementById('btnCopyApply')?.addEventListener('click', copyApplyFormat);
-    document.getElementById('inputInsta')?.addEventListener('input', updatePassCard);
-    document.getElementById('selectFacility')?.addEventListener('change', updatePassCard);
-    document.getElementById('inputRole')?.addEventListener('input', updatePassCard);
+    document.getElementById('btnGenPass')?.addEventListener('click', issuePassCard); document.getElementById('passHandleInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); issuePassCard(); } }); document.getElementById('btnCopyPassCode')?.addEventListener('click', copyPassCode); document.getElementById('btnDownloadPass')?.addEventListener('click', downloadPassPNG);
 
     setMode(detectInitialMode(), false);
     requestAnimationFrame(renderLoop);
