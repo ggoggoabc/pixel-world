@@ -262,7 +262,7 @@
     }
 
     if (elStartBtn) {
-      elStartBtn.textContent = state === 'playing' || state === 'upgrade' ? '재시작' : '게임 시작';
+      elStartBtn.textContent = '\u21BB 재시작';
     }
 
     if (elStatus) {
@@ -1500,8 +1500,8 @@
             '<div class="text-xs font-extrabold text-amber-400">점수: <span id="pwScore">0</span></div>' +
             '<div class="text-xs font-extrabold text-cyan-400">콤보: <span id="pwCombo">0</span></div>' +
             '<div class="text-xs font-extrabold text-emerald-400">최고기록: <span id="pwBest">0</span></div>' +
-            '<div id="pwStatus" class="text-xs font-bold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg"></div>' +
-            '<button id="pwStartBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs transition">게임 시작</button>' +
+            '<div id="pwStatus" class="text-[11px] font-bold text-slate-300 bg-slate-800 px-2 py-1 rounded-lg whitespace-nowrap"></div>' +
+            '<button id="pwStartBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs transition whitespace-nowrap">\u21BB 재시작</button>' +
           '</div>' +
         '</div>' +
         '<div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">' +
