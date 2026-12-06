@@ -196,7 +196,27 @@
     #viewGame canvas { width: 100% !important; max-width: 100% !important; height: auto !important; display: block !important; }
     #viewGame canvas.hidden { display: none !important; }
     
-  </style>
+     .grid-remain-badge { display:inline-block;padding:4px 10px;font-size:12px;font-weight:900;background:rgba(250,204,21,0.16);border:1px solid #facc15;color:#fde047;border-radius:4px; }
+    .grid-legend { display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:11px;font-weight:800; }
+    .grid-leg-item { padding:2px 7px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#94a3b8; }
+    .grid-leg-item.is-open { border-color:#22c55e;color:#86efac;background:rgba(22,101,52,0.25); }
+    .pixel-light-grid { display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:8px 0; }
+    .pg-cell { aspect-ratio:1/1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:800;line-height:1.1;border-radius:4px;user-select:none;overflow:hidden;position:relative;transition:transform .12s; }
+    .pg-cell.pg-open-empty { background:#0b1220;border:1px dashed #475569;color:#64748b; }
+    .pg-cell.pg-locked { background:#090d16;border:1px solid #1e293b;color:#334155;opacity:0.48; }
+    .pg-cell.pg-lit { cursor:pointer;color:#020617;font-weight:900; }
+    .pg-cell.pg-lit:hover { transform:scale(1.06);z-index:2; }
+    body.mode-civil .pg-cell.pg-lit { background:linear-gradient(135deg,#fde047,#6ee7b7);border:1px solid #fef08a;box-shadow:0 0 8px rgba(250,204,21,0.45); }
+    body.mode-military .pg-cell.pg-lit { background:linear-gradient(135deg,#22d3ee,#4ade80);border:1px solid #67e8f9;box-shadow:0 0 8px rgba(34,211,238,0.45); }
+    .pg-cell.pg-lit.pg-vip { border:2px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.8); }
+    .grid-cell-info { margin-top:8px;padding:8px 10px;background:#020617;border:1px solid #334155;border-radius:4px;font-size:12px;font-weight:800;color:#e2e8f0; }
+    .qa-bar { display:grid;grid-template-columns:1fr 1fr 0.8fr auto;gap:8px; }
+    @media(max-width:640px) { .qa-bar { grid-template-columns:1fr; } }
+    .qa-input { background:#020617;border:2px solid #334155;color:#f8fafc;padding:8px 10px;font-size:13px;border-radius:4px;min-width:0;width:100%;box-sizing:border-box; }
+    .qa-btn { background:var(--accent,#38bdf8);color:#020617;border:2px solid #fff;padding:8px 14px;font-size:13px;font-weight:900;border-radius:4px;cursor:pointer;white-space:nowrap; }
+    .grid-toast { position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fde047;border:2px solid #facc15;padding:10px 16px;font-size:13px;font-weight:900;border-radius:6px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.6);max-width:90vw;text-align:center; }
+    .grid-toast.hidden { display:none; }
+ </style>
 </head>
 <body class="mode-civil scanline-grid-bg">
 
@@ -284,7 +304,26 @@
           ※ 미해금 구역은 인원 달성 시 자동으로 잠금 해제(UNLOCK)되며 32비트 시설이 가동됩니다.
         </p>
       </div>
-
+      <div class="pixel-box">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <h3 style="margin:0;font-size:15px;font-weight:900;">💡 100칸 픽셀 불빛 맵 (#001 ~ #100)</h3>
+          <span id="gridRemainBadge" class="grid-remain-badge">현재 열림 구역 잔여 자리: 0칸</span>
+        </div>
+        <div id="gridLegend" class="grid-legend"></div>
+        <div id="pixelLightGrid" class="pixel-light-grid"></div>
+        <div id="gridCellInfo" class="grid-cell-info">점등된 칸을 클릭하면 배정 정보(#001 @아이디 · 시설/무기 · 직책)가 표시됩니다.</div>
+      </div>
+      <div class="pixel-box">
+        <h3 style="margin:0 0 4px 0;font-size:15px;font-weight:900;">⚡ 3초 원클릭 시설·무기 신청</h3>
+        <p class="muted" style="font-size:12px;margin:0 0 10px 0;">웹 신청과 인스타 댓글 모두 운영자 검수(O) 순서대로 공식 번호(#001~#100)가 배정됩니다.</p>
+        <div class="qa-bar">
+          <input id="quickApplyId" type="text" placeholder="@인스타아이디 (필수)" class="qa-input">
+          <input id="quickApplyItem" type="text" placeholder="원하는 시설/무기 한 단어 (필수)" class="qa-input">
+          <input id="quickApplyRole" type="text" placeholder="직책 (선택)" class="qa-input">
+          <button type="button" id="quickApplyBtn" onclick="submitQuickApply()" class="qa-btn">신청하기</button>
+        </div>
+      </div>
+      <div id="gridToast" class="grid-toast hidden"></div>
       <div class="pixel-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
           <h3 style="margin:0;font-size:15px;font-weight:900;">📋 채택된 시설·무기 명단 (릴스 댓글 선정 기준)</h3>
@@ -334,6 +373,7 @@
     };
 const SETTINGS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1PS2H8z26FsK1FejFtVezo4Dehn_fv8HdVgWWchyiVeE/gviz/tq?tqx=out:csv&headers=1&sheet=%EC%84%A4%EC%A0%95';
 const ROSTER_CSV_URL = 'https://docs.google.com/spreadsheets/d/1PS2H8z26FsK1FejFtVezo4Dehn_fv8HdVgWWchyiVeE/gviz/tq?tqx=out:csv&headers=1&sheet=%EB%AA%85%EB%8B%A8';
+    const SUBMIT_API_URL = '';
 
 function parseCSV(text) {
   const rows = [];
@@ -601,6 +641,7 @@ bannerEl.style.display = 'none';
       }
 
       renderRoster();
+      if (typeof renderPixelGrid === 'function') renderPixelGrid();
       renderRoadmap();
 
       const passTitle = document.getElementById('passTitle');
@@ -906,7 +947,10 @@ bannerEl.style.display = 'none';
     document.getElementById('tabPass')?.addEventListener('click', () => setTab('pass'));
     document.getElementById('tabGame')?.addEventListener('click', () => setTab('game'));
     document.getElementById('btnGenPass')?.addEventListener('click', issuePassCard); document.getElementById('passHandleInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); issuePassCard(); } }); document.getElementById('btnCopyPassCode')?.addEventListener('click', copyPassCode); document.getElementById('btnDownloadPass')?.addEventListener('click', downloadPassPNG);
-
+    function showGridToast(msg) { const t = document.getElementById('gridToast'); if (!t) return; t.textContent = msg; t.classList.remove('hidden'); clearTimeout(window._gridToastTimer); window._gridToastTimer = setTimeout(() => t.classList.add('hidden'), 3200); }
+    function fallbackCopyText(txt) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showGridToast('댓글 양식 복사 완료! ' + txt); } catch (e) { showGridToast('복사 실패 - 직접 복사: ' + txt); } document.body.removeChild(ta); }
+    function renderPixelGrid() { const grid = document.getElementById('pixelLightGrid'); const badge = document.getElementById('gridRemainBadge'); const legend = document.getElementById('gridLegend'); const info = document.getElementById('gridCellInfo'); if (!grid) return; const m = Number(ADMIN_CONFIG[currentMode].members) || 0; let unlockedMax = 10; if (m >= 75) unlockedMax = 100; else if (m >= 35) unlockedMax = 75; else if (m >= 10) unlockedMax = 35; const roster = ADMIN_CONFIG[currentMode].roster || []; const remain = Math.max(0, unlockedMax - roster.length); if (badge) badge.textContent = '현재 열림 구역 잔여 자리: ' + remain + '칸'; const z1 = currentMode === 'civil' ? 'B1 기초 구역' : 'HQ·1차 방어선'; if (legend) legend.innerHTML = '<span class="grid-leg-item is-open">OPEN #001~010 (' + z1 + ')</span><span class="grid-leg-item ' + (m >= 10 ? 'is-open' : '') + '">10명 #011~035</span><span class="grid-leg-item ' + (m >= 35 ? 'is-open' : '') + '">35명 #036~075</span><span class="grid-leg-item ' + (m >= 75 ? 'is-open' : '') + '">75명 #076~100</span>'; grid.innerHTML = ''; for (let i = 1; i <= 100; i++) { const cell = document.createElement('div'); const num = String(i).padStart(3, '0'); const entry = roster[i - 1]; const isUnlocked = i <= unlockedMax; if (entry) { cell.className = 'pg-cell pg-lit' + (i <= 3 ? ' pg-vip' : ''); cell.textContent = (i <= 3 ? '★' : '') + num; const label = '#' + num + ' ' + entry.id + ' · ' + entry.facility + (entry.role ? ' · ' + entry.role : ''); cell.title = label; cell.onclick = () => { if (info) info.textContent = label; showGridToast(label); }; } else if (isUnlocked) { cell.className = 'pg-cell pg-open-empty'; cell.textContent = num; cell.title = '#' + num + ' 빈 자리 (신청 가능)'; } else { cell.className = 'pg-cell pg-locked'; cell.textContent = '🔒'; cell.title = '#' + num + ' 잠금 구역'; } grid.appendChild(cell); } }
+    function submitQuickApply() { const idEl = document.getElementById('quickApplyId'); const itemEl = document.getElementById('quickApplyItem'); const roleEl = document.getElementById('quickApplyRole'); let handle = (idEl ? idEl.value : '').trim(); const item = (itemEl ? itemEl.value : '').trim(); const role = (roleEl ? roleEl.value : '').trim(); if (!handle || !item) { showGridToast('인스타 @아이디와 원하는 시설/무기 한 단어를 입력해주세요!'); return; } if (!handle.startsWith('@')) handle = '@' + handle; if (typeof SUBMIT_API_URL !== 'undefined' && SUBMIT_API_URL.trim() !== '') { const body = new URLSearchParams({ mode: currentMode, id: handle, facility: item, role: role }); fetch(SUBMIT_API_URL, { method: 'POST', mode: 'no-cors', body: body }).then(() => { showGridToast('접수 완료! 운영자 승인 후 내 칸에 불이 켜집니다'); if (idEl) idEl.value = ''; if (itemEl) itemEl.value = ''; if (roleEl) roleEl.value = ''; }).catch(() => { showGridToast('전송 중 오류가 발생했습니다. 다시 시도해주세요.'); }); } else { const prefix = currentMode === 'civil' ? '[벙커-100 신청]' : '[요새-32 신청]'; const txt = prefix + ' ' + handle + ' / ' + item + (role ? ' / ' + role : ''); if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(() => showGridToast('댓글 양식 복사 완료! ' + txt)).catch(() => fallbackCopyText(txt)); } else { fallbackCopyText(txt); } } }
     setMode(detectInitialMode(), false);
     requestAnimationFrame(renderLoop);
 loadGoogleSheetsData();
