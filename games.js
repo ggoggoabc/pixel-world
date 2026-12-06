@@ -35,7 +35,7 @@
   ];
 
   let currentGame = 'timing';
-  let mode = 'civil';
+  let mode = 'civil'; function getBuffs() { return (typeof window.getPixelWorldBuffs === 'function') ? window.getPixelWorldBuffs(mode) : {}; }
   let soundEnabled = true;
   let audioCtx = null;
 
@@ -329,7 +329,7 @@
         camY: 0,
         targetCamY: 0,
         quakeTimer: 0,
-        cleared15: false
+        cleared15: false, domeShield: getBuffs().domeShield ? 1 : 0
       };
     } else {
       g1 = {
@@ -381,7 +381,7 @@
           hitStop = 0.04;
           addShake(8, 0.12);
           addScore(150 + combo * 30);
-          g1.fever = Math.min(100, g1.fever + 25);
+          g1.fever = Math.min(100, g1.fever + 25 * (getBuffs().sam ? 1.2 : 1));
           spawnParticles(m.x, m.y, '#4ade80', 18, 360);
           addPopup(m.x, m.y - 25, 'PERFECT! +' + (150 + combo * 30), '#4ade80', 1.25);
           playSfx('perfect');
@@ -394,7 +394,7 @@
         } else {
           combo = 0;
           addScore(80);
-          g1.fever = Math.min(100, g1.fever + 10);
+          g1.fever = Math.min(100, g1.fever + 10 * (getBuffs().sam ? 1.2 : 1));
           spawnParticles(m.x, m.y, '#facc15', 12, 260);
           addPopup(m.x, m.y - 25, 'GOOD +80', '#facc15', 1.0);
           playSfx('good');
@@ -441,7 +441,7 @@
           if (absDx >= top.w) {
             g1.debris.push({ x: f.x, y: f.y, w: f.w, h: f.h, vx: dx > 0 ? 120 : -120, vy: 200, rot: 0, vr: dx > 0 ? 3 : -3 });
             addShake(18, 0.35);
-            endGame(g1.floor >= 15);
+            if (g1.domeShield > 0) { g1.domeShield--; addPopup(f.x + f.w / 2, f.y, 'DOME SHIELD!', '#38bdf8', 1.4); spawnParticles(f.x + f.w / 2, f.y, '#38bdf8', 22, 300); playSfx('perfect'); continue; } endGame(g1.floor >= 15);
             return;
           }
           g1.floor++;
@@ -733,8 +733,8 @@
     g2 = {
       wave: 1,
       waveTime: 15,
-      hp: 5,
-      maxHp: 5,
+      hp: 5 + ((mode === 'civil' && getBuffs().eco) ? 1 : 0),
+      maxHp: 5 + ((mode === 'civil' && getBuffs().eco) ? 1 : 0), domeShield: (mode === 'civil' && getBuffs().domeShield) ? 1 : 0,
       enemies: [],
       blasts: [],
       spawnTimer: 0.7,
@@ -837,7 +837,7 @@
       if (e.x < 40 || e.x > W - 40) e.vx *= -1;
       if (e.y >= H - 75) {
         g2.enemies.splice(i, 1);
-        g2.hp--;
+        if (mode === 'civil' && g2.domeShield > 0) { g2.domeShield--; addPopup(e.x, H - 120, 'DOME SHIELD!', '#38bdf8', 1.4); spawnParticles(e.x, H - 90, '#38bdf8', 22, 300); addShake(8, 0.2); playSfx('perfect'); continue; } g2.hp--;
         combo = 0;
         addShake(14, 0.22);
         spawnParticles(e.x, H - 75, '#ef4444', 18, 320);
@@ -881,7 +881,7 @@
     ctx.fillRect(0, H - 75, W, 6);
 
     // Enemies
-    for (const e of g2.enemies) {
+    for (const e of g2.enemies) { if (mode === 'military' && getBuffs().radar) { ctx.save(); ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + e.vx * 0.9, e.y + e.vy * 0.9); ctx.stroke(); ctx.restore(); }
       if (mode === 'civil') {
         ctx.fillStyle = '#94a3b8';
         ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
@@ -982,13 +982,13 @@
         gust: 0,
         nextQuake: 3.5,
         warnTimer: 0,
-        quakeDir: 1
+        quakeDir: 1, domeShield: getBuffs().domeShield ? 1 : 0
       };
     } else {
       g3 = {
         elapsed: 0,
         hp: 3,
-        invuln: 0,
+        invuln: 0, shield: getBuffs().tripleDome ? 1 : 0,
         px: W / 2,
         py: H - 170,
         flaks: [],
@@ -1041,9 +1041,9 @@
       }
       if (g3.nextQuake <= 0) {
         g3.quakeDir = Math.random() > 0.5 ? 1 : -1;
-        const force = (16 + g3.elapsed * 0.55) * g3.quakeDir;
+        const force = (16 + g3.elapsed * 0.55) * g3.quakeDir * (getBuffs().hBeam ? 0.85 : 1);
         g3.angVel += force;
-        g3.gust = (Math.random() - 0.5) * 26;
+        g3.gust = (Math.random() - 0.5) * 26 * (getBuffs().hBeam ? 0.85 : 1);
         g3.nextQuake = Math.max(1.8, 3.6 - g3.elapsed * 0.04);
         g3.warnTimer = 0;
         addShake(12, 0.35);
@@ -1056,7 +1056,7 @@
       g3.angVel *= Math.pow(0.86, dt * 10);
       g3.angle += g3.angVel * dt;
 
-      if (Math.abs(g3.angle) >= 42) {
+      if (Math.abs(g3.angle) >= 42) { if (g3.domeShield > 0) { g3.domeShield--; g3.angle = 0; g3.angVel = 0; addPopup(W / 2, H / 2 - 120, 'DOME SHIELD!', '#38bdf8', 1.4); spawnParticles(W / 2, H / 2, '#38bdf8', 26, 340); addShake(12, 0.25); playSfx('perfect'); return; }
         addShake(20, 0.4);
         endGame(false);
         return;
@@ -1120,7 +1120,7 @@
           f.life = 0.22;
           spawnParticles(f.x, f.y, '#fb923c', 16, 260);
           if (g3.invuln <= 0 && Math.hypot(g3.px - f.x, g3.py - f.y) < f.r) {
-            g3.hp--;
+            if (g3.shield > 0) { g3.shield--; addPopup(g3.px, g3.py - 45, '3-LAYER DOME!', '#38bdf8', 1.4); spawnParticles(g3.px, g3.py, '#38bdf8', 22, 320); } else { g3.hp--; }
             g3.invuln = 1.2;
             addShake(15, 0.25);
             playSfx('hit');
@@ -1149,7 +1149,7 @@
 
         if (!m.decoyed && g3.invuln <= 0 && Math.hypot(g3.px - m.x, g3.py - m.y) < 34) {
           g3.homing.splice(i, 1);
-          g3.hp--;
+          if (g3.shield > 0) { g3.shield--; addPopup(g3.px, g3.py - 45, '3-LAYER DOME!', '#38bdf8', 1.4); spawnParticles(g3.px, g3.py, '#38bdf8', 22, 320); } else { g3.hp--; }
           g3.invuln = 1.2;
           addShake(16, 0.28);
           spawnParticles(m.x, m.y, '#ef4444', 20, 320);
