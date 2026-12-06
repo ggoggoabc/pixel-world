@@ -280,7 +280,7 @@
     <!-- 4 TABS -->
     <nav aria-label="메인 탭" class="tabs-grid">
       <button id="tabScene" type="button" class="pixel-btn btn-accent">1. 실시간 32비트 도면</button>
-      <button id="tabRoadmap" type="button" class="pixel-btn">2. 10단계 해금 로드맵</button>
+      <button id="tabRoadmap" type="button" class="pixel-btn">2. 해금 로드맵</button>
       <button id="tabPass" type="button" class="pixel-btn">3. 내 입주권·군번줄</button>
       <button id="tabGame" type="button" class="pixel-btn">4. 생존 미니게임</button>
     </nav>
@@ -338,7 +338,7 @@
       <div class="pixel-box">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
           <div>
-            <h2 id="roadmapBoardTitle" style="margin:0;font-size:16px;font-weight:900;">10단계 마일스톤 해금 보드 (TECH TREE)</h2>
+            <h2 id="roadmapBoardTitle" style="margin:0;font-size:16px;font-weight:900;">마일스톤 해금 로드맵 (TECH TREE)</h2>
             <p class="muted" style="font-size:12px;margin-top:2px;">현재 참여 인원에 따라 완료 / 다음 목표 / 잠금 상태가 자동 표시됩니다.</p>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:800;">
@@ -582,7 +582,7 @@ bannerEl.style.display = 'none';
 }
 }
       const members = cfg.members;
-      const list = getResolvedMilestones(currentMode, members); const goal = Math.max(...list.map(x => Number(x.target) || 0), 1); const tabRoadmapEl = document.getElementById('tabRoadmap'); if (tabRoadmapEl) tabRoadmapEl.textContent = '2. ' + list.length + '단계 해금 로드맵'; const boardTitleEl = document.getElementById('roadmapBoardTitle'); if (boardTitleEl) boardTitleEl.textContent = list.length + '단계 마일스톤 해금 보드 (TECH TREE)';
+      const list = getResolvedMilestones(currentMode, members); const goal = Math.max(...list.map(x => Number(x.target) || 0), 1); const tabRoadmapEl = document.getElementById('tabRoadmap'); if (tabRoadmapEl) tabRoadmapEl.textContent = '2. 해금 로드맵'; const boardTitleEl = document.getElementById('roadmapBoardTitle'); if (boardTitleEl) boardTitleEl.textContent = '마일스톤 해금 로드맵 (TECH TREE)';
       const pct = Math.min(100, Math.round((members / goal) * 100));
       const stages = list;
 
