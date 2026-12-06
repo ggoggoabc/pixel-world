@@ -326,7 +326,7 @@
       <div id="gridToast" class="grid-toast hidden"></div>
       <div class="pixel-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-          <h3 style="margin:0;font-size:15px;font-weight:900;">📋 채택된 시설·무기 명단 (릴스 댓글 선정 기준)</h3>
+          <h3 style="margin:0;font-size:15px;font-weight:900;">📋 채택된 시설·무기 명단 (웹 신청·릴스 댓글 선정 기준)</h3>
           <span id="rosterCountBadge" style="font-size:11px;font-weight:800;padding:3px 8px;background:#020617;border:1px solid #475569;color:#cbd5e1;">0건 채택</span>
         </div>
         <div id="rosterList"></div>
@@ -699,7 +699,7 @@ bannerEl.style.display = 'none';
       if (!listEl) return;
 
       if (roster.length === 0) {
-        listEl.innerHTML = `<div class="roster-empty">댓글로 채택된 1호 시설/무기를 기다리고 있습니다.</div>`;
+        listEl.innerHTML = `<div class="roster-empty">웹 신청 또는 릴스 댓글로 채택된 1호 시설/무기를 기다리고 있습니다.</div>`;
         return;
       }
       listEl.innerHTML = `<div class="grid-3">` + roster.map((m, idx) => `
