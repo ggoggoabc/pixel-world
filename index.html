@@ -373,7 +373,7 @@
     };
 const SETTINGS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1PS2H8z26FsK1FejFtVezo4Dehn_fv8HdVgWWchyiVeE/gviz/tq?tqx=out:csv&headers=1&sheet=%EC%84%A4%EC%A0%95';
 const ROSTER_CSV_URL = 'https://docs.google.com/spreadsheets/d/1PS2H8z26FsK1FejFtVezo4Dehn_fv8HdVgWWchyiVeE/gviz/tq?tqx=out:csv&headers=1&sheet=%EB%AA%85%EB%8B%A8';
-    const SUBMIT_API_URL = '';
+    let SUBMIT_API_URL = '';
 
 function parseCSV(text) {
   const rows = [];
@@ -437,7 +437,7 @@ async function loadGoogleSheetsData() {
             headers.forEach((h, idx) => { settings[h] = vals[idx] || ''; });
           } else {
             rows.forEach(r => {
-              if (r[0]) settings[r[0].toLowerCase().trim()] = r[1] !== undefined ? r[1] : '';
+              if (r[0]) { const key = r[0].toLowerCase().trim(); const val = r[1] !== undefined ? String(r[1]).trim() : ''; settings[key] = val; if (key === 'submit_api_url' && val) SUBMIT_API_URL = val; }
             });
           }
           if (settings.civil_members !== undefined && settings.civil_members !== '' && !isNaN(Number(settings.civil_members))) {
