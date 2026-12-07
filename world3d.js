@@ -744,6 +744,7 @@ function initWorld3D() {
       controls.autoRotate = !controls.autoRotate;
       controls.autoRotateSpeed = 1.6;
       btnAutoRotate.classList.toggle('active', controls.autoRotate);
+      btnAutoRotate.textContent = controls.autoRotate ? '자동 회전 OFF' : '자동 회전 ON';
     });
   }
   if (btnExitInterior) {
@@ -833,7 +834,7 @@ function initWorld3D() {
     }
 
     for (let i = 0; i < rotatingObjects.length; i++) {
-      rotatingObjects[i].rotation.y += dt * 1.4;
+    rotatingObjects[i].rotation.y += dt * 1.4;
     }
 
     for (let i = 0; i < floatingObjects.length; i++) {
