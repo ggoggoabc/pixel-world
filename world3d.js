@@ -231,7 +231,7 @@ let damageEffects = []; let gymAnimators = [];
         worldGroup.add(road);
       });
 
-      zones.forEach((z, idx) => {
+      zones.forEach((z, idx) => { try {
         const unlocked = state.members >= z.req;
         const zg = new THREE.Group();
         zg.position.set(z.pos[0], 0, z.pos[2]);
@@ -474,7 +474,7 @@ let damageEffects = []; let gymAnimators = [];
         lbl.position.y = 7.2;
         zg.add(lbl);
 
-        worldGroup.add(zg);
+        worldGroup.add(zg); } catch (err) { showWorld3dError(err); }
       });
 
     
@@ -640,7 +640,7 @@ let damageEffects = []; let gymAnimators = [];
       elevators.push({ group: cabin, minY: -9.4, maxY: 7.4, speed: 0.45 });
 
       // 4. 수직 적층 5대 구역 (Y축 배치, 모두 Raycaster 클릭 대상)
-      zones.forEach((z, idx) => {
+      zones.forEach((z, idx) => { try {
         const unlocked = state.members >= z.req;
         const fy = z.pos[1]; const fw = z.extW || 9.5; const fd = z.extD || 5.5;
         const zg = new THREE.Group();
@@ -763,7 +763,7 @@ let damageEffects = []; let gymAnimators = [];
         lbl.position.set(-5.6, 0.85, 3.8);
         zg.add(lbl);
 
-        if (!unlocked) { const isGiant = z.req >= 2000; const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -3.2 : 3.2) : 0; se.group.position.set(ox, -1.22, 0.2); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0.2, rangeX: isGiant ? 4.5 : 2.8, rangeZ: 1.5, speed: isGiant ? 0.22 : 0.48 + si * 0.12, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); } } worldGroup.add(zg);
+        if (!unlocked) { const isGiant = z.req >= 2000; const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -3.2 : 3.2) : 0; se.group.position.set(ox, -1.22, 0.2); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0.2, rangeX: isGiant ? 4.5 : 2.8, rangeZ: 1.5, speed: isGiant ? 0.22 : 0.48 + si * 0.12, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); } } worldGroup.add(zg); } catch (err) { showWorld3dError(err); }
       });
   const unlockedZones = zones.filter((z) => (state.members || 0) >= z.req); const approved = (state.roster || []).filter(isApproved).slice(0, 10); approved.forEach((it, idx) => { const targetZone = unlockedZones[idx % unlockedZones.length]; if (!targetZone) return; const floorY = targetZone.pos[1] - 1.225; const handle = getHandle(it, idx); const ch = makeVoxelPerson(handle, 'civil', { tag: '@' + handle }); const px = -6.4 + (idx % 5) * 3.2; const pz = 0.6 + (idx % 2) * 1.1; ch.position.set(px, floorY, pz); worldGroup.add(ch); walkers.push({ group: ch, ox: px, oz: pz, range: 1.6, speed: 0.7 + (idx % 3) * 0.15, phase: idx * 1.1, horizontal: true }); });
     
@@ -1217,7 +1217,7 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
       });
     }
 
-    function rebuildScene() {
+    function showWorld3dError(err) { try { const msg = err && err.message ? err.message : String(err); console.error('[world3d]', err); if (!container) return; let box = container.querySelector('#world3dErrorOverlay'); if (!box) { box = document.createElement('div'); box.id = 'world3dErrorOverlay'; box.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:9999;max-width:80%;padding:6px 10px;background:rgba(160,20,20,0.88);color:#fff;font:12px/1.4 monospace;border-radius:6px;pointer-events:none;white-space:pre-wrap;'; container.appendChild(box); } box.textContent = '[3D Error] ' + msg; } catch (_) {} } function clearWorld3dError() { try { const box = container && container.querySelector('#world3dErrorOverlay'); if (box) box.remove(); } catch (_) {} } function rebuildScene() { clearWorld3dError(); try {
       const state = getState();
       while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
       clickTargets = []; shadowEntities = [];
@@ -1240,7 +1240,7 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
     if (currentZone) showExitInteriorBtn(state.mode);
     else hideExitInteriorBtn();
       if (currentZone) buildInterior(currentZone, state);
-      else buildExterior(state);
+      else buildExterior(state); } catch (err) { showWorld3dError(err); }
     }
 
     const raycaster = new THREE.Raycaster();
