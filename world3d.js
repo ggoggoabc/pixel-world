@@ -23,9 +23,9 @@ function getState() {
   return { mode, members, roster };
 }
 
-const isApproved = (it) => !it?.status || it.status === 'approved';
-const getHandle = (it, i) => String(it?.handle || it?.id || it?.user || it?.username || it?.name || `unit_${i + 1}`).replace(/^@+/, '');
-const getSlotLabel = (it, mode) => it?.facility || it?.weapon || it?.item || it?.keyword || it?.request || it?.label || it?.slotName || (mode === 'civil' ? '방호구역' : '작전슬롯');
+const isApproved = (r) => { if (!r) return false; if (r.approved === undefined || r.approved === null || r.approved === '') return true; const v = String(r.approved).trim().toUpperCase(); return !['X', 'FALSE', '0', 'N'].includes(v); };
+const getRole = (r) => r?.role || ''; const getZoneFilled = (state, z, idx) => { const approved = (state?.roster || []).filter(isApproved); if (approved.some((r) => r && r.zone)) return approved.filter((r) => r.zone === z.id).length; return Math.max(0, Math.min(8, approved.length - idx * 8)); }; const getHandle = (it, i) => String(it?.id || it?.handle || it?.user || it?.username || it?.name || `unit_${i + 1}`).replace(/^@+/, '');
+const getSlotLabel = (it, mode) => it?.facility || it?.item || it?.weapon || it?.keyword || it?.request || it?.label || it?.slotName || (mode === 'civil' ? '방호구역' : '작전슬롯');
 
 async function bootWorld3D() {
   const container = document.getElementById('world3dContainer');
@@ -127,7 +127,7 @@ renderer.domElement.style.zIndex = '1';
       ctx.font = 'bold 28px "Pretendard", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text.slice(0, 30), 256, 56);
+      ctx.fillText(text.slice(0, 48), 256, 56, 476, 256, 56);
       const tex = new THREE.CanvasTexture(c);
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
       const sp = new THREE.Sprite(mat);
@@ -194,7 +194,7 @@ renderer.domElement.style.zIndex = '1';
         worldGroup.add(road);
       });
 
-      zones.forEach((z) => {
+      zones.forEach((z, idx) => {
         const unlocked = state.members >= z.req;
         const zg = new THREE.Group();
         zg.position.set(z.pos[0], 0, z.pos[2]);
@@ -203,7 +203,7 @@ renderer.domElement.style.zIndex = '1';
           new THREE.CylinderGeometry(6.2, 6.6, 0.45, 24),
           new THREE.MeshStandardMaterial({
             color: unlocked ? 0x1e293b : 0x0f172a,
-            emissive: unlocked ? z.color : 0x000000,
+            emissive: unlocked ? 0xfacc15 : 0x000000,
             emissiveIntensity: unlocked ? 0.12 : 0,
             roughness: 0.7
           })
@@ -214,7 +214,7 @@ renderer.domElement.style.zIndex = '1';
 
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(6.3, 6.7, 32),
-          new THREE.MeshBasicMaterial({ color: unlocked ? z.color : 0x334155, side: THREE.DoubleSide })
+          new THREE.MeshBasicMaterial({ color: unlocked ? 0xfacc15 : 0x334155, side: THREE.DoubleSide })
         );
         ring.rotation.x = -Math.PI / 2;
         ring.position.y = 0.46;
@@ -432,8 +432,8 @@ renderer.domElement.style.zIndex = '1';
         zg.add(hit);
         clickTargets.push(hit);
 
-        const badge = unlocked ? '[OPEN · 클릭해서 입장]' : `[🔒 ${z.req.toLocaleString()}명 해금]`;
-        const lbl = makeSprite(`${z.name} · ${badge}`, unlocked ? z.hex : '#94a3b8');
+        const filled = unlocked ? getZoneFilled(state, z, idx) : 0; const badge = unlocked ? (filled < 8 ? `[모집중 · ${filled}/8] 클릭 입장` : '[마감 · 8/8] 클릭 구경') : `[🔒 ${z.req.toLocaleString()}명 해금]`;
+        const lblColor = unlocked ? (filled < 8 ? '#facc15' : '#f97316') : '#94a3b8'; const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
         lbl.position.y = 7.2;
         zg.add(lbl);
 
@@ -603,7 +603,7 @@ renderer.domElement.style.zIndex = '1';
       elevators.push({ group: cabin, minY: -9.4, maxY: 7.4, speed: 0.45 });
 
       // 4. 수직 적층 5대 구역 (Y축 배치, 모두 Raycaster 클릭 대상)
-      zones.forEach((z) => {
+      zones.forEach((z, idx) => {
         const unlocked = state.members >= z.req;
         const fy = z.pos[1];
         const zg = new THREE.Group();
@@ -622,7 +622,7 @@ renderer.domElement.style.zIndex = '1';
 
         const trim = new THREE.Mesh(
           new THREE.BoxGeometry(20, 0.14, 0.16),
-          new THREE.MeshBasicMaterial({ color: unlocked ? z.color : 0x334155 })
+          new THREE.MeshBasicMaterial({ color: unlocked ? 0xfacc15 : 0x334155 })
         );
         trim.position.set(0, -1.28, 3.55);
         zg.add(trim);
@@ -638,8 +638,8 @@ renderer.domElement.style.zIndex = '1';
           ? new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.25 })
           : new THREE.MeshStandardMaterial({ color: 0x1e293b, wireframe: true, transparent: true, opacity: 0.35 });
         const accentMat = new THREE.MeshStandardMaterial({
-          color: unlocked ? z.color : 0x334155,
-          emissive: unlocked ? z.color : 0x000000,
+          color: unlocked ? 0xfacc15 : 0x334155,
+          emissive: unlocked ? 0xfacc15 : 0x000000,
           emissiveIntensity: unlocked ? 0.5 : 0
         });
 
@@ -721,8 +721,8 @@ renderer.domElement.style.zIndex = '1';
         zg.add(hit);
         clickTargets.push(hit);
 
-        const badge = unlocked ? '[OPEN · 클릭해서 입장]' : `[🔒 ${z.req.toLocaleString()}명 해금]`;
-        const lbl = makeSprite(`${z.name} · ${badge}`, unlocked ? z.hex : '#94a3b8');
+        const filled = unlocked ? getZoneFilled(state, z, idx) : 0; const badge = unlocked ? (filled < 8 ? `[모집중 · ${filled}/8] 클릭 입장` : '[마감 · 8/8] 클릭 구경') : `[🔒 ${z.req.toLocaleString()}명 해금]`;
+        const lblColor = unlocked ? (filled < 8 ? '#facc15' : '#f97316') : '#94a3b8'; const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
         lbl.position.set(-5.6, 0.85, 3.8);
         zg.add(lbl);
 
@@ -818,7 +818,7 @@ worldGroup.add(core);
         mon.position.set(x, 1.35, z - 0.25);
         worldGroup.add(mon);
         }
-        const slotLbl = makeSprite(getSlotLabel(it, state.mode), zone.hex, 'rgba(2,6,23,0.88)', 3.2);
+        const slotLbl = makeSprite(`@${getHandle(it, i)} · ${getSlotLabel(it, state.mode)}`, zone.hex, 'rgba(2,6,23,0.88)', 3.2);
         slotLbl.position.set(x, 2.4, z - 0.25);
         worldGroup.add(slotLbl);
 
