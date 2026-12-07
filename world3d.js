@@ -428,7 +428,7 @@ function initWorld3D() {
   const btnAutoRotate = document.getElementById('btnAutoRotate3D');
   const btnExitInterior = document.getElementById('btnExitInterior3D');
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); } catch (e1) { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false }); }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -437,7 +437,7 @@ function initWorld3D() {
   renderer.domElement.style.width = '100%';
   renderer.domElement.style.height = '100%';
 
-  container.innerHTML = '';
+  container.querySelectorAll('canvas').forEach((el) => el.remove());
   container.appendChild(renderer.domElement);
 
   const w0 = container.clientWidth || 640;
@@ -867,5 +867,5 @@ function initWorld3D() {
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initWorld3D);
 } else {
-  initWorld3D();
+  try { initWorld3D(); } catch (err) { const c = document.getElementById('world3dContainer'); if (c) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;color:#fca5a5;font-size:13px;text-align:center;background:rgba(2,6,23,0.92);z-index:20;'; d.textContent = '3D WebGL 초기화 오류: ' + (err && err.message ? err.message : String(err)); c.appendChild(d); } console.error('[world3d]', err); }
 }
