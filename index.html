@@ -261,7 +261,7 @@
 
       <div class="progress-wrap">
         <div class="progress-head">
-          <span>시즌 1 목표 진행률 <span style="color:#94a3b8;font-weight:400;">(목표 100명)</span></span>
+          <span id="goalProgressLabel">시즌 1 목표 진행률 (100명)</span>
           <div style="display:flex;align-items:center;gap:8px;">
             <span id="memberCount" class="font-pixel" style="color:var(--accent);font-size:13px;">2 / 100명</span>
             <span id="progressPercent" style="padding:2px 6px;font-size:11px;background:#020617;border:1px solid #475569;color:#fde047;">2%</span>
@@ -582,7 +582,7 @@ bannerEl.style.display = 'none';
 }
 }
       const members = cfg.members;
-      const list = getResolvedMilestones(currentMode, members); const goal = Math.max(...list.map(x => Number(x.target) || 0), 1); const tabRoadmapEl = document.getElementById('tabRoadmap'); if (tabRoadmapEl) tabRoadmapEl.textContent = '2. 해금 로드맵'; const boardTitleEl = document.getElementById('roadmapBoardTitle'); if (boardTitleEl) boardTitleEl.textContent = '마일스톤 해금 로드맵 (TECH TREE)';
+      const list = getResolvedMilestones(currentMode, members); const goal = Math.max(...list.map(x => Number(x.target) || 0), 1); const lastStep = list[list.length - 1]; const tabRoadmapEl = document.getElementById('tabRoadmap'); if (tabRoadmapEl) tabRoadmapEl.textContent = '2. 해금 로드맵'; const boardTitleEl = document.getElementById('roadmapBoardTitle'); if (boardTitleEl) boardTitleEl.textContent = '마일스톤 해금 로드맵 (TECH TREE)';
       const pct = Math.min(100, Math.round((members / goal) * 100));
       const stages = list;
 
@@ -606,14 +606,14 @@ bannerEl.style.display = 'none';
       if (nextBadge) {
         nextBadge.textContent = nextStage
           ? `⚡ 다음 해금 [${nextStage.lv} ${nextStage.title}]까지 ${nextStage.req - members}명 남음!`
-          : '🏆 시즌 1 목표 100명 달성! 최종 합동 이벤트 해금 완료!';
+          : `🏆 시즌 1 목표 ${goal.toLocaleString()}명 달성! 최종 합동 이벤트 해금 완료!`;
       }
 
       const heroBadge = document.getElementById('heroBadge');
       const heroTitle = document.getElementById('heroTitle');
       const heroDesc = document.getElementById('heroDesc');
       const followCta = document.getElementById('followCta');
-      const memberCount = document.getElementById('memberCount');
+      const goalProgressLabel = document.getElementById('goalProgressLabel'); const memberCount = document.getElementById('memberCount');
       const progressPercent = document.getElementById('progressPercent');
       const progressFill = document.getElementById('progressFill');
       const stageLeft = document.getElementById('stageLeft');
@@ -630,11 +630,11 @@ bannerEl.style.display = 'none';
         followCta.href = cfg.instaUrl;
         followCta.textContent = currentMode === 'civil' ? '📸 @civil_pix 팔로우 & 참전' : '🎯 @pixel.tactical 팔로우 & 참전';
       }
-      if (memberCount) memberCount.textContent = `${members} / ${goal}명`;
+      if (goalProgressLabel) goalProgressLabel.textContent = '시즌 1 목표 진행률 (' + goal.toLocaleString() + '명)'; if (memberCount) memberCount.textContent = `${Number(members || 0).toLocaleString()} / ${goal.toLocaleString()}명`;
       if (progressPercent) progressPercent.textContent = `${pct}%`;
       if (progressFill) progressFill.style.width = `${pct}%`;
       if (stageLeft) stageLeft.textContent = `현재: ${currentStage.lv} ${currentStage.title}`;
-      if (stageRight) stageRight.textContent = `최종: Lv.MAX ${goal}명 완공`;
+      if (stageRight) stageRight.textContent = `최종: ${(lastStep && (lastStep.level || lastStep.lv)) || 'Lv.MAX'} ${goal.toLocaleString()}명 완공`;
 
       const sceneTitle = document.getElementById('sceneTitle');
       if (sceneTitle) {
