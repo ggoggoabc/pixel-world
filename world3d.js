@@ -135,6 +135,42 @@ renderer.domElement.style.zIndex = '1';
       return sp;
     }
 
+    function makeVoxelCat(bodyColor, earInnerColor) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor || 0xf59e0b, roughness: 0.65 });
+      const earMat = new THREE.MeshStandardMaterial({ color: earInnerColor || 0xf472b6, roughness: 0.6 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+      const addPart = (w, h, d, x, y, z, mat, parent) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        (parent || g).add(m);
+        return m;
+      };
+      addPart(0.56, 0.36, 0.80, 0, 0.34, 0, bodyMat);
+      addPart(0.48, 0.42, 0.44, 0, 0.60, 0.34, bodyMat);
+      addPart(0.14, 0.16, 0.12, -0.15, 0.87, 0.36, bodyMat);
+      addPart(0.14, 0.16, 0.12, 0.15, 0.87, 0.36, bodyMat);
+      addPart(0.08, 0.08, 0.08, -0.15, 0.96, 0.36, bodyMat);
+      addPart(0.08, 0.08, 0.08, 0.15, 0.96, 0.36, bodyMat);
+      addPart(0.08, 0.10, 0.04, -0.15, 0.86, 0.41, earMat);
+      addPart(0.08, 0.10, 0.04, 0.15, 0.86, 0.41, earMat);
+      addPart(0.07, 0.08, 0.04, -0.11, 0.63, 0.56, eyeMat);
+      addPart(0.07, 0.08, 0.04, 0.11, 0.63, 0.56, eyeMat);
+      addPart(0.08, 0.06, 0.04, 0, 0.55, 0.57, earMat);
+      addPart(0.13, 0.22, 0.13, -0.16, 0.11, 0.25, bodyMat);
+      addPart(0.13, 0.22, 0.13, 0.16, 0.11, 0.25, bodyMat);
+      addPart(0.13, 0.22, 0.13, -0.16, 0.11, -0.25, bodyMat);
+      addPart(0.13, 0.22, 0.13, 0.16, 0.11, -0.25, bodyMat);
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 0.44, -0.38);
+      addPart(0.10, 0.30, 0.10, 0, 0.13, -0.04, bodyMat, tailPivot);
+      addPart(0.10, 0.12, 0.12, 0, 0.28, -0.10, bodyMat, tailPivot);
+      g.add(tailPivot);
+      g.userData.catTail = tailPivot;
+      return g;
+    }
+
     function makeChar(colorHex, tag, mode) {
       const g = new THREE.Group();
       const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 });
@@ -802,6 +838,57 @@ worldGroup.add(lowPipe);
 const core = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.15, 12), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.9 }));
 core.position.set(x, 1.05, z);
 worldGroup.add(core);
+      } else if (/고양이|냥|캣|야옹|cat|kitty/i.test(slotName)) {
+        const addCatBox = (w, h, d, px, py, pz, color, roughness) => {
+          const m = new THREE.Mesh(
+            new THREE.BoxGeometry(w, h, d),
+            new THREE.MeshStandardMaterial({ color, roughness: roughness || 0.75 })
+          );
+          m.position.set(px, py, pz);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          worldGroup.add(m);
+          return m;
+        };
+        addCatBox(4.2, 0.14, 3.6, x, 0.07, z, 0xd97706, 0.85);
+        addCatBox(2.8, 0.03, 2.2, x - 0.35, 0.155, z + 0.25, 0xfbcfe8, 0.9);
+        addCatBox(2.2, 0.035, 1.6, x - 0.35, 0.165, z + 0.25, 0xfef3c7, 0.9);
+        addCatBox(0.46, 0.12, 0.46, x - 1.35, 0.2, z + 1.05, 0xfb7185, 0.45);
+        addCatBox(0.32, 0.06, 0.32, x - 1.35, 0.25, z + 1.05, 0x92400e, 0.8);
+        addCatBox(0.46, 0.12, 0.46, x - 0.75, 0.2, z + 1.05, 0x38bdf8, 0.45);
+        addCatBox(0.32, 0.06, 0.32, x - 0.75, 0.25, z + 1.05, 0xbae6fd, 0.2);
+        addCatBox(1.15, 0.2, 0.95, x - 1.25, 0.24, z - 0.85, 0xf472b6, 0.85);
+        addCatBox(0.85, 0.14, 0.65, x - 1.25, 0.28, z - 0.85, 0xfef9c3, 0.9);
+        addCatBox(1.5, 0.12, 1.4, x + 1.15, 0.2, z - 0.65, 0xe2c799, 0.8);
+        addCatBox(0.22, 0.7, 0.22, x + 0.65, 0.61, z - 0.35, 0xd6b88d, 0.95);
+        addCatBox(0.24, 1.45, 0.24, x + 1.15, 0.98, z - 0.65, 0xd6b88d, 0.95);
+        addCatBox(0.24, 2.35, 0.24, x + 1.5, 1.43, z - 0.95, 0xd6b88d, 0.95);
+        addCatBox(0.85, 0.1, 0.75, x + 0.65, 0.96, z - 0.35, 0xfde68a, 0.75);
+        addCatBox(1.05, 0.1, 0.95, x + 1.15, 1.72, z - 0.65, 0xfbcfe8, 0.75);
+        addCatBox(0.95, 0.12, 0.95, x + 1.5, 2.62, z - 0.95, 0xfde68a, 0.75);
+        addCatBox(0.76, 0.64, 0.76, x + 1.15, 2.09, z - 0.65, 0xf9a8d4, 0.8);
+        addCatBox(0.36, 0.42, 0.06, x + 1.15, 1.98, z - 0.26, 0x1e293b, 0.9);
+        addCatBox(0.84, 0.1, 0.84, x + 1.15, 2.45, z - 0.65, 0xf472b6, 0.75);
+        addCatBox(0.55, 0.08, 0.08, x + 1.22, 3.05, z - 0.55, 0xd6b88d, 0.8);
+        addCatBox(0.04, 0.4, 0.04, x + 0.98, 2.82, z - 0.55, 0xf8fafc, 0.5);
+        addCatBox(0.16, 0.16, 0.16, x + 0.98, 2.58, z - 0.55, 0xfacc15, 0.3);
+        const towerCat = makeVoxelCat(0xf59e0b, 0xf472b6);
+        towerCat.scale.set(0.72, 0.72, 0.72);
+        towerCat.position.set(x + 1.5, 2.68, z - 0.95);
+        worldGroup.add(towerCat);
+        walkers.push({ group: towerCat, ox: x + 1.5, oz: z - 0.95, baseY: 2.68, range: 0, speed: 0, phase: 0, isCat: true, staticRotY: -0.45 });
+        [
+          { color: 0x1e293b, ox: x - 0.3, oz: z + 0.3, range: 1.0, speed: 0.95, phase: 0.3, horizontal: false },
+          { color: 0xf8fafc, ox: x + 0.1, oz: z + 1.2, range: 1.3, speed: 1.15, phase: 1.7, horizontal: true },
+          { color: 0xfde68a, ox: x - 0.8, oz: z - 0.2, range: 0.9, speed: 0.85, phase: 3.0, horizontal: false },
+          { color: 0x94a3b8, ox: x + 0.4, oz: z + 0.1, range: 1.5, speed: 1.05, phase: 4.4, horizontal: false }
+        ].forEach((rc) => {
+          const cat = makeVoxelCat(rc.color, 0xf472b6);
+          cat.scale.set(0.75, 0.75, 0.75);
+          cat.position.set(rc.ox, 0.17, rc.oz);
+          worldGroup.add(cat);
+          walkers.push({ group: cat, ox: rc.ox, oz: rc.oz, baseY: 0.17, range: rc.range, speed: rc.speed, phase: rc.phase, horizontal: rc.horizontal, isCat: true });
+        });
 } else {
         const desk = new THREE.Mesh(
           new THREE.BoxGeometry(2.6, 0.9, 1.3),
@@ -999,7 +1086,16 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
 
       walkers.forEach((w) => {
         const a = t * w.speed + w.phase;
-        if (w.horizontal) {
+      if (w.isCat) {
+        if (w.range > 0) w.group.position.y = (w.baseY || 0) + Math.abs(Math.sin(t * 9 + w.phase)) * 0.08;
+        if (w.group.userData && w.group.userData.catTail) {
+          w.group.userData.catTail.rotation.z = Math.sin(t * 6 + w.phase) * 0.45;
+          w.group.userData.catTail.rotation.x = -0.35 + Math.cos(t * 4 + w.phase) * 0.12;
+        }
+      }
+        if (w.range === 0) {
+        if (w.staticRotY !== undefined) w.group.rotation.y = w.staticRotY;
+      } else if (w.horizontal) {
           const dir = Math.cos(a);
           w.group.position.x = w.ox + Math.sin(a) * w.range;
           w.group.rotation.y = dir >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
