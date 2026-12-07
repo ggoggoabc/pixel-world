@@ -48,6 +48,9 @@ async function bootWorld3D() {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
+if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+renderer.domElement.style.position = 'relative';
+renderer.domElement.style.zIndex = '1';
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070b14);
@@ -679,7 +682,8 @@ async function bootWorld3D() {
         const z = ZONES_BY_MODE[state.mode].find((item) => item.id === currentZone.id);
         if (!z) currentZone = null;
       }
-
+    if (currentZone) showExitInteriorBtn(state.mode);
+    else hideExitInteriorBtn();
       if (currentZone) buildInterior(currentZone, state);
       else buildExterior(state);
     }
@@ -722,8 +726,7 @@ async function bootWorld3D() {
           : new THREE.Vector3(zone.pos[0], 2, zone.pos[2]),
         onDone: () => {
           currentZone = zone;
-          const exitBtn = document.getElementById('btnExitZone3D');
-          if (exitBtn) exitBtn.style.display = 'inline-flex';
+         showExitInteriorBtn(st.mode);
           rebuildScene();
           resetCam();
         }
@@ -733,15 +736,68 @@ async function bootWorld3D() {
     const btnReset = document.getElementById('btnResetCam3D');
     if (btnReset) btnReset.addEventListener('click', resetCam);
 
-    const btnExit = document.getElementById('btnExitZone3D');
-    if (btnExit) {
-      btnExit.addEventListener('click', () => {
-        currentZone = null;
-        btnExit.style.display = 'none';
-        rebuildScene();
-        resetCam();
-      });
+     function getOrCreateExitBtn() {
+    let btn = document.getElementById('btnExitInterior3D');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btnExitInterior3D';
+      btn.type = 'button';
+      btn.style.cssText = 'position:absolute; top:12px; left:12px; z-index:50; display:none; align-items:center; gap:6px; padding:8px 14px; border-radius:8px; background:rgba(15,23,42,0.88); color:#fff; border:1px solid rgba(255,255,255,0.25); font-size:13px; font-weight:600; cursor:pointer;';
+      container.appendChild(btn);
     }
+    if (!btn.dataset.exitBound) {
+      btn.dataset.exitBound = '1';
+      btn.addEventListener('click', exitInterior);
+    }
+    return btn;
+  }
+
+  function showExitInteriorBtn(mode) {
+    const btnExit = getOrCreateExitBtn();
+    btnExit.classList.remove('hidden');
+    btnExit.style.display = 'inline-flex';
+    btnExit.style.zIndex = '50';
+    btnExit.style.pointerEvents = 'auto';
+    btnExit.textContent = mode === 'military' ? '← 전체 요새로 나가기' : '← 전체 벙커로 나가기';
+    const legacy = document.getElementById('btnExitZone3D');
+    if (legacy) legacy.style.display = 'none';
+  }
+
+  function hideExitInteriorBtn() {
+    const btnExit = document.getElementById('btnExitInterior3D');
+    if (btnExit) {
+      btnExit.classList.add('hidden');
+      btnExit.style.display = 'none';
+    }
+    const legacy = document.getElementById('btnExitZone3D');
+    if (legacy) {
+      legacy.classList.add('hidden');
+      legacy.style.display = 'none';
+    }
+  }
+
+  function exitInterior() {
+    currentZone = null;
+    hideExitInteriorBtn();
+    rebuildScene();
+    resetCam();
+  }
+
+  ['btnResetCam3D', 'btnAutoRotate3D'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.style.zIndex = '50';
+    el.style.pointerEvents = 'auto';
+    if (el.parentElement && el.parentElement !== container && el.parentElement !== document.body) {
+      if (getComputedStyle(el.parentElement).position === 'static') {
+        el.parentElement.style.position = 'relative';
+      }
+      el.parentElement.style.zIndex = '50';
+    }
+  });
+
+  getOrCreateExitBtn();
 
     window.syncWorld3D = rebuildScene;
     rebuildScene();
