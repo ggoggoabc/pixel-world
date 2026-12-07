@@ -86,6 +86,7 @@ renderer.domElement.style.zIndex = '1';
     let walkers = [];
     let spinners = [];
     let elevators = [];
+let damageEffects = [];
     let currentZone = null;
     let camAnim = null;
     let lastMode = getState().mode;
@@ -772,6 +773,386 @@ renderer.domElement.style.zIndex = '1';
       if (state.mode === 'civil') buildCivilExterior(state);
       else buildMilitaryExterior(state);
     }
+  const FACILITY_REGISTRY = [
+    {
+      name: '정수장',
+      match: /정수|물|수조|펌프|수력/i,
+      build(slotGroup) {
+             const base = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 0.24, 2.0),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+        );
+        base.position.set(0, 0.12, 0);
+        slotGroup.add(base);
+        const tankMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.45 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.4, metalness: 0.5 });
+        [-0.85, 0.85].forEach((dx) => {
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.8, 16), tankMat);
+          tank.position.set(dx, 1.14, 0);
+          tank.castShadow = true;
+          slotGroup.add(tank);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.14, 16), rimMat);
+          rim.position.set(dx, 2.05, 0);
+          slotGroup.add(rim);
+        });
+        const pipeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.3 });
+        const topPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.7, 10), pipeMat);
+        topPipe.rotation.z = Math.PI * 0.5;
+        topPipe.position.set(0, 1.75, 0);
+        slotGroup.add(topPipe);
+        const lowPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.7, 10), pipeMat);
+        lowPipe.rotation.z = Math.PI * 0.5;
+        lowPipe.position.set(0, 0.6, 0.35);
+        slotGroup.add(lowPipe);
+        const core = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.32, 1.15, 12),
+          new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.7 })
+        );
+        core.position.set(0, 1.05, 0);
+        slotGroup.add(core);
+        spinners.push(core);
+      }
+    },
+    {
+      name: '고양이방',
+      match: /고양이|냥|캣|야옹|cat|kitty/i,
+      build(slotGroup, ctx) {
+        const towerCat = new THREE.Group();
+        [0, 0.9, 1.7].forEach((py) => {
+          const plat = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.7, 0.7, 0.12, 12),
+            new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.8 })
+          );
+          plat.position.y = py;
+          towerCat.add(plat);
+        });
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.12, 1.7, 8),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.9 })
+        );
+        post.position.y = 0.85;
+        towerCat.add(post);
+        const cushion = new THREE.Mesh(
+          new THREE.BoxGeometry(0.5, 0.15, 0.5),
+          new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.8 })
+        );
+        cushion.position.set(0, 1.82, 0);
+        towerCat.add(cushion);
+        towerCat.position.set(-1.2, 0.2, -0.8);
+        slotGroup.add(towerCat);
+
+        const roomCats = [
+          { ox: ctx.x + 0.3, oz: ctx.z + 0.5, c: 0xfbbf24, ph: 0.2 },
+          { ox: ctx.x + 1.1, oz: ctx.z - 0.6, c: 0xf8fafc, ph: 1.5 },
+          { ox: ctx.x - 0.5, oz: ctx.z + 1.2, c: 0x94a3b8, ph: 2.8 },
+          { ox: ctx.x + 1.2, oz: ctx.z + 1.1, c: 0xfb923c, ph: 4.1 },
+          { ox: ctx.x - 1.3, oz: ctx.z + 0.4, c: 0x334155, ph: 5.2 }
+        ];
+        roomCats.forEach((rc, ci) => {
+          const cat = makeVoxelCat(rc.c, 0xfda4af);
+          cat.position.set(rc.ox, 0.17, rc.oz);
+          worldGroup.add(cat);
+          walkers.push({ group: cat, ox: rc.ox, oz: rc.oz, phase: rc.ph, range: 0.75, axis: ci % 2 === 0 ? 'x' : 'z' });
+        });
+      }
+    },
+    {
+      name: '보급/식량/카페',
+      match: /라면|치킨|식량|식당|카페|빵|피자|농장/i,
+      build(slotGroup) {
+        const rackMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5, metalness: 0.3 });
+        const crateMat = new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.65 });
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.7, 0.6), rackMat);
+        shelf.position.set(-1.0, 1.0, -0.9);
+        shelf.castShadow = true;
+        slotGroup.add(shelf);
+        [[-1.3, 0.45, 0.1], [-0.5, 0.45, 0.3], [-0.9, 1.0, 0.2]].forEach(([bx, by, bz]) => {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), crateMat);
+          box.position.set(bx, by, bz);
+          box.castShadow = true;
+          slotGroup.add(box);
+        });
+        const tbl = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 0.12, 0.9),
+          new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 })
+        );
+        tbl.position.set(0.95, 0.85, 0.5);
+        slotGroup.add(tbl);
+        const leg = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.1, 0.12, 0.7, 8),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 })
+        );
+        leg.position.set(0.95, 0.5, 0.5);
+        slotGroup.add(leg);
+        const lamp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 12, 12),
+          new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.9 })
+        );
+        lamp.position.set(0.95, 1.12, 0.5);
+        slotGroup.add(lamp);
+        const warmLight = new THREE.PointLight(0xfbbf24, 0.9, 5.5);
+        warmLight.position.set(0.95, 1.6, 0.5);
+        slotGroup.add(warmLight);
+      }
+    },
+    {
+      name: '발전/PC/서버',
+      match: /발전|전력|PC|서버|전기|배터리|원자로/i,
+      build(slotGroup) {
+        const core = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.55, 0),
+          new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.95 })
+        );
+        core.position.set(0, 1.35, -0.5);
+        slotGroup.add(core);
+        spinners.push(core);
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.75, 0.07, 8, 20),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.7 })
+        );
+        ring.position.set(0, 1.35, -0.5);
+        ring.rotation.x = Math.PI / 2;
+        slotGroup.add(ring);
+        const rackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.6 });
+        [-1.25, 1.25].forEach((rx) => {
+          const rack = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.0, 0.7), rackMat);
+          rack.position.set(rx, 1.15, -0.5);
+          rack.castShadow = true;
+          slotGroup.add(rack);
+          [0.6, 1.1, 1.6].forEach((ly, li) => {
+            const led = new THREE.Mesh(
+              new THREE.BoxGeometry(0.42, 0.08, 0.06),
+              new THREE.MeshStandardMaterial({
+                color: li % 2 === 0 ? 0x22d3ee : 0xfacc15,
+                emissive: li % 2 === 0 ? 0x22d3ee : 0xfacc15,
+                emissiveIntensity: 1.0
+              })
+            );
+            led.position.set(rx, ly, -0.13);
+            slotGroup.add(led);
+          });
+        });
+      }
+    },
+    {
+      name: '무기/방공/전차',
+      match: /전차|미사일|포|레이더|방공|SAM|CIWS|탱크|드론/i,
+      build(slotGroup) {
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.85, 1.0, 0.6, 12),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.45 })
+        );
+        base.position.set(-0.6, 0.45, -0.4);
+        slotGroup.add(base);
+        const turret = new THREE.Group();
+        const head = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.55, 1.1),
+          new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.4 })
+        );
+        turret.add(head);
+        [-0.2, 0.2].forEach((bx) => {
+          const barrel = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.08, 1.3, 8),
+            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 })
+          );
+          barrel.rotation.x = Math.PI / 2.4;
+          barrel.position.set(bx, 0.15, 0.75);
+          turret.add(barrel);
+        });
+        turret.position.set(-0.6, 1.0, -0.4);
+        slotGroup.add(turret);
+        spinners.push(turret);
+
+        const rack = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 0.9, 0.6),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5 })
+        );
+        rack.position.set(1.15, 0.6, -0.6);
+        slotGroup.add(rack);
+        [0.95, 1.35].forEach((mx) => {
+          const body = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.11, 0.11, 1.1, 8),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5 })
+          );
+          body.rotation.x = Math.PI / 4;
+          body.position.set(mx, 1.25, -0.5);
+          slotGroup.add(body);
+          const tip = new THREE.Mesh(
+            new THREE.ConeGeometry(0.11, 0.3, 8),
+            new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.4 })
+          );
+          tip.rotation.x = Math.PI / 4;
+          tip.position.set(mx, 1.7, -0.05);
+          slotGroup.add(tip);
+        });
+        const ammo = new THREE.Mesh(
+          new THREE.BoxGeometry(0.85, 0.5, 0.6),
+          new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.75 })
+        );
+        ammo.position.set(0.8, 0.4, 0.9);
+        slotGroup.add(ammo);
+      }
+    },
+    {
+      name: '의무/병원',
+      match: /의무|병원|약국|치료|구급/i,
+      build(slotGroup) {
+        const bedFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 0.35, 1.9),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5 })
+        );
+        bedFrame.position.set(-0.9, 0.35, 0.2);
+        slotGroup.add(bedFrame);
+        const mattress = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 0.25, 1.8),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 })
+        );
+        mattress.position.set(-0.9, 0.62, 0.2);
+        slotGroup.add(mattress);
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 1.1, 0.14),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
+        );
+        board.position.set(0, 1.55, -1.15);
+        slotGroup.add(board);
+        const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.5 });
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.18), redMat);
+        crossV.position.set(0, 1.55, -1.12);
+        slotGroup.add(crossV);
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.22, 0.18), redMat);
+        crossH.position.set(0, 1.55, -1.12);
+        slotGroup.add(crossH);
+        const cabinet = new THREE.Mesh(
+          new THREE.BoxGeometry(0.8, 1.45, 0.6),
+          new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.5 })
+        );
+        cabinet.position.set(1.15, 0.9, -0.5);
+        slotGroup.add(cabinet);
+      }
+    }
+  ];
+
+  function buildDefaultFacility(slotGroup) {
+    const desk = new THREE.Mesh(
+      new THREE.BoxGeometry(1.8, 0.8, 1.0),
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 })
+    );
+    desk.position.set(0, 0.55, -0.2);
+    desk.castShadow = true;
+    slotGroup.add(desk);
+    const mon = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.62, 0.1),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+    );
+    mon.position.set(0, 1.28, -0.3);
+    slotGroup.add(mon);
+    const screen = new THREE.Mesh(
+      new THREE.BoxGeometry(0.84, 0.5, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.75 })
+    );
+    screen.position.set(0, 1.28, -0.29);
+    slotGroup.add(screen);
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.05, 1.9, 8),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7 })
+    );
+    pole.position.set(1.25, 1.1, -0.7);
+    slotGroup.add(pole);
+    const flag = new THREE.Mesh(
+      new THREE.BoxGeometry(0.75, 0.45, 0.06),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.5 })
+    );
+    flag.position.set(1.62, 1.8, -0.7);
+    slotGroup.add(flag);
+  }
+
+  function applyDamageEffect(slotGroup, x, z) {
+    slotGroup.rotation.z = 0.22;
+    slotGroup.rotation.x = -0.14;
+    slotGroup.position.y = -0.06;
+    slotGroup.traverse((obj) => {
+      if (obj.isMesh && obj.material) {
+        const m = obj.material.clone();
+        if (m.color) m.color.multiplyScalar(0.36);
+        if (m.emissive) {
+          m.emissive.setHex(0x2a0800);
+          if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = Math.min(m.emissiveIntensity, 0.35);
+        }
+        obj.material = m;
+      }
+    });
+
+    const fxGroup = new THREE.Group();
+    fxGroup.position.set(x, 0, z);
+    const debrisColors = [0x334155, 0x475569, 0x1e293b, 0x57534e];
+    const debrisOffsets = [
+      [-1.4, 0.28, 1.1, 0.38], [1.45, 0.24, 0.95, 0.32], [-1.55, 0.25, -0.7, 0.34],
+      [1.35, 0.3, -1.1, 0.42], [0.2, 0.22, 1.55, 0.3], [-0.65, 0.26, 1.45, 0.36],
+      [0.85, 0.24, -1.45, 0.32]
+    ];
+    debrisOffsets.forEach(([dx, dy, dz, sz], di) => {
+      const deb = new THREE.Mesh(
+        new THREE.BoxGeometry(sz, sz * 0.7, sz * 0.9),
+        new THREE.MeshStandardMaterial({ color: debrisColors[di % debrisColors.length], roughness: 0.9, metalness: 0.25 })
+      );
+      deb.position.set(dx, dy, dz);
+      deb.rotation.set(di * 0.6, di * 1.1, di * 0.4);
+      deb.castShadow = true;
+      fxGroup.add(deb);
+    });
+
+    const warnRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.78, 2.08, 24),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.9, side: THREE.DoubleSide })
+    );
+    warnRing.rotation.x = -Math.PI / 2;
+    warnRing.position.y = 0.19;
+    fxGroup.add(warnRing);
+
+    const warnLight = new THREE.PointLight(0xef4444, 2.2, 7.5);
+    warnLight.position.set(0, 2.3, 0);
+    fxGroup.add(warnLight);
+
+    const beacon = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.2 })
+    );
+    beacon.position.set(0, 2.35, 0);
+    fxGroup.add(beacon);
+
+    const sparks = [];
+    for (let si = 0; si < 8; si++) {
+      const sp = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 0.1, 0.1),
+        new THREE.MeshStandardMaterial({
+          color: si % 2 === 0 ? 0xf97316 : 0xfacc15,
+          emissive: si % 2 === 0 ? 0xf97316 : 0xfacc15,
+          emissiveIntensity: 1.3
+        })
+      );
+      const ang = (si / 8) * Math.PI * 2;
+      sp.position.set(Math.cos(ang) * 0.85, 0.5, Math.sin(ang) * 0.85);
+      fxGroup.add(sp);
+      sparks.push({ mesh: sp, ox: Math.cos(ang) * 0.85, oz: Math.sin(ang) * 0.85, idx: si });
+    }
+
+    const smoke = [];
+    for (let ki = 0; ki < 8; ki++) {
+      const sm = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.28, 0.28),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 1, transparent: true, opacity: 0.65 })
+      );
+      const ox = ((ki % 3) - 1) * 0.38;
+      const oz = (Math.floor(ki / 3) - 1) * 0.35;
+      sm.position.set(ox, 0.6 + ki * 0.3, oz);
+      fxGroup.add(sm);
+      smoke.push({ mesh: sm, ox, oz, idx: ki });
+    }
+
+    worldGroup.add(fxGroup);
+    damageEffects.push({ light: warnLight, beacon, sparks, smoke, phase: (Math.abs(x) + Math.abs(z)) * 0.37 });
+  }
+
 
     function buildInterior(zone, state) {
       const floor = new THREE.Mesh(
@@ -809,103 +1190,43 @@ renderer.domElement.style.zIndex = '1';
         const row = Math.floor(i / 4);
         const x = (col - (cols - 1) / 2) * 5;
         const z = -4 + row * 4.5;
-      const slotName = getSlotLabel(it, state.mode);
-        if (/정수|물|수조|펌프/.test(slotName)) {
-          const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 2.0), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
-base.position.set(x, 0.12, z);
-base.castShadow = true;
-worldGroup.add(base);
-const tankMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.35 });
-const rimMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.3, metalness: 0.5 });
-[-0.85, 0.85].forEach((dx) => {
-const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.8, 16), tankMat);
-tank.position.set(x + dx, 1.14, z);
-tank.castShadow = true;
-worldGroup.add(tank);
-const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.14, 16), rimMat);
-rim.position.set(x + dx, 2.05, z);
-worldGroup.add(rim);
-});
-const pipeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.6 });
-const topPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.7, 10), pipeMat);
-topPipe.rotation.z = Math.PI * 0.5;
-topPipe.position.set(x, 1.75, z);
-worldGroup.add(topPipe);
-const lowPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.7, 10), pipeMat);
-lowPipe.rotation.z = Math.PI * 0.5;
-lowPipe.position.set(x, 0.6, z + 0.35);
-worldGroup.add(lowPipe);
-const core = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.15, 12), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.9 }));
-core.position.set(x, 1.05, z);
-worldGroup.add(core);
-      } else if (/고양이|냥|캣|야옹|cat|kitty/i.test(slotName)) {
-        const addCatBox = (w, h, d, px, py, pz, color, roughness) => {
-          const m = new THREE.Mesh(
-            new THREE.BoxGeometry(w, h, d),
-            new THREE.MeshStandardMaterial({ color, roughness: roughness || 0.75 })
-          );
-          m.position.set(px, py, pz);
-          m.castShadow = true;
-          m.receiveShadow = true;
-          worldGroup.add(m);
-          return m;
-        };
-        addCatBox(4.2, 0.14, 3.6, x, 0.07, z, 0xd97706, 0.85);
-        addCatBox(2.8, 0.03, 2.2, x - 0.35, 0.155, z + 0.25, 0xfbcfe8, 0.9);
-        addCatBox(2.2, 0.035, 1.6, x - 0.35, 0.165, z + 0.25, 0xfef3c7, 0.9);
-        addCatBox(0.46, 0.12, 0.46, x - 1.35, 0.2, z + 1.05, 0xfb7185, 0.45);
-        addCatBox(0.32, 0.06, 0.32, x - 1.35, 0.25, z + 1.05, 0x92400e, 0.8);
-        addCatBox(0.46, 0.12, 0.46, x - 0.75, 0.2, z + 1.05, 0x38bdf8, 0.45);
-        addCatBox(0.32, 0.06, 0.32, x - 0.75, 0.25, z + 1.05, 0xbae6fd, 0.2);
-        addCatBox(1.15, 0.2, 0.95, x - 1.25, 0.24, z - 0.85, 0xf472b6, 0.85);
-        addCatBox(0.85, 0.14, 0.65, x - 1.25, 0.28, z - 0.85, 0xfef9c3, 0.9);
-        addCatBox(1.5, 0.12, 1.4, x + 1.15, 0.2, z - 0.65, 0xe2c799, 0.8);
-        addCatBox(0.22, 0.7, 0.22, x + 0.65, 0.61, z - 0.35, 0xd6b88d, 0.95);
-        addCatBox(0.24, 1.45, 0.24, x + 1.15, 0.98, z - 0.65, 0xd6b88d, 0.95);
-        addCatBox(0.24, 2.35, 0.24, x + 1.5, 1.43, z - 0.95, 0xd6b88d, 0.95);
-        addCatBox(0.85, 0.1, 0.75, x + 0.65, 0.96, z - 0.35, 0xfde68a, 0.75);
-        addCatBox(1.05, 0.1, 0.95, x + 1.15, 1.72, z - 0.65, 0xfbcfe8, 0.75);
-        addCatBox(0.95, 0.12, 0.95, x + 1.5, 2.62, z - 0.95, 0xfde68a, 0.75);
-        addCatBox(0.76, 0.64, 0.76, x + 1.15, 2.09, z - 0.65, 0xf9a8d4, 0.8);
-        addCatBox(0.36, 0.42, 0.06, x + 1.15, 1.98, z - 0.26, 0x1e293b, 0.9);
-        addCatBox(0.84, 0.1, 0.84, x + 1.15, 2.45, z - 0.65, 0xf472b6, 0.75);
-        addCatBox(0.55, 0.08, 0.08, x + 1.22, 3.05, z - 0.55, 0xd6b88d, 0.8);
-        addCatBox(0.04, 0.4, 0.04, x + 0.98, 2.82, z - 0.55, 0xf8fafc, 0.5);
-        addCatBox(0.16, 0.16, 0.16, x + 0.98, 2.58, z - 0.55, 0xfacc15, 0.3);
-        const towerCat = makeVoxelCat(0xf59e0b, 0xf472b6);
-        towerCat.scale.set(0.72, 0.72, 0.72);
-        towerCat.position.set(x + 1.5, 2.68, z - 0.95);
-        worldGroup.add(towerCat);
-        walkers.push({ group: towerCat, ox: x + 1.5, oz: z - 0.95, baseY: 2.68, range: 0, speed: 0, phase: 0, isCat: true, staticRotY: -0.45 });
-        [
-          { color: 0x1e293b, ox: x - 0.3, oz: z + 0.3, range: 1.0, speed: 0.95, phase: 0.3, horizontal: false },
-          { color: 0xf8fafc, ox: x + 0.1, oz: z + 1.2, range: 1.3, speed: 1.15, phase: 1.7, horizontal: true },
-          { color: 0xfde68a, ox: x - 0.8, oz: z - 0.2, range: 0.9, speed: 0.85, phase: 3.0, horizontal: false },
-          { color: 0x94a3b8, ox: x + 0.4, oz: z + 0.1, range: 1.5, speed: 1.05, phase: 4.4, horizontal: false }
-        ].forEach((rc) => {
-          const cat = makeVoxelCat(rc.color, 0xf472b6);
-          cat.scale.set(0.75, 0.75, 0.75);
-          cat.position.set(rc.ox, 0.17, rc.oz);
-          worldGroup.add(cat);
-          walkers.push({ group: cat, ox: rc.ox, oz: rc.oz, baseY: 0.17, range: rc.range, speed: rc.speed, phase: rc.phase, horizontal: rc.horizontal, isCat: true });
-        });
-} else {
-        const desk = new THREE.Mesh(
-          new THREE.BoxGeometry(2.6, 0.9, 1.3),
-          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
-        );
-        desk.position.set(x, 0.45, z);
-        desk.castShadow = true;
-        worldGroup.add(desk);
+            const slotGroup = new THREE.Group();
+      slotGroup.position.set(x, 0, z);
+         const slotName = getSlotLabel(it, state.mode);
+        const entry = FACILITY_REGISTRY.find((f) => f.match.test(slotName));
+      const ctx = { x, z, it, i, zone, state, slotName };
+      if (entry) {
+        entry.build(slotGroup, ctx);
+      } else {
+        buildDefaultFacility(slotGroup, ctx);
+      }
+      worldGroup.add(slotGroup);
 
-        const mon = new THREE.Mesh(
-          new THREE.BoxGeometry(1.4, 0.8, 0.12),
-          new THREE.MeshStandardMaterial({ color: zone.color, emissive: zone.color, emissiveIntensity: 0.5 })
+      const status = String(it?.status || '').trim();
+      const handleText = '@' + String(getHandle(it, i)).replace(/^@/, '');
+      const facilityLabel = getSlotLabel(it, state.mode);
+      let slotLbl;
+      if (status === '파손') {
+        applyDamageEffect(slotGroup, x, z);
+        slotLbl = makeSprite(`⚠️ [파손] ${handleText} · ${facilityLabel}`, '#f87171', 'rgba(69,10,10,0.92)', 3.5);
+      } else if (status === 'MVP') {
+        const mvpRing = new THREE.Mesh(
+          new THREE.RingGeometry(1.78, 2.08, 24),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.95, side: THREE.DoubleSide })
         );
-        mon.position.set(x, 1.35, z - 0.25);
-        worldGroup.add(mon);
-        }
-        const slotLbl = makeSprite(`@${getHandle(it, i)} · ${getSlotLabel(it, state.mode)}`, zone.hex, 'rgba(2,6,23,0.88)', 3.2);
+        mvpRing.rotation.x = -Math.PI / 2;
+        mvpRing.position.set(x, 0.19, z);
+        worldGroup.add(mvpRing);
+        const mvpLight = new THREE.PointLight(0xfacc15, 1.3, 6.5);
+        mvpLight.position.set(x, 2.4, z);
+        worldGroup.add(mvpLight);
+        slotLbl = makeSprite(`★ [MVP] ${handleText} · ${facilityLabel}`, '#facc15', 'rgba(66,32,6,0.92)', 3.5);
+      } else if (status === '생존') {
+        slotLbl = makeSprite(`[생존] ${handleText} · ${facilityLabel}`, '#4ade80', 'rgba(5,46,22,0.90)', 3.3);
+      } else {
+        slotLbl = makeSprite(`${handleText} · ${facilityLabel}`, zone.hex, 'rgba(2,6,23,0.88)', 3.2);
+      }
+      
         slotLbl.position.set(x, 2.4, z - 0.25);
         worldGroup.add(slotLbl);
 
@@ -924,6 +1245,7 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
       walkers = [];
       spinners = [];
       elevators = [];
+    damageEffects = [];
 
       if (!currentZone && state.mode !== lastMode) {
         lastMode = state.mode;
@@ -1112,6 +1434,29 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
         el.group.position.y = mid + Math.sin(t * el.speed) * amp;
       });
 
+           damageEffects.forEach((d) => {
+        const blink = 0.5 + 0.5 * Math.sin(t * 7 + d.phase);
+        if (d.light) d.light.intensity = blink * 2.5;
+        if (d.beacon && d.beacon.material) d.beacon.material.emissiveIntensity = 0.2 + blink * 1.4;
+        if (d.sparks) {
+          d.sparks.forEach((sp) => {
+            const k = (t * 2.4 + sp.idx * 0.4 + d.phase) % 1;
+            sp.mesh.position.x = sp.ox * (0.4 + k * 0.8);
+            sp.mesh.position.y = 0.35 + Math.abs(Math.sin(k * Math.PI)) * 1.2;
+            sp.mesh.position.z = sp.oz * (0.4 + k * 0.8);
+            sp.mesh.scale.setScalar(1 - k * 0.6);
+          });
+        }
+        if (d.smoke) {
+          d.smoke.forEach((sm) => {
+            const k = (t * 0.65 + sm.idx * 0.25 + d.phase) % 1;
+            sm.mesh.position.x = sm.ox + Math.sin(t * 1.5 + sm.idx) * 0.2;
+            sm.mesh.position.y = 0.8 + k * 2.6;
+            sm.mesh.position.z = sm.oz + Math.cos(t * 1.3 + sm.idx) * 0.2;
+            sm.mesh.scale.setScalar(0.6 + k * 1.1);
+          });
+        }
+      });
       controls.update();
       renderer.render(scene, camera);
     }
