@@ -85,7 +85,7 @@ renderer.domElement.style.zIndex = '1';
     let clickTargets = [];
     let walkers = [];
     let spinners = [];
-    let elevators = [];
+    let elevators = []; let shadowEntities = []; function makeShadowEntity(isGiant, eyeColor) { const g = new THREE.Group(); const sMat = new THREE.MeshStandardMaterial({ color: 0x05050a, roughness: 0.95, metalness: 0.1, transparent: true, opacity: 0.72, depthWrite: false }); const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.45, 6), sMat); skirt.position.y = 0.225; g.add(skirt); const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.24), sMat); torso.position.y = 0.65; g.add(torso); const shd = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 0.26), sMat); shd.position.y = 0.88; g.add(shd); const head = new THREE.Group(); head.position.set(0, 1.15, 0); const hMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), sMat); head.add(hMesh); const eMat = new THREE.MeshStandardMaterial({ color: eyeColor, emissive: eyeColor, emissiveIntensity: 3.5, roughness: 0.2 }); const lEye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.04), eMat); lEye.position.set(-0.07, 0.02, 0.16); const rEye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.04), eMat); rEye.position.set(0.07, 0.02, 0.16); head.add(lEye, rEye); g.add(head); const ringMat = new THREE.MeshBasicMaterial({ color: isGiant ? 0xef4444 : 0xdc2626, transparent: true, opacity: isGiant ? 0.3 : 0.2, side: THREE.DoubleSide }); const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.52, 16), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring); const smokeParticles = []; for (let i = 0; i < 4; i++) { const pMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x09090b : 0x7f1d1d, transparent: true, opacity: 0.38 }); const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), pMat); p.userData = { angle: (i / 4) * Math.PI * 2, radius: 0.42 + (i % 2) * 0.14, yBase: 0.3 + i * 0.22, speed: 0.6 + i * 0.15 }; g.add(p); smokeParticles.push(p); } g.scale.setScalar(isGiant ? 2.2 : 1.0); return { group: g, head, eyes: [lEye, rEye], ring, ringMat, smokeParticles, isGiant }; }
 let damageEffects = []; let gymAnimators = [];
     let currentZone = null;
     let camAnim = null;
@@ -267,7 +267,7 @@ let damageEffects = []; let gymAnimators = [];
     };
     const structMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, wireframe: true, transparent: true, opacity: 0.45 });
     if (!unlocked) {
-      addPart(new THREE.BoxGeometry(5.2, 3.8, 5.2), structMat, 0, 1.9, 0);
+      addPart(new THREE.BoxGeometry(5.2, 3.8, 5.2), structMat, 0, 1.9, 0); const isGiant = z.req >= 2000; const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -0.9 : 0.9) : 0; se.group.position.set(ox, 0.46, 0); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0, rangeX: 1.4, rangeZ: 1.4, speed: isGiant ? 0.25 : 0.55 + si * 0.15, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); }
     } else if (z.type === 'bunker') {
       const oliveMat = new THREE.MeshStandardMaterial({ color: 0x364234, roughness: 0.78, metalness: 0.18 });
       const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.55 });
@@ -763,7 +763,7 @@ let damageEffects = []; let gymAnimators = [];
         lbl.position.set(-5.6, 0.85, 3.8);
         zg.add(lbl);
 
-        worldGroup.add(zg);
+        if (!unlocked) { const isGiant = z.req >= 2000; const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -3.2 : 3.2) : 0; se.group.position.set(ox, -1.22, 0.2); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0.2, rangeX: isGiant ? 4.5 : 2.8, rangeZ: 1.5, speed: isGiant ? 0.22 : 0.48 + si * 0.12, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); } } worldGroup.add(zg);
       });
   const unlockedZones = zones.filter((z) => (state.members || 0) >= z.req); const approved = (state.roster || []).filter(isApproved).slice(0, 10); approved.forEach((it, idx) => { const targetZone = unlockedZones[idx % unlockedZones.length]; if (!targetZone) return; const floorY = targetZone.pos[1] - 1.225; const handle = getHandle(it, idx); const ch = makeVoxelPerson(handle, 'civil', { tag: '@' + handle }); const px = -6.4 + (idx % 5) * 3.2; const pz = 0.6 + (idx % 2) * 1.1; ch.position.set(px, floorY, pz); worldGroup.add(ch); walkers.push({ group: ch, ox: px, oz: pz, range: 1.6, speed: 0.7 + (idx % 3) * 0.15, phase: idx * 1.1, horizontal: true }); });
     
@@ -1224,7 +1224,7 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
     function rebuildScene() {
       const state = getState();
       while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
-      clickTargets = [];
+      clickTargets = []; shadowEntities = [];
       walkers = [];
       spinners = [];
       elevators = [];
@@ -1270,7 +1270,7 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
       const { zone, unlocked } = hits[0].object.userData;
       if (!unlocked) {
         if (typeof window.showToast === 'function') {
-          window.showToast(`🔒 ${zone.name}은(는) ${zone.req.toLocaleString()}명 달성 시 해금됩니다!`);
+          const _m = getState().members || 0; window.showToast('🔒 팔로워 ' + zone.req.toLocaleString() + '명 달성 시 해금됩니다 (현재 ' + _m.toLocaleString() + ' / ' + zone.req.toLocaleString() + '명) · ⚠️ 내부 미확인 그림자 신호 감지');
         }
         return;
       }
@@ -1389,7 +1389,7 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
       if (s.userData && s.userData.beacon) s.userData.beacon.visible = Math.floor(t * 2.5) % 2 === 0;
       });
 
-      walkers.forEach((w) => {
+      shadowEntities.forEach((se) => { const ang = t * se.speed + se.phase; const nx = se.baseX + Math.sin(ang) * se.rangeX; const nz = se.baseZ + Math.cos(ang * 0.7) * se.rangeZ; const dx = nx - se.group.position.x; const dz = nz - se.group.position.z; se.group.position.x = nx; se.group.position.z = nz; if (Math.abs(dx) + Math.abs(dz) > 0.0005) se.group.rotation.y = Math.atan2(dx, dz); se.blinkTimer -= 0.016; if (se.blinkTimer <= 0) { se.eyes.forEach((e) => (e.scale.y = 0.1)); if (se.blinkTimer <= -0.12) { se.eyes.forEach((e) => (e.scale.y = 1)); se.blinkTimer = 2.0 + Math.random() * 3.5; } } se.glanceTimer -= 0.016; if (se.glanceTimer <= 0 && se.glanceTimer > -1.2) { const wp = new THREE.Vector3(); se.group.getWorldPosition(wp); const targetYaw = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z) - se.group.rotation.y; se.head.rotation.y += (Math.max(-0.9, Math.min(0.9, targetYaw)) - se.head.rotation.y) * 0.08; } else { if (se.glanceTimer <= -1.2) se.glanceTimer = 2.5 + Math.random() * 4.5; se.head.rotation.y += (0 - se.head.rotation.y) * 0.08; } const pulse = 0.5 + 0.5 * Math.sin(t * (se.isGiant ? 2.4 : 3.2) + se.phase); se.ringMat.opacity = (se.isGiant ? 0.2 : 0.14) + pulse * 0.22; se.ring.scale.setScalar(0.92 + pulse * 0.16); se.smokeParticles.forEach((p) => { const pa = t * p.userData.speed + p.userData.angle; p.position.set(Math.cos(pa) * p.userData.radius, p.userData.yBase + Math.sin(t * 2 + p.userData.angle) * 0.12, Math.sin(pa) * p.userData.radius); }); }); walkers.forEach((w) => {
         const a = t * w.speed + w.phase;
       if (w.isCat) {
         if (w.range > 0) w.group.position.y = (w.baseY || 0) + Math.abs(Math.sin(t * 9 + w.phase)) * 0.08;
