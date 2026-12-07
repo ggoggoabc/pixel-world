@@ -219,40 +219,210 @@ renderer.domElement.style.zIndex = '1';
         ring.rotation.x = -Math.PI / 2;
         ring.position.y = 0.46;
         zg.add(ring);
+       const addPart = (geo, mat, px, py, pz, rx = 0, ry = 0, rz = 0, parent = zg) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(px, py, pz);
+      if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    };
+    const structMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, wireframe: true, transparent: true, opacity: 0.45 });
+    if (!unlocked) {
+      addPart(new THREE.BoxGeometry(5.2, 3.8, 5.2), structMat, 0, 1.9, 0);
+    } else if (z.type === 'bunker') {
+      const oliveMat = new THREE.MeshStandardMaterial({ color: 0x364234, roughness: 0.78, metalness: 0.18 });
+      const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.55 });
+      const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.72 });
+      const amberGlow = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 1.2 });
+      const redBeacon = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff2222, emissiveIntensity: 1.6 });
+      const searchGlow = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 1.4 });
+      const yellowTrim = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45, metalness: 0.2 });
 
-        const structMat = unlocked
-          ? new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.25 })
-          : new THREE.MeshStandardMaterial({ color: 0x1e293b, wireframe: true, transparent: true, opacity: 0.45 });
+      // 다단 경사 장갑 콘크리트 기반 + 상부 본체
+      addPart(new THREE.BoxGeometry(7.6, 0.55, 7.6), gunmetalMat, 0, 0.275, 0);
+      addPart(new THREE.CylinderGeometry(4.2, 5.0, 1.15, 4), oliveMat, 0, 1.12, 0, 0, Math.PI / 4, 0);
+      addPart(new THREE.BoxGeometry(5.6, 1.9, 5.6), oliveMat, 0, 2.65, 0);
+      addPart(new THREE.BoxGeometry(5.85, 0.28, 5.85), gunmetalMat, 0, 2.25, 0);
 
-        const mainBox = new THREE.Mesh(new THREE.BoxGeometry(5.2, z.req === 0 ? 3.2 : 4.2, 5.2), structMat);
-        mainBox.position.y = z.req === 0 ? 1.8 : 2.3;
-        mainBox.castShadow = unlocked;
-        mainBox.receiveShadow = true;
-        zg.add(mainBox);
+      // 4모서리 경사 보강 버트레스
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        addPart(new THREE.BoxGeometry(1.15, 1.6, 1.15), gunmetalMat, sx * 2.95, 0.85, sz * 2.95);
+        addPart(new THREE.BoxGeometry(0.95, 2.2, 0.95), gunmetalMat, sx * 2.75, 2.55, sz * 2.75);
+        addPart(new THREE.CylinderGeometry(0.35, 0.68, 0.45, 4), oliveMat, sx * 2.75, 3.85, sz * 2.75, 0, Math.PI / 4, 0);
+      });
 
-        if (unlocked && (z.type === 'hangar' || z.type === 'hq' || z.type === 'core')) {
-          const radar = new THREE.Group();
-          radar.position.set(0, 4.9, 0);
-          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.2, 8), structMat);
-          const dish = new THREE.Mesh(
-            new THREE.BoxGeometry(2.4, 0.5, 0.25),
-            new THREE.MeshStandardMaterial({ color: z.color, emissive: z.color, emissiveIntensity: 0.35 })
-          );
-          dish.position.y = 0.6;
-          radar.add(mast, dish);
-          zg.add(radar);
-          spinners.push(radar);
-        }
+      // 하단 노랑/검정 안전 스트라이프 트림
+      for (let i = -3; i <= 3; i++) {
+        const stripeMat = Math.abs(i) % 2 === 0 ? yellowTrim : darkSteelMat;
+        if (Math.abs(i) > 1) addPart(new THREE.BoxGeometry(0.75, 0.18, 0.16), stripeMat, i * 0.95, 0.62, 3.82);
+        addPart(new THREE.BoxGeometry(0.75, 0.18, 0.16), stripeMat, i * 0.95, 0.62, -3.82);
+        addPart(new THREE.BoxGeometry(0.16, 0.18, 0.75), stripeMat, 3.82, 0.62, i * 0.95);
+        addPart(new THREE.BoxGeometry(0.16, 0.18, 0.75), stripeMat, -3.82, 0.62, i * 0.95);
+      }
 
-        if (unlocked && (z.type === 'silo' || z.type === 'dome')) {
-          const dome = new THREE.Mesh(
-            new THREE.SphereGeometry(2.4, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-            new THREE.MeshStandardMaterial({ color: z.color, roughness: 0.4, metalness: 0.3 })
-          );
-          dome.position.y = 4.4;
-          zg.add(dome);
-        }
+      // 정면 경사 진입 램프 + 유도 LED + 깊게 파인 방폭문
+      addPart(new THREE.BoxGeometry(2.5, 0.28, 2.3), gunmetalMat, 0, 0.28, 4.15, 0.24, 0, 0);
+      addPart(new THREE.BoxGeometry(0.18, 0.14, 2.2), amberGlow, -1.35, 0.38, 4.15, 0.24, 0, 0);
+      addPart(new THREE.BoxGeometry(0.18, 0.14, 2.2), amberGlow, 1.35, 0.38, 4.15, 0.24, 0, 0);
+      addPart(new THREE.BoxGeometry(0.45, 2.1, 0.85), gunmetalMat, -1.25, 1.35, 3.05);
+      addPart(new THREE.BoxGeometry(0.45, 2.1, 0.85), gunmetalMat, 1.25, 1.35, 3.05);
+      addPart(new THREE.BoxGeometry(2.95, 0.45, 0.95), gunmetalMat, 0, 2.35, 3.05);
+      addPart(new THREE.BoxGeometry(0.88, 1.75, 0.22), darkSteelMat, -0.48, 1.25, 2.76);
+      addPart(new THREE.BoxGeometry(0.88, 1.75, 0.22), darkSteelMat, 0.48, 1.25, 2.76);
+      addPart(new THREE.BoxGeometry(0.14, 1.5, 0.28), goldMat, 0, 1.25, 2.78);
+      addPart(new THREE.BoxGeometry(1.9, 0.1, 0.16), amberGlow, 0, 2.12, 2.95);
 
+      // 상단 골드/앰버 LED 지휘실 관측 슬릿
+      [-2.82, 2.82].forEach((sz) => {
+        addPart(new THREE.BoxGeometry(3.4, 0.36, 0.16), darkSteelMat, 0, 3.05, sz);
+        addPart(new THREE.BoxGeometry(3.1, 0.2, 0.2), amberGlow, 0, 3.05, sz);
+        [-0.8, 0, 0.8].forEach((mx) => addPart(new THREE.BoxGeometry(0.16, 0.38, 0.24), darkSteelMat, mx, 3.05, sz));
+      });
+      [-2.82, 2.82].forEach((sx) => {
+        addPart(new THREE.BoxGeometry(0.16, 0.36, 3.0), darkSteelMat, sx, 3.05, 0);
+        addPart(new THREE.BoxGeometry(0.2, 0.2, 2.7), amberGlow, sx, 3.05, 0);
+      });
+
+      // 옥상 콘크리트 흉벽(Parapet) & 데크
+      addPart(new THREE.BoxGeometry(5.8, 0.22, 5.8), gunmetalMat, 0, 3.68, 0);
+      addPart(new THREE.BoxGeometry(5.6, 0.55, 0.35), oliveMat, 0, 4.0, 2.72);
+      addPart(new THREE.BoxGeometry(5.6, 0.55, 0.35), oliveMat, 0, 4.0, -2.72);
+      addPart(new THREE.BoxGeometry(0.35, 0.55, 5.1), oliveMat, 2.72, 4.0, 0);
+      addPart(new THREE.BoxGeometry(0.35, 0.55, 5.1), oliveMat, -2.72, 4.0, 0);
+
+      // 옥상 설비: 마스트 회전 레이더(발광 수신부 + 점멸 빨간 항공등), 쌍발 안테나, 환기구, 황금 엠블럼
+      addPart(new THREE.BoxGeometry(0.8, 0.2, 0.8), darkSteelMat, -1.35, 3.85, -1.15);
+      addPart(new THREE.CylinderGeometry(0.14, 0.22, 1.7, 6), darkSteelMat, -1.35, 4.75, -1.15);
+      const radarGroup = new THREE.Group();
+      radarGroup.position.set(-1.35, 5.7, -1.15);
+      addPart(new THREE.BoxGeometry(1.75, 0.42, 0.22), gunmetalMat, 0, 0, 0, 0, 0, 0, radarGroup);
+      addPart(new THREE.BoxGeometry(1.45, 0.18, 0.26), amberGlow, 0, 0, 0, 0, 0, 0, radarGroup);
+      addPart(new THREE.BoxGeometry(0.12, 0.12, 0.55), goldMat, 0, 0.05, 0.32, 0, 0, 0, radarGroup);
+      const beacon = addPart(new THREE.SphereGeometry(0.14, 8, 8), redBeacon, 0, 0.42, 0, 0, 0, 0, radarGroup);
+      radarGroup.userData.beacon = beacon;
+      zg.add(radarGroup);
+      spinners.push(radarGroup);
+
+      [1.55, 2.05].forEach((ax) => {
+        addPart(new THREE.CylinderGeometry(0.05, 0.1, 2.2, 6), darkSteelMat, ax, 4.9, -1.45);
+        addPart(new THREE.SphereGeometry(0.09, 6, 6), amberGlow, ax, 6.02, -1.45);
+      });
+      addPart(new THREE.BoxGeometry(1.3, 0.55, 1.0), gunmetalMat, 1.3, 4.05, 1.2);
+      [-0.3, 0, 0.3].forEach((lx) => addPart(new THREE.BoxGeometry(0.14, 0.08, 0.85), darkSteelMat, 1.3 + lx, 4.35, 1.2));
+      addPart(new THREE.CylinderGeometry(1.05, 1.15, 0.14, 8), darkSteelMat, 0, 3.84, 0.65);
+      addPart(new THREE.CylinderGeometry(0.82, 0.88, 0.16, 8), goldMat, 0, 3.86, 0.65);
+      addPart(new THREE.BoxGeometry(0.65, 0.18, 0.22), amberGlow, 0, 3.92, 0.65);
+      addPart(new THREE.BoxGeometry(0.22, 0.18, 0.65), amberGlow, 0, 3.92, 0.65);
+
+      // 전술 방호벽(바리케이드) & 모서리 서치라이트 폴 4개
+      [[-2.4, -4.9, 0], [0, -4.9, 0], [2.4, -4.9, 0], [-2.8, 4.9, 0], [2.8, 4.9, 0],
+       [-4.9, -2.4, Math.PI / 2], [-4.9, 0, Math.PI / 2], [-4.9, 2.4, Math.PI / 2],
+       [4.9, -2.4, Math.PI / 2], [4.9, 0, Math.PI / 2], [4.9, 2.4, Math.PI / 2]].forEach(([bx, bz, ry]) => {
+        addPart(new THREE.BoxGeometry(1.7, 0.72, 0.48), oliveMat, bx, 0.36, bz, 0, ry, 0);
+        addPart(new THREE.BoxGeometry(1.6, 0.14, 0.34), gunmetalMat, bx, 0.78, bz, 0, ry, 0);
+      });
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        addPart(new THREE.CylinderGeometry(0.09, 0.13, 3.2, 6), darkSteelMat, sx * 4.75, 1.6, sz * 4.75);
+        const lampRotY = Math.atan2(-sx, -sz);
+        addPart(new THREE.BoxGeometry(0.45, 0.32, 0.52), gunmetalMat, sx * 4.6, 3.25, sz * 4.6, 0.35, lampRotY, 0);
+        addPart(new THREE.BoxGeometry(0.32, 0.22, 0.12), searchGlow, sx * 4.48, 3.18, sz * 4.48, 0.35, lampRotY, 0);
+      });
+    } else if (z.type === 'hq') {
+      const gunmetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 });
+      const slateArmor = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.35 });
+      const darkSteel = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
+      const hqGlow = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 1.15 });
+      // 2단 지휘 벙커
+      addPart(new THREE.BoxGeometry(5.8, 2.0, 5.4), gunmetal, 0, 1.0, 0);
+      addPart(new THREE.BoxGeometry(4.2, 1.6, 3.8), slateArmor, 0, 2.8, 0);
+      addPart(new THREE.BoxGeometry(4.4, 0.2, 4.0), darkSteel, 0, 2.05, 0);
+      // 발광 창문
+      addPart(new THREE.BoxGeometry(3.6, 0.32, 0.14), hqGlow, 0, 1.45, 2.72);
+      addPart(new THREE.BoxGeometry(2.8, 0.28, 0.14), hqGlow, 0, 2.95, 1.92);
+      [-2.12, 2.12].forEach((sx) => addPart(new THREE.BoxGeometry(0.14, 0.26, 2.4), hqGlow, sx, 2.95, 0));
+      // 통신 타워
+      addPart(new THREE.BoxGeometry(0.9, 0.3, 0.9), darkSteel, -1.1, 3.75, -0.9);
+      addPart(new THREE.CylinderGeometry(0.12, 0.28, 2.3, 4), darkSteel, -1.1, 4.95, -0.9);
+      addPart(new THREE.SphereGeometry(0.14, 8, 8), hqGlow, -1.1, 6.18, -0.9);
+      // 위성 안테나
+      const satGroup = new THREE.Group();
+      satGroup.position.set(1.1, 4.05, 0.8);
+      addPart(new THREE.CylinderGeometry(0.12, 0.18, 0.6, 8), darkSteel, 0, -0.2, 0, 0, 0, 0, satGroup);
+      addPart(new THREE.CylinderGeometry(0.95, 0.22, 0.38, 12), slateArmor, 0, 0.25, 0, -0.65, 0, 0, satGroup);
+      addPart(new THREE.CylinderGeometry(0.05, 0.05, 0.65, 6), hqGlow, 0, 0.45, 0.25, 0.6, 0, 0, satGroup);
+      zg.add(satGroup);
+      spinners.push(satGroup);
+    } else if (z.type === 'defense') {
+      const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 });
+      const oliveMat = new THREE.MeshStandardMaterial({ color: 0x2d3b32, roughness: 0.7, metalness: 0.2 });
+      const darkSteel = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
+      const samGlow = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 1.2 });
+      // 장갑 엄폐벽
+      [[0, 3.5, 0], [0, -3.5, 0], [3.5, 0, Math.PI / 2], [-3.5, 0, Math.PI / 2]].forEach(([wx, wz, ry]) => {
+        addPart(new THREE.BoxGeometry(3.6, 1.15, 0.58), oliveMat, wx, 0.58, wz, 0, ry, 0);
+        addPart(new THREE.BoxGeometry(3.4, 0.14, 0.62), samGlow, wx, 1.05, wz, 0, ry, 0);
+      });
+      // 포탑 기반 + 회전형 2연장 대공/SAM 포탑
+      addPart(new THREE.CylinderGeometry(2.3, 2.7, 1.5, 8), armorMat, 0, 0.75, 0);
+      addPart(new THREE.CylinderGeometry(2.4, 2.4, 0.18, 8), samGlow, 0, 1.55, 0);
+      const turretGroup = new THREE.Group();
+      turretGroup.position.set(0, 2.15, 0);
+      addPart(new THREE.BoxGeometry(2.2, 1.05, 2.4), armorMat, 0, 0, 0, 0, 0, 0, turretGroup);
+      addPart(new THREE.BoxGeometry(0.8, 0.25, 0.4), samGlow, 0, 0.35, 1.15, 0, 0, 0, turretGroup);
+      [-0.55, 0.55].forEach((bx) => {
+        addPart(new THREE.CylinderGeometry(0.16, 0.22, 2.8, 8), darkSteel, bx, 0.45, 0.9, -0.55, 0, 0, turretGroup);
+        addPart(new THREE.CylinderGeometry(0.18, 0.18, 0.25, 8), samGlow, bx, 1.15, 1.95, -0.55, 0, 0, turretGroup);
+      });
+      zg.add(turretGroup);
+      spinners.push(turretGroup);
+    } else if (z.type === 'hangar') {
+      const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 });
+      const darkSteel = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
+      const cyanGlow = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 1.2 });
+      // 아치형 지하 격납고 입구
+      addPart(new THREE.BoxGeometry(5.8, 2.4, 5.2), armorMat, 0, 1.2, 0);
+      addPart(new THREE.BoxGeometry(4.8, 0.7, 5.4), darkSteel, 0, 2.65, 0);
+      addPart(new THREE.BoxGeometry(3.6, 0.5, 5.5), armorMat, 0, 3.15, 0);
+      addPart(new THREE.BoxGeometry(3.4, 1.85, 0.4), darkSteel, 0, 0.95, 2.55);
+      addPart(new THREE.BoxGeometry(3.8, 0.2, 1.8), darkSteel, 0, 0.1, 3.4, 0.12, 0, 0);
+      [-1.85, 1.85].forEach((gx) => addPart(new THREE.BoxGeometry(0.16, 1.8, 0.2), cyanGlow, gx, 0.95, 2.68));
+      addPart(new THREE.BoxGeometry(3.6, 0.16, 0.2), cyanGlow, 0, 1.95, 2.68);
+      // 다면체 3D 레이더 돔(IcosahedronGeometry)
+      addPart(new THREE.CylinderGeometry(1.35, 1.6, 0.9, 10), darkSteel, 0, 3.75, -0.4);
+      addPart(new THREE.IcosahedronGeometry(1.75, 1), armorMat, 0, 4.95, -0.4);
+      addPart(new THREE.CylinderGeometry(1.78, 1.78, 0.16, 12), cyanGlow, 0, 4.25, -0.4);
+    } else if (z.type === 'silo') {
+      const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 });
+      const darkSteel = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
+      const redGlow = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.4 });
+      const goldTip = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.7 });
+      // 원형 장갑 미사일 사일로 해치
+      addPart(new THREE.CylinderGeometry(3.15, 3.55, 1.3, 14), armorMat, 0, 0.65, 0);
+      addPart(new THREE.CylinderGeometry(2.35, 2.35, 1.35, 14), darkSteel, 0, 0.66, 0);
+      addPart(new THREE.BoxGeometry(1.5, 0.32, 3.2), armorMat, -2.5, 1.45, 0, 0, 0, 0.48);
+      addPart(new THREE.BoxGeometry(1.5, 0.32, 3.2), armorMat, 2.5, 1.45, 0, 0, 0, -0.48);
+      // 경고등 링
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        addPart(new THREE.SphereGeometry(0.18, 8, 8), redGlow, Math.cos(ang) * 2.75, 1.4, Math.sin(ang) * 2.75);
+      }
+      // 탄두 실루엣
+      addPart(new THREE.CylinderGeometry(0.75, 0.85, 2.4, 12), darkSteel, 0, 1.75, 0);
+      addPart(new THREE.CylinderGeometry(0.78, 0.78, 0.25, 12), redGlow, 0, 2.75, 0);
+      addPart(new THREE.CylinderGeometry(0.08, 0.75, 1.5, 12), armorMat, 0, 3.7, 0);
+      addPart(new THREE.CylinderGeometry(0.02, 0.22, 0.4, 10), goldTip, 0, 4.45, 0);
+    }
+
+    zg.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.userData = { zone: z, unlocked };
+        clickTargets.push(obj);
+      }
+    });
+        
         const hit = new THREE.Mesh(
           new THREE.BoxGeometry(12, 7.5, 12),
           new THREE.MeshBasicMaterial({ visible: false })
@@ -827,6 +997,7 @@ renderer.domElement.style.zIndex = '1';
 
       spinners.forEach((s) => {
         s.rotation.y = t * 0.9;
+      if (s.userData && s.userData.beacon) s.userData.beacon.visible = Math.floor(t * 2.5) % 2 === 0;
       });
 
       walkers.forEach((w) => {
