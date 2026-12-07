@@ -1,17 +1,17 @@
 const ZONES_BY_MODE = {
   military: [
-    { id: 'm1', name: '지하 창립 벙커', req: 0, color: 0xf59e0b, hex: '#f59e0b', pos: [0, 0, 0], type: 'bunker' },
-    { id: 'm2', name: '지휘소 HQ', req: 100, color: 0xfbbf24, hex: '#fbbf24', pos: [-20, 0, -14], type: 'hq' },
-    { id: 'm3', name: '1차 방어선', req: 500, color: 0x10b981, hex: '#10b981', pos: [20, 0, -14], type: 'defense' },
-    { id: 'm4', name: '레이더·격납고', req: 2000, color: 0x06b6d4, hex: '#06b6d4', pos: [-22, 0, 16], type: 'hangar' },
-    { id: 'm5', name: '전략 사일로', req: 5000, color: 0xef4444, hex: '#ef4444', pos: [22, 0, 16], type: 'silo' }
+    { id: 'm1', name: '지하 창립 벙커', req: 0, cap: 8, cols: 4, rows: 2, startIdx: 0, extW: 9.5, extD: 5.5, color: 0xf59e0b, hex: '#f59e0b', pos: [0, 0, 0], type: 'bunker' },
+    { id: 'm2', name: '지휘소 HQ', req: 100, cap: 12, cols: 4, rows: 3, startIdx: 8, extW: 12.5, extD: 7.0, color: 0xfbbf24, hex: '#fbbf24', pos: [-20, 0, -14], type: 'hq' },
+    { id: 'm3', name: '1차 방어선', req: 500, cap: 20, cols: 5, rows: 4, startIdx: 20, extW: 16.0, extD: 8.5, color: 0x10b981, hex: '#10b981', pos: [20, 0, -14], type: 'defense' },
+    { id: 'm4', name: '레이더·격납고', req: 2000, cap: 25, cols: 5, rows: 5, startIdx: 40, extW: 19.5, extD: 10.0, color: 0x06b6d4, hex: '#06b6d4', pos: [-28, 0, 22], type: 'hangar' },
+    { id: 'm5', name: '전략 사일로', req: 5000, cap: 35, cols: 7, rows: 5, startIdx: 65, extW: 23.5, extD: 11.5, color: 0xef4444, hex: '#ef4444', pos: [28, 0, 22], type: 'silo' }
   ],
   civil: [
-    { id: 'c1', name: '① 지하 VIP 코어', req: 0, color: 0xfacc15, hex: '#facc15', pos: [0, 6.0, 0], type: 'core' },
-    { id: 'c2', name: '② B1F 기초 구역', req: 100, color: 0xf59e0b, hex: '#f59e0b', pos: [0, 2.2, 0], type: 'b1f' },
-    { id: 'c3', name: '③ B2F 확장 구역', req: 500, color: 0x10b981, hex: '#10b981', pos: [0, -1.6, 0], type: 'b2f' },
-    { id: 'c4', name: '④ B3F 심층 플랜트', req: 2000, color: 0x06b6d4, hex: '#06b6d4', pos: [0, -5.4, 0], type: 'b3f' },
-    { id: 'c5', name: '⑤ B4F 코어 & 지상 방호 돔', req: 5000, color: 0xf97316, hex: '#f97316', pos: [0, -9.2, 0], type: 'dome' }
+    { id: 'c1', name: '① 지하 VIP 코어', req: 0, cap: 8, cols: 4, rows: 2, startIdx: 0, extW: 9.5, extD: 5.5, color: 0xfacc15, hex: '#facc15', pos: [0, 6.0, 0], type: 'core' },
+    { id: 'c2', name: '② B1F 기초 구역', req: 100, cap: 12, cols: 4, rows: 3, startIdx: 8, extW: 12.5, extD: 7.0, color: 0xf59e0b, hex: '#f59e0b', pos: [0, 2.2, 0], type: 'b1f' },
+    { id: 'c3', name: '③ B2F 확장 구역', req: 500, cap: 20, cols: 5, rows: 4, startIdx: 20, extW: 16.0, extD: 8.5, color: 0x10b981, hex: '#10b981', pos: [0, -1.6, 0], type: 'b2f' },
+    { id: 'c4', name: '④ B3F 심층 플랜트', req: 2000, cap: 25, cols: 5, rows: 5, startIdx: 40, extW: 19.5, extD: 10.0, color: 0x06b6d4, hex: '#06b6d4', pos: [0, -5.4, 0], type: 'b3f' },
+    { id: 'c5', name: '⑤ B4F 코어 & 지상 방호 돔', req: 5000, cap: 35, cols: 7, rows: 5, startIdx: 65, extW: 23.5, extD: 11.5, color: 0xf97316, hex: '#f97316', pos: [0, -9.2, 0], type: 'dome' }
   ]
 };
 
@@ -24,7 +24,7 @@ function getState() {
 }
 
 const isApproved = (r) => { if (!r) return false; if (r.approved === undefined || r.approved === null || r.approved === '') return true; const v = String(r.approved).trim().toUpperCase(); return !['X', 'FALSE', '0', 'N'].includes(v); };
-const getRole = (r) => r?.role || ''; const getZoneFilled = (state, z, idx) => { const approved = (state?.roster || []).filter(isApproved); if (approved.some((r) => r && r.zone)) return approved.filter((r) => r.zone === z.id).length; return Math.max(0, Math.min(8, approved.length - idx * 8)); }; const getHandle = (it, i) => String(it?.id || it?.handle || it?.user || it?.username || it?.name || `unit_${i + 1}`).replace(/^@+/, '');
+const getRole = (r) => r?.role || ''; const getZoneFilled = (state, z, idx) => { const approved = (state?.roster || []).filter(isApproved); if (approved.some((r) => r && r.zone)) return approved.filter((r) => r.zone === z.id).length; const cap = z?.cap || 8; const startIdx = z?.startIdx ?? idx * 8; return Math.max(0, Math.min(cap, approved.length - startIdx)); }; const getHandle = (it, i) => String(it?.id || it?.handle || it?.user || it?.username || it?.name || `unit_${i + 1}`).replace(/^@+/, '');
 const getSlotLabel = (it, mode) => it?.facility || it?.item || it?.weapon || it?.keyword || it?.request || it?.label || it?.slotName || (mode === 'civil' ? '방호구역' : '작전슬롯');
 
 async function bootWorld3D() {
@@ -94,7 +94,7 @@ let damageEffects = []; let gymAnimators = [];
     function resetCam() {
       const mode = getState().mode;
       if (currentZone) {
-        camera.position.set(0, 11, 16);
+        const cols = currentZone.cols || 4; const rows = currentZone.rows || 2; const hallW = Math.max(24, cols * 5.0 + 6); const hallD = Math.max(16, rows * 4.6 + 6); const maxDim = Math.max(hallW, hallD); const camDist = Math.max(15, maxDim * 0.8); controls.maxDistance = Math.max(45, maxDim * 2.2); camera.position.set(0, camDist * 0.68, camDist);
         controls.target.set(0, 1.5, 0);
         controls.maxPolarAngle = Math.PI * 0.48;
       } else if (mode === 'civil') {
@@ -237,7 +237,7 @@ let damageEffects = []; let gymAnimators = [];
         zg.position.set(z.pos[0], 0, z.pos[2]);
 
         const base = new THREE.Mesh(
-          new THREE.CylinderGeometry(6.2, 6.6, 0.45, 24),
+          new THREE.CylinderGeometry((z.extW || 9.5) * 0.65, (z.extW || 9.5) * 0.65 + 0.4, 0.45, 24),
           new THREE.MeshStandardMaterial({
             color: unlocked ? 0x1e293b : 0x0f172a,
             emissive: unlocked ? 0xfacc15 : 0x000000,
@@ -250,7 +250,7 @@ let damageEffects = []; let gymAnimators = [];
         zg.add(base);
 
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(6.3, 6.7, 32),
+          new THREE.RingGeometry((z.extW || 9.5) * 0.65 + 0.1, (z.extW || 9.5) * 0.65 + 0.5, 32),
           new THREE.MeshBasicMaterial({ color: unlocked ? 0xfacc15 : 0x334155, side: THREE.DoubleSide })
         );
         ring.rotation.x = -Math.PI / 2;
@@ -267,7 +267,7 @@ let damageEffects = []; let gymAnimators = [];
     };
     const structMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, wireframe: true, transparent: true, opacity: 0.45 });
     if (!unlocked) {
-      addPart(new THREE.BoxGeometry(5.2, 3.8, 5.2), structMat, 0, 1.9, 0); const isGiant = z.req >= 2000; const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -0.9 : 0.9) : 0; se.group.position.set(ox, 0.46, 0); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0, rangeX: 1.4, rangeZ: 1.4, speed: isGiant ? 0.25 : 0.55 + si * 0.15, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); }
+      addPart(new THREE.BoxGeometry((z.extW || 9.5) * 0.85, 3.8, (z.extD || 5.5) * 0.95), structMat, 0, 1.9, 0); const isGiant = z.req >= 2000; const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -0.9 : 0.9) : 0; se.group.position.set(ox, 0.46, 0); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0, rangeX: 1.4, rangeZ: 1.4, speed: isGiant ? 0.25 : 0.55 + si * 0.15, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); }
     } else if (z.type === 'bunker') {
       const oliveMat = new THREE.MeshStandardMaterial({ color: 0x364234, roughness: 0.78, metalness: 0.18 });
       const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.55 });
@@ -461,7 +461,7 @@ let damageEffects = []; let gymAnimators = [];
     });
         
         const hit = new THREE.Mesh(
-          new THREE.BoxGeometry(12, 7.5, 12),
+          new THREE.BoxGeometry((z.extW || 9.5) * 1.2, 7.5, (z.extD || 5.5) * 1.8),
           new THREE.MeshBasicMaterial({ visible: false })
         );
         hit.position.y = 3.5;
@@ -469,8 +469,8 @@ let damageEffects = []; let gymAnimators = [];
         zg.add(hit);
         clickTargets.push(hit);
 
-        const filled = unlocked ? getZoneFilled(state, z, idx) : 0; const badge = unlocked ? (filled < 8 ? `[모집중 · ${filled}/8] 클릭 입장` : '[마감 · 8/8] 클릭 구경') : `[🔒 ${z.req.toLocaleString()}명 해금]`;
-        const lblColor = unlocked ? (filled < 8 ? '#facc15' : '#f97316') : '#94a3b8'; const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
+        const cap = z.cap || 8; const filled = unlocked ? getZoneFilled(state, z, idx) : 0; const badge = unlocked ? (filled < cap ? `[모집중 · ${filled}/${cap}] 클릭 입장` : `[마감 · ${cap}/${cap}] 클릭 구경`) : `[🔒 ${z.req.toLocaleString()}명 해금]`;
+        const lblColor = unlocked ? (filled < cap ? '#facc15' : '#f97316') : '#94a3b8'; const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
         lbl.position.y = 7.2;
         zg.add(lbl);
 
@@ -584,17 +584,17 @@ let damageEffects = []; let gymAnimators = [];
         const ty = 9.6 - idx * tierH - tierH / 2;
         const strataMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95 });
 
-        const backStrata = new THREE.Mesh(new THREE.BoxGeometry(28, tierH, 0.7), strataMat);
-        backStrata.position.set(0, ty, -4.1);
+        const backStrata = new THREE.Mesh(new THREE.BoxGeometry(32, tierH, 0.7), strataMat);
+        backStrata.position.set(0, ty, -6.4);
         backStrata.receiveShadow = true;
         worldGroup.add(backStrata);
 
-        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(3.6, tierH, 7.6), strataMat);
-        leftWall.position.set(-12.2, ty, -0.5);
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(3.6, tierH, 12.6), strataMat);
+        leftWall.position.set(-14.2, ty, -0.3);
         worldGroup.add(leftWall);
 
-        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(3.6, tierH, 7.6), strataMat);
-        rightWall.position.set(12.2, ty, -0.5);
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(3.6, tierH, 12.6), strataMat);
+        rightWall.position.set(14.2, ty, -0.3);
         worldGroup.add(rightWall);
       });
 
@@ -642,12 +642,12 @@ let damageEffects = []; let gymAnimators = [];
       // 4. 수직 적층 5대 구역 (Y축 배치, 모두 Raycaster 클릭 대상)
       zones.forEach((z, idx) => {
         const unlocked = state.members >= z.req;
-        const fy = z.pos[1];
+        const fy = z.pos[1]; const fw = z.extW || 9.5; const fd = z.extD || 5.5;
         const zg = new THREE.Group();
         zg.position.set(0, fy, 0);
 
         const slab = new THREE.Mesh(
-          new THREE.BoxGeometry(20, 0.35, 7),
+          new THREE.BoxGeometry(fw, 0.35, fd),
           new THREE.MeshStandardMaterial({
             color: unlocked ? 0x1e293b : 0x0f172a,
             roughness: 0.8
@@ -658,17 +658,17 @@ let damageEffects = []; let gymAnimators = [];
         zg.add(slab);
 
         const trim = new THREE.Mesh(
-          new THREE.BoxGeometry(20, 0.14, 0.16),
+          new THREE.BoxGeometry(fw, 0.14, 0.16),
           new THREE.MeshBasicMaterial({ color: unlocked ? 0xfacc15 : 0x334155 })
         );
-        trim.position.set(0, -1.28, 3.55);
+        trim.position.set(0, -1.28, fd / 2 + 0.05);
         zg.add(trim);
 
         const backWall = new THREE.Mesh(
-          new THREE.BoxGeometry(20, 3.2, 0.25),
+          new THREE.BoxGeometry(fw, 3.2, 0.25),
           new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 })
         );
-        backWall.position.set(0, 0.2, -3.2);
+        backWall.position.set(0, 0.2, -fd / 2 + 0.3);
         zg.add(backWall);
 
         const propMat = unlocked
@@ -749,8 +749,8 @@ let damageEffects = []; let gymAnimators = [];
           });
         }
 
-        const hit = new THREE.Mesh(
-          new THREE.BoxGeometry(20, 3.4, 7),
+        if (!unlocked) { const wf = new THREE.Mesh(new THREE.BoxGeometry(fw, 3.1, fd), new THREE.MeshBasicMaterial({ color: z.color, wireframe: true, transparent: true, opacity: 0.28 })); wf.position.set(0, 0.2, 0); zg.add(wf); } const hit = new THREE.Mesh(
+          new THREE.BoxGeometry(fw, 3.4, fd),
           new THREE.MeshBasicMaterial({ visible: false })
         );
         hit.position.set(0, 0, 0);
@@ -758,8 +758,8 @@ let damageEffects = []; let gymAnimators = [];
         zg.add(hit);
         clickTargets.push(hit);
 
-        const filled = unlocked ? getZoneFilled(state, z, idx) : 0; const badge = unlocked ? (filled < 8 ? `[모집중 · ${filled}/8] 클릭 입장` : '[마감 · 8/8] 클릭 구경') : `[🔒 ${z.req.toLocaleString()}명 해금]`;
-        const lblColor = unlocked ? (filled < 8 ? '#facc15' : '#f97316') : '#94a3b8'; const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
+        const cap = z.cap || 8; const filled = unlocked ? getZoneFilled(state, z, idx) : 0; const badge = unlocked ? (filled < cap ? `[모집중 · ${filled}/${cap}] 클릭 입장` : `[마감 · ${cap}/${cap}] 클릭 구경`) : `[🔒 ${z.req.toLocaleString()}명 해금]`;
+        const lblColor = unlocked ? (filled < cap ? '#facc15' : '#f97316') : '#94a3b8'; const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
         lbl.position.set(-5.6, 0.85, 3.8);
         zg.add(lbl);
 
@@ -1154,9 +1154,9 @@ let damageEffects = []; let gymAnimators = [];
   }
 
 
-    function makeBunkerTextures() { const wallC = document.createElement('canvas'); wallC.width = 512; wallC.height = 512; const wctx = wallC.getContext('2d'); wctx.fillStyle = '#252b34'; wctx.fillRect(0, 0, 512, 512); for (let i = 0; i < 600; i++) { wctx.fillStyle = i % 2 ? '#1e242c' : '#2d343f'; wctx.fillRect((i * 73) % 512, (i * 137) % 512, 3, 3); } wctx.strokeStyle = '#14181e'; wctx.lineWidth = 4; for (let x = 0; x <= 512; x += 256) { wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, 512); wctx.stroke(); } for (let y = 0; y <= 512; y += 256) { wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(512, y); wctx.stroke(); } wctx.fillStyle = '#475569'; [16, 240, 272, 496].forEach((rx) => [16, 240, 272, 496].forEach((ry) => { wctx.beginPath(); wctx.arc(rx, ry, 3, 0, Math.PI * 2); wctx.fill(); })); const wallTex = new THREE.CanvasTexture(wallC); wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(4, 2); const hazC = document.createElement('canvas'); hazC.width = 256; hazC.height = 64; const hctx = hazC.getContext('2d'); hctx.fillStyle = '#181b20'; hctx.fillRect(0, 0, 256, 64); hctx.fillStyle = '#d9a406'; for (let x = -64; x < 320; x += 48) { hctx.beginPath(); hctx.moveTo(x, 64); hctx.lineTo(x + 24, 64); hctx.lineTo(x + 56, 0); hctx.lineTo(x + 32, 0); hctx.closePath(); hctx.fill(); } const hazardTex = new THREE.CanvasTexture(hazC); hazardTex.wrapS = hazardTex.wrapT = THREE.RepeatWrapping; hazardTex.repeat.set(16, 1); const flrC = document.createElement('canvas'); flrC.width = 512; flrC.height = 512; const fctx = flrC.getContext('2d'); fctx.fillStyle = '#1f252d'; fctx.fillRect(0, 0, 512, 512); for (let gx = 0; gx < 4; gx++) for (let gy = 0; gy < 4; gy++) { if ((gx + gy) % 2 === 0) { fctx.fillStyle = '#242b35'; fctx.fillRect(gx * 128 + 2, gy * 128 + 2, 124, 124); } fctx.fillStyle = '#3b4452'; fctx.fillRect(gx * 128 + 8, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 8, gy * 128 + 116, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 116, 4, 4); } fctx.strokeStyle = '#13171d'; fctx.lineWidth = 3; for (let i = 0; i <= 512; i += 128) { fctx.beginPath(); fctx.moveTo(i, 0); fctx.lineTo(i, 512); fctx.stroke(); fctx.beginPath(); fctx.moveTo(0, i); fctx.lineTo(512, i); fctx.stroke(); } const floorTex = new THREE.CanvasTexture(flrC); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(6, 5); return { wallTex, hazardTex, floorTex }; } function buildBunkerWalls(state, tex) { const wallMat = new THREE.MeshStandardMaterial({ map: tex.wallTex, roughness: 0.85, metalness: 0.15 }); [[0, 4.5, -9, 24, 9, 0.6], [-12, 4.5, 0, 0.6, 9, 18], [12, 4.5, 0, 0.6, 9, 18]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat); m.position.set(x, y, z); m.receiveShadow = true; worldGroup.add(m); }); const hazMat = new THREE.MeshStandardMaterial({ map: tex.hazardTex, roughness: 0.6, metalness: 0.2 }); [[0, 0.25, -8.66, 23.4, 0.5, 0.08], [-11.66, 0.25, 0, 0.08, 0.5, 17.4], [11.66, 0.25, 0, 0.08, 0.5, 17.4]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hazMat); m.position.set(x, y, z); worldGroup.add(m); }); const pipeMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.4, metalness: 0.75 }); [7.4, 7.8].forEach((py) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 23.2, 10), pipeMat); p.rotation.z = Math.PI / 2; p.position.set(0, py, -8.55); worldGroup.add(p); }); [-11.55, 11.55].forEach((px) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 17.2, 10), pipeMat); p.rotation.x = Math.PI / 2; p.position.set(px, 7.4, 0); worldGroup.add(p); }); [-8, -4, 0, 4, 8].forEach((cx) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.75, 0.3), pipeMat); c.position.set(cx, 7.6, -8.55); worldGroup.add(c); }); const ductMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.6 }); [[0, 8.35, -8.35, 22.8, 0.65, 0.7], [-11.35, 8.35, 0, 0.7, 0.65, 16.8], [11.35, 8.35, 0, 0.7, 0.65, 16.8]].forEach(([x, y, z, w, h, d]) => { const dM = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ductMat); dM.position.set(x, y, z); worldGroup.add(dM); }); [[-8.5, 6.7, -8.55, 0], [8.5, 6.7, -8.55, 1.5], [-11.55, 6.7, -3.5, 0.8], [11.55, 6.7, -3.5, 2.3]].forEach(([wx, wy, wz, phase]) => { const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.26), new THREE.MeshStandardMaterial({ color: 0x1e293b })); base.position.set(wx, wy, wz); worldGroup.add(base); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9, roughness: 0.25 })); bulb.position.set(wx, wy - 0.12, wz); worldGroup.add(bulb); const lgt = new THREE.PointLight(0xef4444, 0.5, 5); lgt.position.set(wx, wy - 0.25, wz); worldGroup.add(lgt); gymAnimators.push({ type: 'bunkerWarning', mesh: bulb, light: lgt, phase }); }); const stC = document.createElement('canvas'); stC.width = 512; stC.height = 128; const sctx = stC.getContext('2d'); sctx.fillStyle = '#1e242c'; sctx.fillRect(0, 0, 512, 128); sctx.strokeStyle = '#64748b'; sctx.lineWidth = 4; sctx.strokeRect(8, 8, 496, 112); sctx.fillStyle = '#cbd5e1'; sctx.font = 'bold 42px monospace'; sctx.textAlign = 'center'; sctx.textBaseline = 'middle'; sctx.fillText(state && state.mode === 'civil' ? 'VIP CORE · B1' : 'FORTRESS-32 · HQ', 256, 66); const stM = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(stC), roughness: 0.7 })); stM.position.set(0, 5.4, -8.67); worldGroup.add(stM); const bdFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 })); bdFrame.position.set(11.62, 2.2, 0); worldGroup.add(bdFrame); const bdLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.9, 2.8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 })); bdLeaf.position.set(11.54, 1.98, 0); worldGroup.add(bdLeaf); const bdWheel = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 8, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 })); bdWheel.rotation.y = Math.PI / 2; bdWheel.position.set(11.36, 2.0, 0.45); worldGroup.add(bdWheel); const bdLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.2), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.1 })); bdLight.position.set(11.48, 4.55, 0); worldGroup.add(bdLight); const stFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 })); stFrame.position.set(-11.62, 2.2, 0); worldGroup.add(stFrame); const stVoid = new THREE.Mesh(new THREE.BoxGeometry(0.15, 4.0, 2.6), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 })); stVoid.position.set(-11.66, 2.0, 0); worldGroup.add(stVoid); for (let si = 0; si < 6; si++) { const step = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })); step.position.set(-10.5 - si * 0.2, 0.125 + si * 0.28, 0); worldGroup.add(step); } } function buildBunkerStructure() { const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 }); [[-11.35, -8.35], [11.35, -8.35], [-11.35, 8.35], [11.35, 8.35], [-11.35, -3], [-11.35, 3.5], [11.35, -3], [11.35, 3.5], [-5.5, -8.35], [5.5, -8.35]].forEach(([px, pz]) => { [-0.18, 0.18].forEach((dz) => { const fl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.6, 0.1), steelMat); fl.position.set(px, 4.3, pz + dz); worldGroup.add(fl); }); const wb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 8.6, 0.36), steelMat); wb.position.set(px, 4.3, pz); worldGroup.add(wb); }); [-8.35, -3, 3.5, 8.35].forEach((bz) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(23.2, 0.35, 0.35), steelMat); bm.position.set(0, 8.6, bz); worldGroup.add(bm); }); [-11.35, -5.5, 5.5, 11.35].forEach((bx) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 17.2), steelMat); bm.position.set(bx, 8.6, 0); worldGroup.add(bm); }); [-3, 3.5].forEach((lz) => { [-5, 0, 5].forEach((lx) => { const led = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xe2e8f0, emissiveIntensity: 1.3 })); led.position.set(lx, 8.38, lz); worldGroup.add(led); }); const pl = new THREE.PointLight(0xdbeafe, 0.5, 16); pl.position.set(0, 8.0, lz); worldGroup.add(pl); }); } function buildBunkerFloor(tex) { const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 18), new THREE.MeshStandardMaterial({ map: tex.floorTex, roughness: 0.85, metalness: 0.15 })); floor.position.y = -0.25; floor.receiveShadow = true; worldGroup.add(floor); const yMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 }); [-0.7, 0.1].forEach((yz) => { const l = new THREE.Mesh(new THREE.BoxGeometry(20, 0.015, 0.08), yMat); l.position.set(0, 0.01, yz); worldGroup.add(l); }); [-0.45, 0.45].forEach((yx) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, 11), yMat); l.position.set(yx, 0.01, -1.2); worldGroup.add(l); }); [-5, 0, 5].forEach((dx) => { const pit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.5), new THREE.MeshStandardMaterial({ color: 0x090d16 })); pit.position.set(dx, 0.008, -0.3); worldGroup.add(pit); for (let gi = -2; gi <= 2; gi++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.46), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 })); bar.position.set(dx + gi * 0.26, 0.014, -0.3); worldGroup.add(bar); } }); const fMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }); const cMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }); for (let i = 0; i < 8; i++) { const sx = ((i % 4) - 1.5) * 5; const sz = i < 4 ? -3.8 : 3.2; [[0, -1.5, 3.6, 0.06], [0, 1.5, 3.6, 0.06], [-1.8, 0, 0.06, 3.0], [1.8, 0, 0.06, 3.0]].forEach(([ox, oz, w, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.015, d), fMat); b.position.set(sx + ox, 0.012, sz + oz); worldGroup.add(b); }); [[-1.75, -1.45], [1.75, -1.45], [-1.75, 1.45], [1.75, 1.45]].forEach(([cx, cz]) => { const cm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.2), cMat); cm.position.set(sx + cx, 0.015, sz + cz); worldGroup.add(cm); }); } } function buildBunkerShell(state) { const tex = makeBunkerTextures(); buildBunkerWalls(state, tex); buildBunkerStructure(); buildBunkerFloor(tex); } function buildInterior(zone, state) { buildBunkerShell(state);
+    function makeBunkerTextures() { const wallC = document.createElement('canvas'); wallC.width = 512; wallC.height = 512; const wctx = wallC.getContext('2d'); wctx.fillStyle = '#252b34'; wctx.fillRect(0, 0, 512, 512); for (let i = 0; i < 600; i++) { wctx.fillStyle = i % 2 ? '#1e242c' : '#2d343f'; wctx.fillRect((i * 73) % 512, (i * 137) % 512, 3, 3); } wctx.strokeStyle = '#14181e'; wctx.lineWidth = 4; for (let x = 0; x <= 512; x += 256) { wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, 512); wctx.stroke(); } for (let y = 0; y <= 512; y += 256) { wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(512, y); wctx.stroke(); } wctx.fillStyle = '#475569'; [16, 240, 272, 496].forEach((rx) => [16, 240, 272, 496].forEach((ry) => { wctx.beginPath(); wctx.arc(rx, ry, 3, 0, Math.PI * 2); wctx.fill(); })); const wallTex = new THREE.CanvasTexture(wallC); wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(4, 2); const hazC = document.createElement('canvas'); hazC.width = 256; hazC.height = 64; const hctx = hazC.getContext('2d'); hctx.fillStyle = '#181b20'; hctx.fillRect(0, 0, 256, 64); hctx.fillStyle = '#d9a406'; for (let x = -64; x < 320; x += 48) { hctx.beginPath(); hctx.moveTo(x, 64); hctx.lineTo(x + 24, 64); hctx.lineTo(x + 56, 0); hctx.lineTo(x + 32, 0); hctx.closePath(); hctx.fill(); } const hazardTex = new THREE.CanvasTexture(hazC); hazardTex.wrapS = hazardTex.wrapT = THREE.RepeatWrapping; hazardTex.repeat.set(16, 1); const flrC = document.createElement('canvas'); flrC.width = 512; flrC.height = 512; const fctx = flrC.getContext('2d'); fctx.fillStyle = '#1f252d'; fctx.fillRect(0, 0, 512, 512); for (let gx = 0; gx < 4; gx++) for (let gy = 0; gy < 4; gy++) { if ((gx + gy) % 2 === 0) { fctx.fillStyle = '#242b35'; fctx.fillRect(gx * 128 + 2, gy * 128 + 2, 124, 124); } fctx.fillStyle = '#3b4452'; fctx.fillRect(gx * 128 + 8, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 8, gy * 128 + 116, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 116, 4, 4); } fctx.strokeStyle = '#13171d'; fctx.lineWidth = 3; for (let i = 0; i <= 512; i += 128) { fctx.beginPath(); fctx.moveTo(i, 0); fctx.lineTo(i, 512); fctx.stroke(); fctx.beginPath(); fctx.moveTo(0, i); fctx.lineTo(512, i); fctx.stroke(); } const floorTex = new THREE.CanvasTexture(flrC); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(6, 5); return { wallTex, hazardTex, floorTex }; } function buildBunkerWalls(state, tex, hallW = 24, hallD = 18) { const wallMat = new THREE.MeshStandardMaterial({ map: tex.wallTex, roughness: 0.85, metalness: 0.15 }); [[0, 4.5, -hallD / 2, hallW, 9, 0.6], [-hallW / 2, 4.5, 0, 0.6, 9, hallD], [hallW / 2, 4.5, 0, 0.6, 9, hallD]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat); m.position.set(x, y, z); m.receiveShadow = true; worldGroup.add(m); }); const hazMat = new THREE.MeshStandardMaterial({ map: tex.hazardTex, roughness: 0.6, metalness: 0.2 }); [[0, 0.25, -hallD / 2 + 0.34, hallW - 0.6, 0.5, 0.08], [-hallW / 2 + 0.34, 0.25, 0, 0.08, 0.5, hallD - 0.6], [hallW / 2 - 0.34, 0.25, 0, 0.08, 0.5, hallD - 0.6]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hazMat); m.position.set(x, y, z); worldGroup.add(m); }); const pipeMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.4, metalness: 0.75 }); [7.4, 7.8].forEach((py) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, hallW - 0.8, 10), pipeMat); p.rotation.z = Math.PI / 2; p.position.set(0, py, -hallD / 2 + 0.45); worldGroup.add(p); }); [-hallW / 2 + 0.45, hallW / 2 - 0.45].forEach((px) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, hallD - 0.8, 10), pipeMat); p.rotation.x = Math.PI / 2; p.position.set(px, 7.4, 0); worldGroup.add(p); }); [-8, -4, 0, 4, 8].forEach((cx) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.75, 0.3), pipeMat); c.position.set(cx, 7.6, -hallD / 2 + 0.45); worldGroup.add(c); }); const ductMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.6 }); [[0, 8.35, -hallD / 2 + 0.65, hallW - 1.2, 0.65, 0.7], [-hallW / 2 + 0.65, 8.35, 0, 0.7, 0.65, hallD - 1.2], [hallW / 2 - 0.65, 8.35, 0, 0.7, 0.65, hallD - 1.2]].forEach(([x, y, z, w, h, d]) => { const dM = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ductMat); dM.position.set(x, y, z); worldGroup.add(dM); }); [[-hallW / 2 + 3.5, 6.7, -hallD / 2 + 0.45, 0], [hallW / 2 - 3.5, 6.7, -hallD / 2 + 0.45, 1.5], [-hallW / 2 + 0.45, 6.7, -3.5, 0.8], [hallW / 2 - 0.45, 6.7, -3.5, 2.3]].forEach(([wx, wy, wz, phase]) => { const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.26), new THREE.MeshStandardMaterial({ color: 0x1e293b })); base.position.set(wx, wy, wz); worldGroup.add(base); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9, roughness: 0.25 })); bulb.position.set(wx, wy - 0.12, wz); worldGroup.add(bulb); const lgt = new THREE.PointLight(0xef4444, 0.5, 5); lgt.position.set(wx, wy - 0.25, wz); worldGroup.add(lgt); gymAnimators.push({ type: 'bunkerWarning', mesh: bulb, light: lgt, phase }); }); const stC = document.createElement('canvas'); stC.width = 512; stC.height = 128; const sctx = stC.getContext('2d'); sctx.fillStyle = '#1e242c'; sctx.fillRect(0, 0, 512, 128); sctx.strokeStyle = '#64748b'; sctx.lineWidth = 4; sctx.strokeRect(8, 8, 496, 112); sctx.fillStyle = '#cbd5e1'; sctx.font = 'bold 42px monospace'; sctx.textAlign = 'center'; sctx.textBaseline = 'middle'; sctx.fillText(state && state.mode === 'civil' ? 'VIP CORE · B1' : 'FORTRESS-32 · HQ', 256, 66); const stM = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(stC), roughness: 0.7 })); stM.position.set(0, 5.4, -hallD / 2 + 0.33); worldGroup.add(stM); const bdFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 })); bdFrame.position.set(hallW / 2 - 0.38, 2.2, 0); worldGroup.add(bdFrame); const bdLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.9, 2.8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 })); bdLeaf.position.set(hallW / 2 - 0.46, 1.98, 0); worldGroup.add(bdLeaf); const bdWheel = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 8, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 })); bdWheel.rotation.y = Math.PI / 2; bdWheel.position.set(hallW / 2 - 0.64, 2.0, 0.45); worldGroup.add(bdWheel); const bdLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.2), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.1 })); bdLight.position.set(hallW / 2 - 0.52, 4.55, 0); worldGroup.add(bdLight); const stFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 })); stFrame.position.set(-hallW / 2 + 0.38, 2.2, 0); worldGroup.add(stFrame); const stVoid = new THREE.Mesh(new THREE.BoxGeometry(0.15, 4.0, 2.6), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 })); stVoid.position.set(-hallW / 2 + 0.34, 2.0, 0); worldGroup.add(stVoid); for (let si = 0; si < 6; si++) { const step = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })); step.position.set(-hallW / 2 + 1.5 - si * 0.2, 0.125 + si * 0.28, 0); worldGroup.add(step); } } function buildBunkerStructure(hallW = 24, hallD = 18) { const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 }); const hw = hallW / 2 - 0.65, hd = hallD / 2 - 0.65; const colXs = []; const nx = Math.max(3, Math.round(hallW / 6)); for (let k = 0; k <= nx; k++) colXs.push(-hw + (2 * hw * k) / nx); const colZs = []; const nz = Math.max(3, Math.round(hallD / 6)); for (let k = 0; k <= nz; k++) colZs.push(-hd + (2 * hd * k) / nz); const hBeams = []; colXs.forEach((px) => { hBeams.push([px, -hd]); hBeams.push([px, hd]); }); colZs.slice(1, -1).forEach((pz) => { hBeams.push([-hw, pz]); hBeams.push([hw, pz]); }); hBeams.forEach(([px, pz]) => { [-0.18, 0.18].forEach((dz) => { const fl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.6, 0.1), steelMat); fl.position.set(px, 4.3, pz + dz); worldGroup.add(fl); }); const wb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 8.6, 0.36), steelMat); wb.position.set(px, 4.3, pz); worldGroup.add(wb); }); colZs.forEach((bz) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(hallW - 0.8, 0.35, 0.35), steelMat); bm.position.set(0, 8.6, bz); worldGroup.add(bm); }); colXs.forEach((bx) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, hallD - 0.8), steelMat); bm.position.set(bx, 8.6, 0); worldGroup.add(bm); }); const ledXs = []; const nlx = Math.max(3, Math.floor(hallW / 7)); for (let k = 0; k < nlx; k++) ledXs.push(nlx === 1 ? 0 : (-hallW * 0.3 + (hallW * 0.6 * k) / (nlx - 1))); const ledZs = []; const nlz = Math.max(2, Math.floor(hallD / 8)); for (let k = 0; k < nlz; k++) ledZs.push(nlz === 1 ? 0 : (-hallD * 0.25 + (hallD * 0.5 * k) / (nlz - 1))); ledZs.forEach((lz) => { ledXs.forEach((lx) => { const led = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xe2e8f0, emissiveIntensity: 1.3 })); led.position.set(lx, 8.38, lz); worldGroup.add(led); }); const pl = new THREE.PointLight(0xdbeafe, 0.5, Math.max(16, hallW * 0.7)); pl.position.set(0, 8.0, lz); worldGroup.add(pl); }); } function buildBunkerFloor(tex, hallW = 24, hallD = 18, slotPositions = null) { const floor = new THREE.Mesh(new THREE.BoxGeometry(hallW, 0.5, hallD), new THREE.MeshStandardMaterial({ map: tex.floorTex, roughness: 0.85, metalness: 0.15 })); floor.position.y = -0.25; floor.receiveShadow = true; worldGroup.add(floor); const yMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 }); [-0.7, 0.1].forEach((yz) => { const l = new THREE.Mesh(new THREE.BoxGeometry(hallW - 4, 0.015, 0.08), yMat); l.position.set(0, 0.01, yz); worldGroup.add(l); }); [-0.45, 0.45].forEach((yx) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, Math.max(4, hallD - 7)), yMat); l.position.set(yx, 0.01, -1.2); worldGroup.add(l); }); [-5, 0, 5].forEach((dx) => { const pit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.5), new THREE.MeshStandardMaterial({ color: 0x090d16 })); pit.position.set(dx, 0.008, -0.3); worldGroup.add(pit); for (let gi = -2; gi <= 2; gi++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.46), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 })); bar.position.set(dx + gi * 0.26, 0.014, -0.3); worldGroup.add(bar); } }); const fMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }); const cMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }); const slots = slotPositions || Array.from({ length: 8 }, (_, i) => ({ x: ((i % 4) - 1.5) * 5, z: i < 4 ? -3.8 : 3.2 })); slots.forEach(({ x: sx, z: sz }) => { [[0, -1.5, 3.6, 0.06], [0, 1.5, 3.6, 0.06], [-1.8, 0, 0.06, 3.0], [1.8, 0, 0.06, 3.0]].forEach(([ox, oz, w, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.015, d), fMat); b.position.set(sx + ox, 0.012, sz + oz); worldGroup.add(b); }); [[-1.75, -1.45], [1.75, -1.45], [-1.75, 1.45], [1.75, 1.45]].forEach(([cx, cz]) => { const cm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.2), cMat); cm.position.set(sx + cx, 0.015, sz + cz); worldGroup.add(cm); }); } } function buildBunkerShell(state, hallW = 24, hallD = 18, slotPositions = null) { const tex = makeBunkerTextures(); buildBunkerWalls(state, tex, hallW, hallD); buildBunkerStructure(hallW, hallD); buildBunkerFloor(tex, hallW, hallD, slotPositions); } function buildInterior(zone, state) { const cols = zone.cols || 4, rows = zone.rows || 2, cap = zone.cap || 8, startIdx = zone.startIdx || 0; const hallW = Math.max(24, cols * 5.0 + 6), hallD = Math.max(16, rows * 4.6 + 6); const slotPositions = []; for (let r = 0; r < rows; r++) { for (let c = 0; c < cols; c++) { slotPositions.push({ x: (c - (cols - 1) / 2) * 5.0, z: rows === 2 ? (r === 0 ? -3.8 : 3.2) : (r - (rows - 1) / 2) * 4.6 }); } } buildBunkerShell(state, hallW, hallD, slotPositions);
          const title = makeSprite(`${zone.name} 내부 · ${state.members.toLocaleString()}명`, zone.hex, 'rgba(15,23,42,0.95)', 6);
-      title.position.set(0, 7.2, -8.3);
+      title.position.set(0, 7.2, -hallD / 2 + 0.7);
       worldGroup.add(title);
 
       const approved = state.roster.filter(isApproved);
@@ -1168,11 +1168,7 @@ let damageEffects = []; let gymAnimators = [];
       }
 
       // fixed 4x2 bunker grid
-      approved.forEach((it, i) => {
-        const col = i % 4;
-        const row = Math.floor(i / 4);
-        const x = (i % 4 - 1.5) * 5;
-        const z = i < 4 ? -3.8 : 3.2;
+      const zoneApproved = approved.slice(startIdx, startIdx + cap); zoneApproved.forEach((it, i) => { const pos = slotPositions[i] || { x: 0, z: 0 }; const x = pos.x; const z = pos.z;
             const slotGroup = new THREE.Group();
       slotGroup.position.set(x, 0, z);
          const slotName = getSlotLabel(it, state.mode);
