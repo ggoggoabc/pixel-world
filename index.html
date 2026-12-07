@@ -144,7 +144,15 @@
     .progress-track { width: 100%; height: 20px; background: #020617; border: 2px solid #475569; padding: 2px; }
     .progress-fill { height: 100%; background: var(--accent); transition: width 0.4s ease; }
     .progress-foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 6px; font-weight: 700; flex-wrap: wrap; gap: 6px; }
-
+      .progress-sub-wrap { margin-bottom: 10px; }
+      .progress-sub-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+      .progress-track-sub { width: 100%; height: 8px; background: #020617; border: 1px solid #334155; padding: 1px; overflow: hidden; }
+      .progress-fill-sub { height: 100%; background: #64748b; transition: width 0.4s ease; }
+      .progress-main-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 900; margin-bottom: 6px; }
+      .progress-track-main { width: 100%; height: 16px; background: #020617; border: 2px solid #475569; padding: 2px; overflow: hidden; }
+      .progress-fill-main { height: 100%; background: linear-gradient(90deg, #10b981, #f59e0b); box-shadow: 0 0 10px rgba(16, 185, 129, 0.7), 0 0 18px rgba(245, 158, 11, 0.45); transition: width 0.4s ease; }
+      body.mode-military .progress-fill-main { background: linear-gradient(90deg, #06b6d4, #22c55e); box-shadow: 0 0 10px rgba(6, 182, 212, 0.75), 0 0 18px rgba(34, 197, 94, 0.45); }
+    
     .tabs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     @media (max-width: 640px) {
       .tabs-grid { grid-template-columns: repeat(2, 1fr); }
@@ -260,16 +268,24 @@
       </div>
 
       <div class="progress-wrap">
-        <div class="progress-head">
-          <span id="goalProgressLabel">시즌 1 목표 진행률 (100명)</span>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span id="memberCount" class="font-pixel" style="color:var(--accent);font-size:13px;">2 / 100명</span>
-            <span id="progressPercent" style="padding:2px 6px;font-size:11px;background:#020617;border:1px solid #475569;color:#fde047;">2%</span>
+          <div class="progress-sub-wrap">
+            <div class="progress-sub-head">
+              <span id="goalProgressLabel">시즌 1 전체 목표</span>
+              <span id="goalSubStat">0 / 100명 (0%)</span>
+            </div>
+            <div class="progress-track-sub">
+              <div id="goalSubFill" class="progress-fill-sub" style="width:0%;"></div>
+            </div>
           </div>
-        </div>
-        <div class="progress-track">
-          <div id="progressFill" class="progress-fill" style="width:2%;"></div>
-        </div>
+          <div class="progress-main-wrap">
+            <div class="progress-main-head">
+              <span id="nextGoalLabel">다음 해금 · -</span>
+              <span id="nextGoalStat" class="font-pixel" style="color:var(--accent);font-size:12px;">0 / 0명 (0명 남음)</span>
+            </div>
+            <div class="progress-track-main">
+              <div id="nextGoalFill" class="progress-fill-main" style="width:0%;"></div>
+            </div>
+          </div>
         <div class="progress-foot">
           <span id="stageLeft">현재: Lv.1 창립 1호</span>
           <span id="stageRight">최종: Lv.MAX 100명 완공</span>
@@ -630,9 +646,44 @@ bannerEl.style.display = 'none';
         followCta.href = cfg.instaUrl;
         followCta.textContent = currentMode === 'civil' ? '📸 @civil_pix 팔로우 & 참전' : '🎯 @pixel.tactical 팔로우 & 참전';
       }
-      if (goalProgressLabel) goalProgressLabel.textContent = '시즌 1 목표 진행률 (' + goal.toLocaleString() + '명)'; if (memberCount) memberCount.textContent = `${Number(members || 0).toLocaleString()} / ${goal.toLocaleString()}명`;
-      if (progressPercent) progressPercent.textContent = `${pct}%`;
-      if (progressFill) progressFill.style.width = `${pct}%`;
+      const goalSubStat = document.getElementById('goalSubStat');
+      const goalSubFill = document.getElementById('goalSubFill');
+      const nextGoalLabel = document.getElementById('nextGoalLabel');
+      const nextGoalStat = document.getElementById('nextGoalStat');
+      const nextGoalFill = document.getElementById('nextGoalFill');
+      const curMembers = Number(members || 0);
+      const rawPct = goal > 0 ? Math.min(100, Math.max(0, (curMembers / goal) * 100)) : 0;
+      const pctText = rawPct === 0 ? '0' : (rawPct < 1 ? rawPct.toFixed(2) : rawPct.toFixed(1).replace(/\.0$/, ''));
+      if (goalProgressLabel) goalProgressLabel.textContent = '시즌 1 전체 목표';
+      if (goalSubStat) goalSubStat.textContent = `${curMembers.toLocaleString()} / ${goal.toLocaleString()}명 (${pctText}%)`;
+      if (goalSubFill) {
+        goalSubFill.style.width = `${rawPct}%`;
+        goalSubFill.style.minWidth = curMembers > 0 ? '4px' : '0';
+      }
+      const resolvedSteps = typeof getResolvedMilestones === 'function' ? getResolvedMilestones(currentMode, curMembers) : [];
+      const nextStep = resolvedSteps.find(s => Number(s.target) > curMembers);
+      const passedSteps = resolvedSteps.filter(s => Number(s.target) <= curMembers);
+      const prevTarget = passedSteps.length ? Number(passedSteps[passedSteps.length - 1].target) : 0;
+      if (curMembers >= goal || !nextStep) {
+        if (nextGoalLabel) nextGoalLabel.textContent = '🎉 시즌 1 전 단계 해금 완료 (100%)';
+        if (nextGoalStat) nextGoalStat.textContent = `${curMembers.toLocaleString()} / ${goal.toLocaleString()}명 (100%)`;
+        if (nextGoalFill) {
+          nextGoalFill.style.width = '100%';
+          nextGoalFill.style.minWidth = '6px';
+        }
+      } else {
+        const nextTitle = nextStep.displayTitle || nextStep.title || '';
+        const nextLevel = nextStep.level || nextStep.lv || '';
+        const nextLabelText = nextLevel ? `${nextLevel} ${nextTitle}` : nextTitle;
+        const stepTarget = Number(nextStep.target);
+        const stepPct = Math.min(100, Math.max(0, ((curMembers - prevTarget) / Math.max(1, stepTarget - prevTarget)) * 100));
+        if (nextGoalLabel) nextGoalLabel.textContent = `다음 해금 · ${nextLabelText}`;
+        if (nextGoalStat) nextGoalStat.textContent = `${curMembers.toLocaleString()} / ${stepTarget.toLocaleString()}명 (${(stepTarget - curMembers).toLocaleString()}명 남음)`;
+        if (nextGoalFill) {
+          nextGoalFill.style.width = `${stepPct}%`;
+          nextGoalFill.style.minWidth = curMembers > prevTarget ? '6px' : '0';
+        }
+      }
       if (stageLeft) stageLeft.textContent = `현재: ${currentStage.lv} ${currentStage.title}`;
       if (stageRight) stageRight.textContent = `최종: ${(lastStep && (lastStep.level || lastStep.lv)) || 'Lv.MAX'} ${goal.toLocaleString()}명 완공`;
 
