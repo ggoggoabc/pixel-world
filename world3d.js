@@ -440,18 +440,7 @@ renderer.domElement.style.zIndex = '1';
         worldGroup.add(zg);
       });
 
-      const approved = state.roster.filter(isApproved);
-      const count = Math.max(approved.length, 3);
-      for (let i = 0; i < count; i++) {
-        const item = approved[i % Math.max(1, approved.length)] || null;
-        const tag = item ? `@${getHandle(item, i)}` : `@unit_${i + 1}`;
-        const ch = makeChar(0xf59e0b, tag, state.mode);
-        const ang = (i / count) * Math.PI * 2;
-        const rad = 8 + (i % 3) * 3.5;
-        ch.position.set(Math.cos(ang) * rad, 0.1, Math.sin(ang) * rad);
-        worldGroup.add(ch);
-        walkers.push({ group: ch, ox: 0, oz: 0, range: rad, speed: 0.25 + (i % 4) * 0.08, phase: ang });
-      }
+    
     }
 
     function buildCivilExterior(state) {
@@ -740,29 +729,7 @@ renderer.domElement.style.zIndex = '1';
         worldGroup.add(zg);
       });
 
-      // 5. 걷는 3D 픽셀 엔지니어 캐릭터(@아이디 태그) — 해금된 지하 층 바닥 따라 좌우 이동
-      const unlockedZones = zones.filter((z) => state.members >= z.req);
-      const approved = state.roster.filter(isApproved);
-      const count = Math.max(approved.length, 3);
-      for (let i = 0; i < count; i++) {
-        const uz = unlockedZones[i % unlockedZones.length];
-        const item = approved[i % Math.max(1, approved.length)] || null;
-        const tag = item ? `@${getHandle(item, i)}` : `@eng_${i + 1}`;
-        const ch = makeChar(uz.color, tag, 'civil');
-        const floorY = uz.pos[1] - 1.22;
-        const zPos = 1.2 + (i % 2) * 0.65;
-        ch.position.set(0, floorY, zPos);
-        worldGroup.add(ch);
-        walkers.push({
-          group: ch,
-          ox: 0,
-          oz: zPos,
-          range: 7.4,
-          speed: 0.45 + (i % 4) * 0.12,
-          phase: i * 1.4,
-          horizontal: true
-        });
-      }
+    
     }
 
     function buildExterior(state) {
@@ -806,7 +773,36 @@ renderer.domElement.style.zIndex = '1';
         const row = Math.floor(i / 4);
         const x = (col - (cols - 1) / 2) * 5;
         const z = -4 + row * 4.5;
-
+      const slotName = getSlotLabel(it, state.mode);
+        if (/정수|물|수조|펌프/.test(slotName)) {
+          const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 2.0), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
+base.position.set(x, 0.12, z);
+base.castShadow = true;
+worldGroup.add(base);
+const tankMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.35 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.3, metalness: 0.5 });
+[-0.85, 0.85].forEach((dx) => {
+const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.8, 16), tankMat);
+tank.position.set(x + dx, 1.14, z);
+tank.castShadow = true;
+worldGroup.add(tank);
+const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.14, 16), rimMat);
+rim.position.set(x + dx, 2.05, z);
+worldGroup.add(rim);
+});
+const pipeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.6 });
+const topPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.7, 10), pipeMat);
+topPipe.rotation.z = Math.PI * 0.5;
+topPipe.position.set(x, 1.75, z);
+worldGroup.add(topPipe);
+const lowPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.7, 10), pipeMat);
+lowPipe.rotation.z = Math.PI * 0.5;
+lowPipe.position.set(x, 0.6, z + 0.35);
+worldGroup.add(lowPipe);
+const core = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.15, 12), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.9 }));
+core.position.set(x, 1.05, z);
+worldGroup.add(core);
+} else {
         const desk = new THREE.Mesh(
           new THREE.BoxGeometry(2.6, 0.9, 1.3),
           new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
@@ -821,7 +817,7 @@ renderer.domElement.style.zIndex = '1';
         );
         mon.position.set(x, 1.35, z - 0.25);
         worldGroup.add(mon);
-
+        }
         const slotLbl = makeSprite(getSlotLabel(it, state.mode), zone.hex, 'rgba(2,6,23,0.88)', 3.2);
         slotLbl.position.set(x, 2.4, z - 0.25);
         worldGroup.add(slotLbl);
@@ -830,6 +826,7 @@ renderer.domElement.style.zIndex = '1';
         ch.position.set(x, 0, z + 1.15);
         ch.rotation.y = Math.PI;
         worldGroup.add(ch);
+walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3) * 0.15, phase: i * 1.4, horizontal: true });
       });
     }
 
