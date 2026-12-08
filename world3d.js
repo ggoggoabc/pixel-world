@@ -61,7 +61,8 @@ function clusterRoster(items, mode, registry) {
     const explicitKey = String(it?.clusterKey || it?.cluster_key || '').trim().toLowerCase();
     let key = explicitKey;
     if (!key && Array.isArray(registry)) {
-      const regHit = registry.find((f) => f && f.match && f.match.test(rawLabel));
+      const regText = rawLabel + ' ' + String(it?.role || '').trim();
+      const regHit = registry.find((f) => f && f.match && f.match.test(regText));
       if (regHit) key = 'reg:' + String(regHit.match);
     }
     if (!key) key = 'lbl:' + rawLabel.toLowerCase().replace(/\s+/g, '');
@@ -1730,7 +1731,7 @@ let damageEffects = []; let gymAnimators = [];
     gymAnimators.push({ type: 'idolWave', rightArm: ngRightArm, head: ngHead, hearts: ngHearts, phase: 0.4 });
   }
 
-  const FACILITY_REGISTRY = [ { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearReactor }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
+  const FACILITY_REGISTRY = [ { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearReactor }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
     {
       name: '정수장',
       match: /정수|물|수조|펌프|수력/i,
@@ -2217,8 +2218,8 @@ let damageEffects = []; let gymAnimators = [];
         slotGroup.position.set(x, 0, z);
         if (isCluster) slotGroup.scale.setScalar(1.38);
         const slotName = grp.label || getSlotLabel(it, state.mode);
-        const entry = FACILITY_REGISTRY.find((f) => f.match.test(slotName));
         const _status = String(it?.status || '').trim(); const _isBroken = _status === '파손'; const _handle = getHandle(it, i); const _role = String(it?.role || '').trim();
+        const entry = FACILITY_REGISTRY.find((f) => f.match.test(slotName + ' ' + _role));
         const ctx = { x, z, mode: state.mode, isBroken: _isBroken, status: _status, handle: _handle, role: _role, slotName, it, i, zone, state, isCluster, memberCount: grp.members.length };
         if (entry) {
           entry.build(slotGroup, ctx);
