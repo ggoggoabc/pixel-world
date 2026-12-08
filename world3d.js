@@ -32,6 +32,7 @@ function splitRosterByTempCamp(approved, mode, members) {
   const tempItems = [];
   const autoItems = [];
   for (const r of (approved || [])) {
+    if (r && r.isException) continue;
     if (r && r.tempCamp === true) tempItems.push(r);
     else if (r && r.tempCamp === false) baseItems.push(r);
     else autoItems.push(r);
@@ -2648,12 +2649,15 @@ let damageEffects = []; let gymAnimators = [];
       const zones = ZONES_BY_MODE[st.mode] || [];
       if (!zones.length) return false;
       const approved = (st.roster || []).filter(isApproved);
+      const excEntry = approved.find((it, idx) => it && it.isException && String(getHandle(it, idx)).replace(/^@+/, '').toLowerCase() === norm);
       const { baseItems, tempItems } = splitRosterByTempCamp(approved, st.mode, st.members || 0);
-      const inTemp = tempItems.some((it, idx) => String(getHandle(it, idx)).replace(/^@+/, '').toLowerCase() === norm);
-      const baseIdx = baseItems.findIndex((it, idx) => String(getHandle(it, idx)).replace(/^@+/, '').toLowerCase() === norm);
+      const inTemp = !excEntry && tempItems.some((it, idx) => String(getHandle(it, idx)).replace(/^@+/, '').toLowerCase() === norm);
+      const baseIdx = excEntry ? -1 : baseItems.findIndex((it, idx) => String(getHandle(it, idx)).replace(/^@+/, '').toLowerCase() === norm);
       const fieldZone = zones.find((z) => z.isFieldCamp);
       let targetZone = zones[0];
-      if (inTemp && fieldZone) {
+      if (excEntry) {
+        targetZone = zones[0];
+      } else if (inTemp && fieldZone) {
         targetZone = fieldZone;
       } else if (baseIdx >= 0) {
         for (const z of zones) {
@@ -2681,7 +2685,7 @@ let damageEffects = []; let gymAnimators = [];
           return true;
         }
         resetCam();
-        return false;
+        return !!excEntry;
       };
       if (currentZone && currentZone.id === targetZone.id) {
         return focusSlotInZone();

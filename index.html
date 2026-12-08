@@ -454,8 +454,10 @@
           { id: '@jeongseoyong490', facility: '농장', role: '농부', tempCamp: false },
           { id: '@k_xg.on', facility: '편의점', role: '편의점 점장', tempCamp: false },
           { id: '@is_this_gyu', facility: '건담 격납고', role: '격납고 정비관', tempCamp: false },
+          { id: '@kimhyunseo185', facility: '환기구 고양이 아지트', role: '환기구 고양이', tempCamp: false, isException: true },
           { id: '@lji.an0925', facility: '양봉장', role: '양봉업자', tempCamp: true },
-          { id: '@babo_leenagyung', facility: '이나경 러버', role: '스파이더맨', tempCamp: true }
+          { id: '@babo_leenagyung', facility: '이나경 러버', role: '스파이더맨', tempCamp: true },
+          { id: '@yoon_kkon99', facility: '건담 제작소', role: '건담 제작가', tempCamp: false, isException: true }
         ],
         queue: [],
         rankings: []
@@ -594,6 +596,7 @@ async function loadGoogleSheetsData() {
             const queueStage = idxStage >= 0 ? String(r[idxStage] || '').trim() : '';
             const rawTempCamp = idxTempCamp >= 0 ? String(r[idxTempCamp] || '').trim().toUpperCase() : '';
             const tempCamp = ['O', 'Y', 'TRUE', '1'].includes(rawTempCamp) ? true : (['X', 'N', 'FALSE', '0'].includes(rawTempCamp) ? false : null);
+            const isException = ['예외', 'SPECIAL', 'S'].includes(approved);
             const entry = {
               id: rawHandle.startsWith('@') ? rawHandle : '@' + rawHandle,
               facility: idxItem >= 0 ? (r[idxItem] || '') : '',
@@ -602,9 +605,10 @@ async function loadGoogleSheetsData() {
               isFollower,
               clusterKey,
               queueStage,
-              tempCamp
+              tempCamp,
+              isException
             };
-            const isOk = ['O', 'Y', 'TRUE', '1'].includes(approved);
+            const isOk = ['O', 'Y', 'TRUE', '1'].includes(approved) || isException;
             if (isOk) {
               if (mode === 'civil') civilList.push(entry);
               else militaryList.push(entry);
@@ -897,7 +901,7 @@ bannerEl.style.display = 'none';
       listEl.innerHTML = `<div class="grid-3">` + roster.map((m, idx) => `
         <div class="pixel-card roster-card ${m.status==='파손'?'roster-broken':m.status==='MVP'?'roster-mvp':''}" style="padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;${m.status==='파손'?'border-color:#ef4444;':m.status==='MVP'?'border-color:#facc15;':''}">
           <div style="min-width:0;">
-            <div style="font-weight:800;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${m.id || '@member'}</span>${m.isFollower ? '<span class="pw-status-badge pw-st-alive">팔로워</span>' : ''}${m.status==='파손'?'<span class="pw-status-badge pw-st-broken">파손</span>':m.status==='MVP'?'<span class="pw-status-badge pw-st-mvp">MVP ★</span>':m.status==='생존'?'<span class="pw-status-badge pw-st-alive">생존</span>':''}</div>
+            <div style="font-weight:800;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${m.id || '@member'}</span>${m.isException ? '<span class="pw-status-badge pw-st-mvp">★ 특별입주</span>' : ''}${m.isFollower ? '<span class="pw-status-badge pw-st-alive">팔로워</span>' : ''}${m.status==='파손'?'<span class="pw-status-badge pw-st-broken">파손</span>':m.status==='MVP'?'<span class="pw-status-badge pw-st-mvp">MVP ★</span>':m.status==='생존'?'<span class="pw-status-badge pw-st-alive">생존</span>':''}</div>
             <div style="font-size:11px;color:#94a3b8;">${m.facility || ''} · ${m.role || '대원'}</div>
           </div>
           <span class="font-pixel" style="font-size:10px;color:#fde047;">#${String(idx + 1).padStart(3, '0')}</span>${idx < 3 ? '<span style="background:linear-gradient(135deg,#facc15,#eab308);color:#020617;padding:2px 5px;border-radius:4px;font-weight:900;font-size:10px;margin-left:4px;">★ VIP</span>' : ''}
