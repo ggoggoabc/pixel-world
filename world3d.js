@@ -1562,6 +1562,7 @@ let damageEffects = []; let gymAnimators = [];
     builder.position.set(1.12, 1.00, -0.35);
     builder.rotation.y = -Math.PI * 0.55;
     slotGroup.add(builder);
+    slotGroup.userData.gundamBuilder = builder;
 
     // 용접 불꽃 스파크 라이트 & 파티클 (건담 오른어깨 부근)
     const sparkLight = new THREE.PointLight(0x38bdf8, 0, 4.5);
@@ -2284,7 +2285,7 @@ let damageEffects = []; let gymAnimators = [];
         if (entry) {
           entry.build(slotGroup, ctx);
           if (entry.build === buildGundamHangar) {
-            slotFocusMap['yoon_kkon99'] = { x, z, zone, handle: '@yoon_kkon99', facility: '건담 격납고 · 건담 제작가', isCluster: false };
+            slotFocusMap['yoon_kkon99'] = { x, z, zone, handle: '@yoon_kkon99', facility: '건담 격납고 · 건담 제작가', targetMesh: slotGroup.userData.gundamBuilder || slotGroup, isCluster: false };
           }
         } else {
           buildDefaultFacility(slotGroup, ctx);
@@ -2348,6 +2349,8 @@ let damageEffects = []; let gymAnimators = [];
           ch.position.set(ox, 0, oz);
           ch.rotation.y = Math.PI;
           worldGroup.add(ch);
+          const rNorm = String(rHandle).replace(/^@+/, '').toLowerCase();
+          if (slotFocusMap[rNorm]) slotFocusMap[rNorm].targetMesh = ch;
           walkers.push({ group: ch, ox, oz, range: isCluster ? 0.65 : 1.1, speed: 0.75 + ((i + ri) % 3) * 0.15, phase: (i + ri) * 1.4, horizontal: true });
         }
       });
@@ -2468,6 +2471,7 @@ let damageEffects = []; let gymAnimators = [];
           zone,
           handle: '@kimhyunseo185',
           facility: '환기구 고양이',
+          targetMesh: ventCat,
           getPos: () => ({ x: ventCat.position.x, z: ventCat.position.z }),
           isCluster: false
         };
@@ -2502,12 +2506,44 @@ let damageEffects = []; let gymAnimators = [];
 
     let slotFocusMap = {};
     let focusBeacon = null;
+    let activeFollowTarget = null;
+    const _followPos = new THREE.Vector3();
+    const _prevFollowPos = new THREE.Vector3();
+    const _followLookVec = new THREE.Vector3();
+    let _hasPrevFollowPos = false;
+
+    function getOrCreateFollowBadge() {
+      let badge = document.getElementById('btnFollowBadge3D');
+      if (!badge) {
+        badge = document.createElement('button');
+        badge.id = 'btnFollowBadge3D';
+        badge.type = 'button';
+        badge.style.cssText = 'position:absolute; bottom:40px; left:50%; transform:translateX(-50%); z-index:55; display:none; align-items:center; gap:6px; padding:6px 12px; border-radius:9999px; background:rgba(15,23,42,0.92); color:#fde047; border:1px solid #facc15; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,0.5); white-space:nowrap;';
+        badge.addEventListener('click', () => clearFollowTarget());
+        container.appendChild(badge);
+      }
+      return badge;
+    }
+
+    function showFollowBadge(handle) {
+      const badge = getOrCreateFollowBadge();
+      badge.textContent = `🎯 추적 중: ${handle}  [해제 ✕]`;
+      badge.style.display = 'inline-flex';
+    }
+
+    function clearFollowTarget() {
+      activeFollowTarget = null;
+      _hasPrevFollowPos = false;
+      const badge = document.getElementById('btnFollowBadge3D');
+      if (badge) badge.style.display = 'none';
+    }
 
     function rebuildScene() {
       const state = getState();
       while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
       clickTargets = []; shadowEntities = [];
       slotFocusMap = {}; focusBeacon = null;
+      clearFollowTarget();
       walkers = [];
       spinners = [];
       elevators = [];
@@ -2576,7 +2612,7 @@ let damageEffects = []; let gymAnimators = [];
     });
 
     const btnReset = document.getElementById('btnResetCam3D');
-    if (btnReset) btnReset.addEventListener('click', resetCam);
+    if (btnReset) btnReset.addEventListener('click', () => { clearFollowTarget(); resetCam(); });
 
      function getOrCreateExitBtn() {
     let btn = document.getElementById('btnExitInterior3D');
@@ -2619,6 +2655,7 @@ let damageEffects = []; let gymAnimators = [];
   }
 
   function exitInterior() {
+    clearFollowTarget();
     currentZone = null;
     hideExitInteriorBtn();
     rebuildScene();
@@ -2693,19 +2730,35 @@ let damageEffects = []; let gymAnimators = [];
       const focusSlotInZone = () => {
         const hit = slotFocusMap[norm];
         if (hit) {
-          const pos = typeof hit.getPos === 'function' ? hit.getPos() : hit;
-          const fx = pos.x, fz = pos.z;
+          let fx = hit.x, fz = hit.z;
+          if (hit.targetMesh && hit.targetMesh.parent) {
+            hit.targetMesh.getWorldPosition(_followPos);
+            fx = _followPos.x;
+            fz = _followPos.z;
+          } else if (typeof hit.getPos === 'function') {
+            const pos = hit.getPos();
+            fx = pos.x; fz = pos.z;
+          }
           spawnFocusBeacon(fx, fz, 0xfacc15);
           camAnim = {
             targetPos: new THREE.Vector3(fx + 2.8, 5.8, fz + 7.2),
-            targetLook: new THREE.Vector3(fx, 1.4, fz),
+            targetLook: new THREE.Vector3(fx, 1.35, fz),
             onDone: null
           };
+          if (hit.targetMesh) {
+            activeFollowTarget = { mesh: hit.targetMesh, handle: hit.handle || ('@' + norm), zoneId: targetZone.id };
+            _prevFollowPos.set(fx, 0, fz);
+            _hasPrevFollowPos = true;
+            showFollowBadge(activeFollowTarget.handle);
+          } else {
+            clearFollowTarget();
+          }
           if (hit.isCluster && typeof window.showGridToast === 'function') {
             window.showGridToast(`★ [합동 ${hit.coDesigners.length}명] ${hit.facility}: ${hit.coDesigners.join(', ')}`);
           }
           return true;
         }
+        clearFollowTarget();
         resetCam();
         return !!excEntry;
       };
@@ -2777,6 +2830,30 @@ let damageEffects = []; let gymAnimators = [];
         const amp = (el.maxY - el.minY) * 0.5;
         el.group.position.y = mid + Math.sin(t * el.speed) * amp;
       });
+
+      if (activeFollowTarget && activeFollowTarget.mesh && activeFollowTarget.mesh.parent) {
+        activeFollowTarget.mesh.getWorldPosition(_followPos);
+        if (focusBeacon) {
+          focusBeacon.position.x = _followPos.x;
+          focusBeacon.position.z = _followPos.z;
+        }
+        if (camAnim) {
+          camAnim.targetLook.set(_followPos.x, 1.35, _followPos.z);
+          _prevFollowPos.copy(_followPos);
+          _hasPrevFollowPos = true;
+        } else {
+          if (_hasPrevFollowPos) {
+            const dx = _followPos.x - _prevFollowPos.x;
+            const dz = _followPos.z - _prevFollowPos.z;
+            camera.position.x += dx;
+            camera.position.z += dz;
+          }
+          _followLookVec.set(_followPos.x, 1.35, _followPos.z);
+          controls.target.lerp(_followLookVec, 0.14);
+          _prevFollowPos.copy(_followPos);
+          _hasPrevFollowPos = true;
+        }
+      }
 
            damageEffects.forEach((d) => {
         const blink = 0.5 + 0.5 * Math.sin(t * 7 + d.phase);
