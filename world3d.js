@@ -1393,6 +1393,8 @@ let damageEffects = []; let gymAnimators = [];
       const status = String(it?.status || '').trim();
       const handleText = '@' + String(getHandle(it, i)).replace(/^@/, '');
       const facilityLabel = getSlotLabel(it, state.mode);
+      const normKey = handleText.replace(/^@+/, '').toLowerCase();
+      slotFocusMap[normKey] = { x, z, zone, handle: handleText, facility: facilityLabel };
       let slotLbl;
       if (status === '파손') {
         applyDamageEffect(slotGroup, x, z);
@@ -1425,10 +1427,14 @@ let damageEffects = []; let gymAnimators = [];
 walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3) * 0.15, phase: i * 1.4, horizontal: true }); }); for (let i = zoneApproved.length; i < cap && i < slotPositions.length; i++) { const x = slotPositions[i].x; const z = slotPositions[i].z; const emptyMat = new THREE.MeshBasicMaterial({ color: zone.color, wireframe: true, transparent: true, opacity: 0.35 }); const emptyBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 2.8), emptyMat); emptyBox.position.set(x, 0.75, z); worldGroup.add(emptyBox); const emptyText = state.mode === 'military' ? '[빈 무기 거치대 · 댓글 모집중]' : '[빈 시설 슬롯 · 댓글 모집중]'; const emptyLbl = makeSprite(emptyText, zone.hex, 'rgba(15,23,42,0.85)', 3.2); emptyLbl.position.set(x, 2.1, z); worldGroup.add(emptyLbl); }
     }
 
+    let slotFocusMap = {};
+    let focusBeacon = null;
+
     function rebuildScene() {
       const state = getState();
       while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
       clickTargets = []; shadowEntities = [];
+      slotFocusMap = {}; focusBeacon = null;
       walkers = [];
       spinners = [];
       elevators = [];
@@ -1562,7 +1568,71 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
 
   getOrCreateExitBtn();
 
+    function spawnFocusBeacon(x, z, hexColor) {
+      if (focusBeacon && focusBeacon.parent) focusBeacon.parent.remove(focusBeacon);
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.9, 2.35, 32),
+        new THREE.MeshBasicMaterial({ color: hexColor || 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.24;
+      g.add(ring);
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.45, 5.5, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: hexColor || 0xfacc15, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+      );
+      beam.position.y = 2.8;
+      g.add(beam);
+      g.position.set(x, 0, z);
+      worldGroup.add(g);
+      focusBeacon = g;
+    }
+
+    function focusWorld3DByHandle(rawHandle) {
+      const norm = String(rawHandle || '').trim().replace(/^@+/, '').toLowerCase();
+      if (!norm) return false;
+      const st = getState();
+      const zones = ZONES_BY_MODE[st.mode] || [];
+      if (!zones.length) return false;
+      const approved = (st.roster || []).filter(isApproved);
+      const matchIdx = approved.findIndex((it, idx) => String(getHandle(it, idx)).replace(/^@+/, '').toLowerCase() === norm);
+      let targetZone = zones[0];
+      if (matchIdx >= 0) {
+        for (const z of zones) {
+          const zStart = z.startIdx || 0;
+          const zCap = (z.cols || 4) * (z.rows || 2);
+          if (matchIdx >= zStart && matchIdx < zStart + zCap) {
+            targetZone = z;
+            break;
+          }
+        }
+      }
+      const focusSlotInZone = () => {
+        const hit = slotFocusMap[norm];
+        if (hit) {
+          spawnFocusBeacon(hit.x, hit.z, 0xfacc15);
+          camAnim = {
+            targetPos: new THREE.Vector3(hit.x + 2.8, 5.8, hit.z + 7.2),
+            targetLook: new THREE.Vector3(hit.x, 1.4, hit.z),
+            onDone: null
+          };
+          return true;
+        }
+        resetCam();
+        return false;
+      };
+      if (currentZone && currentZone.id === targetZone.id) {
+        return focusSlotInZone();
+      }
+      currentZone = targetZone;
+      showExitInteriorBtn(st.mode);
+      rebuildScene();
+      return focusSlotInZone();
+    }
+
     window.syncWorld3D = rebuildScene;
+    window.focusWorld3DByHandle = focusWorld3DByHandle;
     rebuildScene();
 
     window.addEventListener('resize', () => {

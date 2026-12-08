@@ -3,7 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CIVIL PIXEL & MILITARY PIXEL — 32-Bit Pixel Lobby</title>
+  <title>PIXEL WORLD — BUNKER-100 &amp; FORTRESS-32 32-Bit 3D HQ</title>
+  <meta name="description" content="인스타 팔로우 1명 = 1칸 점등! @civil_pix 지하 벙커-100 &amp; @pixel.tactical 픽셀 요새-32 실시간 3D 도면, 내 아이디 1초 검색, 9:16 인스타 스토리 입주권·군번줄 발급." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://pixel-world-hq.vercel.app/" />
+  <meta property="og:title" content="PIXEL WORLD — BUNKER-100 &amp; FORTRESS-32 실시간 3D 도면" />
+  <meta property="og:description" content="내 @아이디를 1초 만에 검색해 3D 벙커·요새 위치를 확인하고, 9:16 인스타 스토리 인증 카드를 발급받으세요!" />
+  <meta property="og:image" content="https://pixel-world-hq.vercel.app/og-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PIXEL WORLD — BUNKER-100 &amp; FORTRESS-32 3D HQ" />
+  <meta name="twitter:description" content="팔로워 1명 = 1칸 점등! 내 3D 벙커·요새 위치 확인 &amp; 9:16 인스타 스토리 인증 카드 발급." />
+  <meta name="twitter:image" content="https://pixel-world-hq.vercel.app/og-preview.png" />
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
     <style>
     :root {
@@ -249,6 +261,23 @@
 
   <main class="container">
 
+    <!-- 1-SECOND @HANDLE SEARCH & DEEP-LINK BAR -->
+    <section id="quickHandleBar" class="pixel-box" style="margin-bottom:12px;padding:10px 14px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span class="font-pixel" style="font-size:11px;color:var(--accent);white-space:nowrap;">🔍 내 칸 1초 찾기</span>
+        <input id="quickSearchInput" type="text" class="pixel-input" placeholder="@인스타아이디 입력 (예: pixel_hero)" autocomplete="off" spellcheck="false" style="flex:1;min-width:180px;padding:8px 11px;font-size:13px;" />
+        <button id="btnQuickSearch" type="button" class="pixel-btn btn-accent" style="padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;">3D 위치 찾기</button>
+      </div>
+      <div id="quickSearchResult" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(2,6,23,0.88);border:1px solid var(--accent);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div id="quickSearchInfo" style="font-size:12px;line-height:1.45;color:#f8fafc;"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnQuickFocus3D" type="button" class="pixel-btn btn-sky" style="padding:6px 10px;font-size:11px;cursor:pointer;">🎯 3D 줌인</button>
+          <button id="btnQuickStoryCard" type="button" class="pixel-btn btn-amber" style="padding:6px 10px;font-size:11px;cursor:pointer;">📲 9:16 스토리 공유</button>
+          <button id="btnQuickOpenPass" type="button" class="pixel-btn" style="padding:6px 10px;font-size:11px;cursor:pointer;">🪪 입주권 보기</button>
+        </div>
+      </div>
+    </section>
+
     <!-- HERO DASHBOARD -->
     <section class="pixel-box">
 <div id="noticeBanner"></div>
@@ -369,7 +398,26 @@
     <!-- TAB 3: PASS / DOG TAG & FORM -->
     <section id="viewPass" class="hidden">
     
-<div class="pixel-box" style="margin-bottom:16px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><h2 id="passTitle" style="margin:0;font-size:18px;">32-BIT HD ID CARD / DOG TAG</h2><span id="passModeTag" style="font-size:11px;padding:3px 8px;border:1px solid currentColor;border-radius:4px;">BUNKER-100</span></div><p id="passDesc" class="muted" style="font-size:12px;margin:0 0 10px 0;">인스타그램 아이디(@ 자동 보정)를 입력하면 고유 발급 코드와 32비트 HD 메탈릭 카드가 즉시 발급됩니다.</p><div style="margin:0 0 12px 0;padding:10px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.55);background:rgba(251,191,36,0.1);color:#fde68a;font-size:12px;font-weight:700;line-height:1.45;">※ 정식 입주권 / 군번줄 등록은 인스타그램 릴스 댓글로 시설·무기를 신청해 채택되어야 완료됩니다.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input id="passHandleInput" type="text" class="pixel-input" placeholder="@insta_id (예: pixel_hero)" autocomplete="off" spellcheck="false" style="flex:1;min-width:210px;padding:10px 12px;font-size:14px;"><button id="btnGenPass" type="button" class="pixel-btn btn-accent" style="padding:10px 18px;font-weight:700;cursor:pointer;">입주권/군번줄 발급하기</button></div></div><div class="pixel-box" style="margin-bottom:16px;padding:14px;background:rgba(10,14,22,0.85);"><canvas id="passCanvas" width="1200" height="700" style="width:100%;max-width:920px;height:auto;display:block;margin:0 auto;border-radius:14px;box-shadow:0 18px 45px rgba(0,0,0,0.65);border:1px solid rgba(255,255,255,0.12);"></canvas></div><div id="passCodeBox" class="pixel-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;"><div><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">ISSUED CODE &amp; ASSIGNMENT</div><div id="passCodeText" style="font-size:18px;font-weight:800;letter-spacing:1px;color:#34d399;">대기 중 — 아이디를 입력하고 발급 버튼을 눌러주세요</div><div id="passMetaText" class="muted" style="font-size:12px;margin-top:4px;">@- · 구역/보직 정보 대기 중</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button id="btnCopyPassCode" type="button" class="pixel-btn btn-amber" style="cursor:pointer;">발급 코드 복사</button><button id="btnDownloadPass" type="button" class="pixel-btn btn-sky" style="cursor:pointer;">PNG 저장</button><a id="btnGoogleForm" href="#" target="_blank" rel="noopener" class="pixel-btn hidden">신청 폼</a></div></div>
+<div class="pixel-box" style="margin-bottom:16px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><h2 id="passTitle" style="margin:0;font-size:18px;">32-BIT HD ID CARD / DOG TAG</h2><span id="passModeTag" style="font-size:11px;padding:3px 8px;border:1px solid currentColor;border-radius:4px;">BUNKER-100</span></div><p id="passDesc" class="muted" style="font-size:12px;margin:0 0 10px 0;">인스타그램 아이디(@ 자동 보정)를 입력하면 고유 발급 코드와 32비트 HD 메탈릭 카드가 즉시 발급됩니다.</p><div style="margin:0 0 12px 0;padding:10px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.55);background:rgba(251,191,36,0.1);color:#fde68a;font-size:12px;font-weight:700;line-height:1.45;">※ 정식 입주권 / 군번줄 등록은 인스타그램 릴스 댓글로 시설·무기를 신청해 채택되어야 완료됩니다.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input id="passHandleInput" type="text" class="pixel-input" placeholder="@insta_id (예: pixel_hero)" autocomplete="off" spellcheck="false" style="flex:1;min-width:210px;padding:10px 12px;font-size:14px;"><button id="btnGenPass" type="button" class="pixel-btn btn-accent" style="padding:10px 18px;font-weight:700;cursor:pointer;">입주권/군번줄 발급하기</button></div></div><div class="pixel-box" style="margin-bottom:16px;padding:14px;background:rgba(10,14,22,0.85);"><canvas id="passCanvas" width="1200" height="700" style="width:100%;max-width:920px;height:auto;display:block;margin:0 auto;border-radius:14px;box-shadow:0 18px 45px rgba(0,0,0,0.65);border:1px solid rgba(255,255,255,0.12);"></canvas></div><div id="passCodeBox" class="pixel-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;"><div><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">ISSUED CODE &amp; ASSIGNMENT</div><div id="passCodeText" style="font-size:18px;font-weight:800;letter-spacing:1px;color:#34d399;">대기 중 — 아이디를 입력하고 발급 버튼을 눌러주세요</div><div id="passMetaText" class="muted" style="font-size:12px;margin-top:4px;">@- · 구역/보직 정보 대기 중</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button id="btnStoryPass" type="button" class="pixel-btn btn-accent" style="cursor:pointer;">📲 9:16 스토리 카드 공유</button><button id="btnCopyPassCode" type="button" class="pixel-btn btn-amber" style="cursor:pointer;">발급 코드 복사</button><button id="btnDownloadPass" type="button" class="pixel-btn btn-sky" style="cursor:pointer;">가로 PNG 저장</button><a id="btnGoogleForm" href="#" target="_blank" rel="noopener" class="pixel-btn hidden">신청 폼</a></div></div>
+
+    <!-- 9:16 INSTAGRAM STORY CARD MODAL -->
+    <div id="storyCardModal" class="hidden" style="position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.92);display:flex;align-items:center;justify-content:center;padding:14px;">
+      <div class="pixel-box" style="width:100%;max-width:410px;max-height:94vh;overflow-y:auto;padding:14px;background:#0b1120;border:2px solid var(--accent);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="font-pixel" style="font-size:12px;color:#fde047;">📲 9:16 인스타 스토리 인증 카드</span>
+          <button id="btnCloseStoryModal" type="button" class="pixel-btn" style="padding:4px 10px;font-size:12px;cursor:pointer;">✕ 닫기</button>
+        </div>
+        <canvas id="storyPassCanvas" width="1080" height="1920" style="width:100%;max-height:60vh;object-fit:contain;display:block;margin:0 auto 12px auto;border-radius:12px;border:1px solid rgba(255,255,255,0.16);background:#020617;"></canvas>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="btnShareStoryNative" type="button" class="pixel-btn btn-amber" style="width:100%;padding:11px;font-size:13px;font-weight:900;cursor:pointer;">🚀 인스타 스토리 원클릭 공유</button>
+          <div style="display:flex;gap:8px;">
+            <button id="btnDownloadStoryPNG" type="button" class="pixel-btn btn-sky" style="flex:1;padding:9px;font-size:12px;cursor:pointer;">💾 9:16 PNG 저장</button>
+            <button id="btnCopyDeepLink" type="button" class="pixel-btn" style="flex:1;padding:9px;font-size:12px;cursor:pointer;">🔗 내 딥링크 복사</button>
+          </div>
+          <div id="storyShareHint" style="font-size:11px;color:#94a3b8;text-align:center;">스토리 업로드 시 <strong style="color:#fde047;">@civil_pix</strong> / <strong style="color:#38bdf8;">@pixel.tactical</strong> 태그하면 리그램 기회!</div>
+        </div>
+      </div>
+    </div>
     
     
     </section>
@@ -1003,9 +1051,281 @@ bannerEl.style.display = 'none';
 function renderPixelGrid() { const grid = document.getElementById('pixelLightGrid'); const badge = document.getElementById('gridRemainBadge'); const legend = document.getElementById('gridLegend'); const info = document.getElementById('gridCellInfo'); const titleEl = document.getElementById('gridHeaderTitle'); const subEl = document.getElementById('gridSubNotice'); if (!grid) return; const m = Number(ADMIN_CONFIG[currentMode].members) || 0; const zones = currentMode === 'civil' ? [{ req: 0, max: 8, cnt: 8, name: '지하 VIP 코어', range: '#001~#008' }, { req: 100, max: 20, cnt: 12, name: 'B1F 기초 구역', range: '#009~#020' }, { req: 500, max: 40, cnt: 20, name: 'B2F 확장 구역', range: '#021~#040' }, { req: 2000, max: 65, cnt: 25, name: 'B3F 심층 플랜트', range: '#041~#065' }, { req: 5000, max: 100, cnt: 35, name: 'B4F & 지상 방호 돔', range: '#066~#100' }] : [{ req: 0, max: 8, cnt: 8, name: '지하 창립 벙커', range: '#001~#008' }, { req: 100, max: 20, cnt: 12, name: '지휘소 HQ', range: '#009~#020' }, { req: 500, max: 40, cnt: 20, name: '1차 방어선', range: '#021~#040' }, { req: 2000, max: 65, cnt: 25, name: '레이더·격납고', range: '#041~#065' }, { req: 5000, max: 100, cnt: 35, name: '전략 사일로', range: '#066~#100' }]; let unlockedMax = 8; for (const z of zones) { if (m >= z.req) unlockedMax = z.max; } const rawRoster = ADMIN_CONFIG[currentMode].roster || []; const roster = rawRoster.filter(r => r && (r.approved === undefined || String(r.approved).trim().toUpperCase() === 'O')).slice(0, 100); const litCount = roster.length; const remain = Math.max(0, 100 - litCount); if (titleEl) titleEl.textContent = currentMode === 'military' ? '👑 VVIP 100인 명예 전술 격자 (댓글 배치 한정)' : '👑 VVIP 100인 명예 벙커 격자 (댓글 시공 한정)'; if (subEl) subEl.textContent = currentMode === 'military' ? '팔로우로 1만 명 요새를 해금하고, 릴스 댓글로 무기를 제안해 실제 배치된 VVIP 100인만 이 100칸에 불빛이 영구 각인됩니다. (현재 ' + litCount + ' / 100칸 점등)' : '팔로우로 1만 명 벙커를 해금하고, 릴스 댓글로 시설을 제안해 실제 시공된 VVIP 100인만 이 100칸에 불빛이 영구 각인됩니다. (현재 ' + litCount + ' / 100칸 점등)'; if (badge) badge.textContent = 'VVIP 점등: ' + litCount + ' / 100칸 (잔여 ' + remain + '칸)'; if (legend) legend.innerHTML = zones.map(z => '<span class="grid-leg-item ' + (m >= z.req ? 'is-open' : '') + '">' + (z.req === 0 ? '0명 OPEN' : z.req.toLocaleString() + '명 해금') + ' · ' + z.name + ' — ' + z.cnt + '칸 (' + z.range + ')</span>').join(''); grid.innerHTML = ''; for (let i = 1; i <= 100; i++) { const cell = document.createElement('div'); const num = String(i).padStart(3, '0'); const entry = roster[i - 1]; const isUnlocked = i <= unlockedMax; if (entry) { cell.className = 'pg-cell pg-lit' + (i <= 3 ? ' pg-vip' : ''); cell.textContent = i <= 3 ? '★' + num : num; const label = '#' + num + ' ' + entry.id + ' · ' + entry.facility + (entry.role ? ' · ' + entry.role : ''); cell.title = label; const showInfo = () => { if (info) { info.textContent = label; if (entry.status === '파손' || entry.status === 'MVP' || entry.status === '생존') { const sp = document.createElement('span'); sp.className = 'pw-status-badge ' + (entry.status === '파손' ? 'pw-st-broken' : entry.status === 'MVP' ? 'pw-st-mvp' : 'pw-st-alive'); sp.style.marginLeft = '6px'; sp.textContent = entry.status === 'MVP' ? 'MVP ★' : entry.status; info.appendChild(sp); } } }; cell.onmouseenter = showInfo; cell.onclick = () => { showInfo(); showGridToast(label); }; } else if (isUnlocked) { cell.className = 'pg-cell pg-open-empty'; cell.textContent = num; cell.title = '#' + num + ' 빈 자리 (신청 가능)'; cell.onclick = () => { if (ADMIN_CONFIG[currentMode].applyOpen === false) { showGridToast('🔒 ' + (ADMIN_CONFIG[currentMode].applyClosedMsg || '현재 신규 신청이 일시 마감되었습니다. 다음 릴스 모집을 기다려 주세요!')); return; } const q = document.getElementById('quickApplyId'); if (q) { q.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => q.focus(), 350); } showGridToast('#' + num + ' 빈 칸! 아래 신청란에 입력하세요.'); }; } else { const zFound = zones.find(z => i <= z.max); const reqN = zFound ? zFound.req : 5000; cell.className = 'pg-cell pg-locked'; cell.textContent = '🔒'; cell.title = reqN.toLocaleString() + '명 달성 시 해금'; cell.onclick = () => { showGridToast(reqN.toLocaleString() + '명 달성 시 해금됩니다!'); }; } grid.appendChild(cell); } } if (typeof updateUI === 'function') { const _origUpdateUI = updateUI; updateUI = function() { _origUpdateUI.apply(this, arguments); if (typeof window.syncWorld3D === 'function') window.syncWorld3D(); }; }
     function submitQuickApply() { const idEl = document.getElementById('quickApplyId'); const itemEl = document.getElementById('quickApplyItem'); const roleEl = document.getElementById('quickApplyRole'); let handle = (idEl ? idEl.value : '').trim(); const item = (itemEl ? itemEl.value : '').trim(); const role = (roleEl ? roleEl.value : '').trim(); if (!handle || !item) { showGridToast('인스타 @아이디와 원하는 시설/무기 한 단어를 입력해주세요!'); return; } if (!handle.startsWith('@')) handle = '@' + handle; if (typeof SUBMIT_API_URL !== 'undefined' && SUBMIT_API_URL.trim() !== '') { const body = new URLSearchParams({ mode: currentMode, handle: handle, item: item, role: role }); fetch(SUBMIT_API_URL, { method: 'POST', mode: 'no-cors', body: body }).then(() => { showGridToast('접수 완료! 운영자 승인 후 내 칸에 불이 켜집니다'); if (idEl) idEl.value = ''; if (itemEl) itemEl.value = ''; if (roleEl) roleEl.value = ''; }).catch(() => { showGridToast('전송 중 오류가 발생했습니다. 다시 시도해주세요.'); }); } else { const prefix = currentMode === 'civil' ? '[벙커-100 신청]' : '[요새-32 신청]'; const txt = prefix + ' ' + handle + ' / ' + item + (role ? ' / ' + role : ''); if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(() => showGridToast('댓글 양식 복사 완료! ' + txt)).catch(() => fallbackCopyText(txt)); } else { fallbackCopyText(txt); } } }
 window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mode: currentMode, members: ADMIN_CONFIG[currentMode].members, roster: ADMIN_CONFIG[currentMode].roster, roadmap: getResolvedMilestones(currentMode, ADMIN_CONFIG[currentMode].members) });
+    function renderStoryPassCard(data) {
+      const canvas = document.getElementById('storyPassCanvas');
+      if (!canvas) return null;
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext('2d');
+      const d = data || lastIssuedPass || generatePassData(document.getElementById('passHandleInput')?.value || '', currentMode);
+      const isMil = d.mode === 'military';
+      const W = 1080, H = 1920;
+      const accent = isMil ? '#22d3ee' : '#10b981';
+      const accent2 = isMil ? '#f43f5e' : '#f59e0b';
+      const chHandle = isMil ? '@pixel.tactical' : '@civil_pix';
+      const projName = isMil ? 'FORTRESS-32' : 'BUNKER-100';
+
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      if (isMil) {
+        bg.addColorStop(0, '#050a18');
+        bg.addColorStop(0.5, '#0f172a');
+        bg.addColorStop(1, '#050a18');
+      } else {
+        bg.addColorStop(0, '#07131e');
+        bg.addColorStop(0.5, '#0f1f32');
+        bg.addColorStop(1, '#07131e');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = isMil ? 'rgba(34,211,238,0.08)' : 'rgba(16,185,129,0.08)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 45) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 0; gy < H; gy += 45) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      // Hazard / tactical top & bottom bars
+      if (!isMil) {
+        [0, H - 36].forEach(sy => {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, sy, W, 36);
+          ctx.fillStyle = '#f59e0b';
+          for (let sx = -40; sx < W + 40; sx += 48) {
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 24, sy); ctx.lineTo(sx + 6, sy + 36); ctx.lineTo(sx - 18, sy + 36); ctx.closePath(); ctx.fill();
+          }
+        });
+      } else {
+        ctx.fillStyle = '#22d3ee'; ctx.fillRect(0, 0, W, 16); ctx.fillRect(0, H - 16, W, 16);
+      }
+
+      // Top channel tag pill
+      ctx.fillStyle = 'rgba(15,23,42,0.92)';
+      ctx.beginPath(); ctx.roundRect(190, 120, 700, 74, 16); ctx.fill();
+      ctx.strokeStyle = accent; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = '#f8fafc'; ctx.font = '900 32px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(chHandle + '  ·  PROJECT ' + projName, W / 2, 168);
+
+      // Main headline
+      const slotNo = d.verified && d.regNo ? (d.regNo + '호') : (isMil ? '예비 초소' : '예비 구역');
+      const headline = isMil
+        ? (projName + ' ' + slotNo + ' 배치 완료')
+        : (projName + ' ' + slotNo + ' 입주 완료');
+      ctx.fillStyle = '#facc15'; ctx.font = '900 54px sans-serif';
+      ctx.fillText(headline, W / 2, 286, 980);
+
+      // Handle hero text
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 68px sans-serif';
+      ctx.fillText(d.handle, W / 2, 378, 960);
+
+      // Status badge pill
+      const stTxt = d.verified
+        ? (d.isFounder ? '★ VIP FOUNDER · OFFICIAL VERIFIED' : '✓ OFFICIAL VERIFIED')
+        : 'PRE-ISSUED · 댓글 채택 시 정식 각인';
+      ctx.fillStyle = d.verified ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.20)';
+      ctx.beginPath(); ctx.roundRect(210, 412, 660, 56, 12); ctx.fill();
+      ctx.strokeStyle = d.verified ? accent : '#f59e0b'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = d.verified ? '#6ee7b7' : '#fde047'; ctx.font = '900 26px monospace';
+      ctx.fillText(stTxt, W / 2, 449);
+
+      // Center Avatar frame + 32-bit pixel avatar
+      const ax = 260, ay = 520, aw = 560, ah = 540;
+      ctx.fillStyle = 'rgba(6,10,18,0.88)';
+      ctx.beginPath(); ctx.roundRect(ax, ay, aw, ah, 20); ctx.fill();
+      ctx.strokeStyle = accent; ctx.lineWidth = 5; ctx.stroke();
+      drawPixelAvatar(ctx, ax + 100, ay + 64, 360, isMil, d.hash, d.issued);
+      ctx.fillStyle = accent; ctx.font = 'bold 24px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(isMil ? '32-BIT TACTICAL DEFENDER' : '32-BIT BUNKER RESIDENT', W / 2, ay + ah - 34);
+
+      if (d.issued) {
+        drawPassStamp(ctx, ax + aw - 72, ay + 82, projName, d.verified ? 'VERIFIED' : 'STANDBY', d.verified ? accent : '#f59e0b');
+      }
+
+      // Details card
+      const dx = 90, dy = 1104, dw = 900, dh = 410;
+      ctx.fillStyle = 'rgba(15,23,42,0.92)';
+      ctx.beginPath(); ctx.roundRect(dx, dy, dw, dh, 20); ctx.fill();
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 3; ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 22px monospace';
+      ctx.fillText(isMil ? 'TACTICAL ID CODE' : 'ISSUED PASS CODE', dx + 40, dy + 56);
+      ctx.fillStyle = accent; ctx.font = '900 54px monospace';
+      ctx.fillText(d.code, dx + 40, dy + 122, 620);
+
+      drawQRMatrix(ctx, dx + dw - 185, dy + 36, 136, d.hash ^ 0x5A5A, accent);
+
+      const rows = [
+        [isMil ? '배치 무기 / 구역' : '배정 시설 / 구역', isMil ? (d.unit || '-') : (d.sector || '-')],
+        [isMil ? '전술 보직' : '입주자 보직', d.role || '-'],
+        ['고유 등록 번호', d.serial || '-']
+      ];
+      rows.forEach(([lbl, val], idx) => {
+        const ry = dy + 186 + idx * 72;
+        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 22px sans-serif';
+        ctx.fillText(lbl, dx + 40, ry);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '900 28px sans-serif';
+        ctx.fillText(String(val), dx + 270, ry, 590);
+      });
+
+      drawBarcode(ctx, dx + 40, 1554, 900, 72, d.hash, '#e2e8f0');
+
+      // Bottom viral CTA footer
+      ctx.fillStyle = 'rgba(2,6,23,0.9)';
+      ctx.beginPath(); ctx.roundRect(90, 1666, 900, 160, 18); ctx.fill();
+      ctx.strokeStyle = accent2; ctx.lineWidth = 3; ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde047'; ctx.font = '900 32px sans-serif';
+      ctx.fillText('내 3D 벙커·요새 위치 확인 & 무료 발급', W / 2, 1726);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 28px monospace';
+      ctx.fillText('pixel-world-hq.vercel.app  ·  ' + chHandle, W / 2, 1782);
+
+      return d;
+    }
+
+    function openStoryCardModal(rawHandle) {
+      const modal = document.getElementById('storyCardModal');
+      if (!modal) return;
+      const inp = document.getElementById('passHandleInput');
+      const target = String(rawHandle || (inp ? inp.value : '') || '').trim();
+      if (target && inp) {
+        inp.value = target.startsWith('@') ? target : '@' + target.replace(/^@+/, '');
+        issuePassCard();
+      }
+      const d = generatePassData(inp ? inp.value : target, currentMode);
+      lastIssuedPass = d.issued ? d : lastIssuedPass;
+      renderStoryPassCard(d);
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    }
+
+    function closeStoryCardModal() {
+      const modal = document.getElementById('storyCardModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+
+    function downloadStoryPassPNG() {
+      const canvas = document.getElementById('storyPassCanvas');
+      if (!canvas) return;
+      const d = renderStoryPassCard(lastIssuedPass);
+      const safeId = (d?.handle || 'standby').replace(/[^a-zA-Z0-9_-]/g, '') || 'standby';
+      const link = document.createElement('a');
+      link.download = (d?.mode === 'military' ? 'fortress32-story-' : 'bunker100-story-') + safeId + '.png';
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showGridToast('9:16 인스타 스토리 카드 PNG 저장 완료!');
+    }
+
+    async function shareStoryPassCard() {
+      const canvas = document.getElementById('storyPassCanvas');
+      if (!canvas) return;
+      const d = renderStoryPassCard(lastIssuedPass);
+      const isMil = d?.mode === 'military';
+      const chHandle = isMil ? '@pixel.tactical' : '@civil_pix';
+      const safeId = (d?.handle || 'standby').replace(/[^a-zA-Z0-9_-]/g, '') || 'standby';
+      const filename = (isMil ? 'fortress32-story-' : 'bunker100-story-') + safeId + '.png';
+      const shareText = (isMil ? 'FORTRESS-32 ' : 'BUNKER-100 ') + (d?.regNo || '') + ' ' + (d?.handle || '') + ' 인증! ' + chHandle + ' https://pixel-world-hq.vercel.app/?mode=' + currentMode + '&id=' + encodeURIComponent(safeId);
+      try {
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (blob && typeof File !== 'undefined' && navigator.share) {
+          const file = new File([blob], filename, { type: 'image/png' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'PIXEL WORLD 인증 카드', text: shareText });
+            showGridToast('공유 창이 열렸습니다! 인스타 스토리에 올려주세요!');
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      downloadStoryPassPNG();
+    }
+
+    let lastSearchedHandle = '';
+    function runQuickHandleSearch(rawHandle, opts = {}) {
+      const clean = String(rawHandle || '').trim().replace(/^@+/, '');
+      if (!clean) {
+        showGridToast('검색할 인스타 @아이디를 입력해주세요!');
+        return;
+      }
+      const handle = '@' + clean;
+      lastSearchedHandle = handle;
+      const qInp = document.getElementById('quickSearchInput');
+      if (qInp) qInp.value = handle;
+      const pInp = document.getElementById('passHandleInput');
+      if (pInp) pInp.value = handle;
+
+      const d = generatePassData(handle, currentMode);
+      lastIssuedPass = d;
+      renderPassCard(d);
+      syncPassInfoBox(d);
+
+      if (opts.updateUrl !== false) {
+        try {
+          window.history.replaceState(null, '', '?mode=' + currentMode + '&id=' + encodeURIComponent(clean));
+        } catch (e) {}
+      }
+
+      const resBox = document.getElementById('quickSearchResult');
+      const infoEl = document.getElementById('quickSearchInfo');
+      if (resBox && infoEl) {
+        resBox.classList.remove('hidden');
+        resBox.style.display = 'flex';
+        if (d.verified) {
+          infoEl.innerHTML = `<strong style="color:#fde047;">★ ${d.handle} (${d.regNo} OFFICIAL VERIFIED)</strong><br><span style="color:#cbd5e1;">${d.locLabel}</span>`;
+        } else {
+          infoEl.innerHTML = `<strong style="color:#38bdf8;">${d.handle} · 예비 발급 가능 (${d.code})</strong><br><span style="color:#94a3b8;">아직 정식 댓글 채택 전입니다 · 9:16 스토리 카드는 지금 바로 발급 가능!</span>`;
+        }
+      }
+
+      if (opts.autoFocus3D !== false) {
+        setTab('scene');
+        const tryFocus = (retries) => {
+          if (typeof window.focusWorld3DByHandle === 'function') {
+            const focused = window.focusWorld3DByHandle(handle);
+            const el3d = document.getElementById('world3dContainer');
+            if (el3d) el3d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showGridToast(focused ? `🎯 ${handle} 3D 위치로 줌인했습니다!` : `${handle} 확인 완료! 9:16 스토리 카드를 공유해보세요.`);
+          } else if (retries > 0) {
+            setTimeout(() => tryFocus(retries - 1), 250);
+          }
+        };
+        tryFocus(8);
+      }
+    }
+
+    document.getElementById('btnQuickSearch')?.addEventListener('click', () => runQuickHandleSearch(document.getElementById('quickSearchInput')?.value));
+    document.getElementById('quickSearchInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runQuickHandleSearch(e.target.value); } });
+    document.getElementById('btnQuickFocus3D')?.addEventListener('click', () => runQuickHandleSearch(lastSearchedHandle || document.getElementById('quickSearchInput')?.value, { autoFocus3D: true, updateUrl: false }));
+    document.getElementById('btnQuickStoryCard')?.addEventListener('click', () => openStoryCardModal(lastSearchedHandle || document.getElementById('quickSearchInput')?.value));
+    document.getElementById('btnQuickOpenPass')?.addEventListener('click', () => { setTab('pass'); if (lastSearchedHandle) { const p = document.getElementById('passHandleInput'); if (p) p.value = lastSearchedHandle; issuePassCard(); } });
+    document.getElementById('btnStoryPass')?.addEventListener('click', () => openStoryCardModal());
+    document.getElementById('btnCloseStoryModal')?.addEventListener('click', closeStoryCardModal);
+    document.getElementById('storyCardModal')?.addEventListener('click', (e) => { if (e.target.id === 'storyCardModal') closeStoryCardModal(); });
+    document.getElementById('btnShareStoryNative')?.addEventListener('click', shareStoryPassCard);
+    document.getElementById('btnDownloadStoryPNG')?.addEventListener('click', downloadStoryPassPNG);
+    document.getElementById('btnCopyDeepLink')?.addEventListener('click', () => {
+      const h = (lastIssuedPass?.handle || lastSearchedHandle || '').replace(/^@+/, '');
+      const url = 'https://pixel-world-hq.vercel.app/?mode=' + currentMode + (h ? '&id=' + encodeURIComponent(h) : '');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showGridToast('딥링크 복사 완료! ' + url)).catch(() => fallbackCopyText(url));
+      } else {
+        fallbackCopyText(url);
+      }
+    });
+
     setMode(detectInitialMode(), false);
     // requestAnimationFrame(renderLoop);
-loadGoogleSheetsData();
+    (async () => {
+      await loadGoogleSheetsData();
+      const params = new URLSearchParams(window.location.search);
+      const deepId = params.get('id') || params.get('handle') || '';
+      if (deepId.trim()) {
+        runQuickHandleSearch(deepId.trim(), { autoFocus3D: true, updateUrl: false });
+      }
+    })();
   </script>
   <script src="games.js"></script>
 <script>(function(){window._canvasHitboxes=[];window.getPixelWorldBuffs=function(m){const mode=(m==='civil'||m==='military')?m:(typeof currentMode!=='undefined'?currentMode:'civil');const count=(typeof ADMIN_CONFIG!=='undefined'&&ADMIN_CONFIG[mode])?(ADMIN_CONFIG[mode].members||0):0;const { t2, t3, t4 } = getUnlockThresholds(mode);if(mode==='military')return{sam:count>=t2,radar:count>=t3,tripleDome:count>=t4,count:count,mode:'military'};return{hBeam:count>=t2,eco:count>=t3,domeShield:count>=t4,count:count,mode:'civil'};};window.renderGameBuffBar=function(){const vg=document.getElementById('viewGame');if(!vg)return;let bar=document.getElementById('pwActiveBuffBar');if(!bar){bar=document.createElement('div');bar.id='pwActiveBuffBar';bar.className='py-1.5 px-3 text-xs';bar.style.cssText='margin-bottom:8px;padding:6px 12px;border-radius:8px;background:#0f172a;border:1px solid #334155;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;';vg.prepend(bar);}const b=window.getPixelWorldBuffs();const { t2 } = getUnlockThresholds(b.mode);const a=[];if(b.mode==='military'){if(b.sam)a.push('<span style="padding:3px 8px;border-radius:6px;background:#7f1d1d;color:#fecaca;border:1px solid #f43f5e;font-weight:800;">SAM BUFF · 피버 충전 +20%</span>');if(b.radar)a.push('<span style="padding:3px 8px;border-radius:6px;background:#064e3b;color:#a7f3d0;border:1px solid #10b981;font-weight:800;">RADAR BUFF · 탄두 예고 궤적</span>');if(b.tripleDome)a.push('<span style="padding:3px 8px;border-radius:6px;background:#4c1d95;color:#ddd6fe;border:1px solid #a855f7;font-weight:800;">3-LAYER DOME · 시작 실드 +1</span>');}else{if(b.hBeam)a.push('<span style="padding:3px 8px;border-radius:6px;background:#1e3a8a;color:#bfdbfe;border:1px solid #3b82f6;font-weight:800;">H-BEAM BUFF · 흔들림 -15%</span>');if(b.eco)a.push('<span style="padding:3px 8px;border-radius:6px;background:#14532d;color:#bbf7d0;border:1px solid #22c55e;font-weight:800;">ECO BUFF · 시작 내구도 +1</span>');if(b.domeShield)a.push('<span style="padding:3px 8px;border-radius:6px;background:#4c1d95;color:#e9d5ff;border:1px solid #a855f7;font-weight:800;">DOME SHIELD · 1회 방어 실드</span>');}bar.innerHTML='<span style="font-weight:900;color:#38bdf8;">ACTIVE BUFF:</span> '+(a.length?a.join(' '):'<span style="color:#94a3b8;">대기 중 (' + t2.toLocaleString() + '명 달성 시 첫 버프 가동)</span>');};function drawUnitIcon(ctx,x,y,item,id,tick){const s=String(item||'');ctx.fillStyle='rgba(15,23,42,0.9)';ctx.fillRect(x,y,84,42);ctx.strokeStyle='#334155';ctx.lineWidth=1;ctx.strokeRect(x,y,84,42);if(/라면|치킨|식량|농장|카페/.test(s)){ctx.fillStyle='#f97316';ctx.fillRect(x+8,y+18,22,18);ctx.fillStyle='#fb923c';ctx.fillRect(x+6,y+14,26,5);const sy=(tick%20)*0.4;ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(x+13,y+10-sy,3,3);ctx.fillRect(x+21,y+8-sy,3,3);}else if(/발전|전력|PC|서버|전기/i.test(s)){ctx.fillStyle='#06b6d4';ctx.fillRect(x+8,y+15,22,18);ctx.fillStyle=(tick%16<8)?'#facc15':'#22d3ee';ctx.fillRect(x+11,y+18,16,10);ctx.fillStyle='#facc15';ctx.fillRect(x+18,y+14,4,8);ctx.fillRect(x+16,y+20,4,8);}else if(/전차|미사일|포|레이더|방공|SAM|CIWS/i.test(s)){ctx.fillStyle='#10b981';ctx.fillRect(x+8,y+24,22,12);ctx.fillStyle='#22c55e';ctx.fillRect(x+13,y+17,12,8);const a=(tick*0.08)%(Math.PI*2);ctx.strokeStyle='#4ade80';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+19,y+17);ctx.lineTo(x+19+Math.cos(a)*10,y+17+Math.sin(a)*10);ctx.stroke();}else{ctx.fillStyle='#ca8a04';ctx.fillRect(x+10,y+16,4,20);ctx.fillStyle='#facc15';ctx.fillRect(x+14,y+16+(Math.sin(tick*0.2)>0?0:1),12,8);const mx=x+24+Math.sin(tick*0.15)*6;ctx.fillStyle='#38bdf8';ctx.fillRect(mx,y+26,6,8);ctx.fillStyle='#fde68a';ctx.fillRect(mx+1,y+21,4,4);}ctx.fillStyle='rgba(2,6,23,0.92)';ctx.fillRect(x+2,y-12,80,12);ctx.strokeStyle='#38bdf8';ctx.lineWidth=1;ctx.strokeRect(x+2,y-12,80,12);ctx.fillStyle='#7dd3fc';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(String(id||'@anon').slice(0,11),x+42,y-3);ctx.fillStyle='#e2e8f0';ctx.font='9px monospace';ctx.textAlign='left';ctx.fillText(s.slice(0,6),x+34,y+29);}window.drawDioramaAndFacilities=function(ctx,mode,members,tick){window._canvasHitboxes=[];const { t1, t2, t3, t4 } = getUnlockThresholds(mode);const roster=(typeof ADMIN_CONFIG!=='undefined'&&ADMIN_CONFIG[mode]&&ADMIN_CONFIG[mode].roster)||[];const renderZone=(z)=>{if(members<z.req||!z.slice.length)return;const big=z.slice.slice(0,z.slots.length);big.forEach((r,idx)=>{const p=z.slots[idx];drawUnitIcon(ctx,p[0],p[1],r.facility,r.id,tick);if(r.status==='파손'){ctx.strokeStyle='#ef4444';ctx.lineWidth=2;ctx.strokeRect(p[0],p[1],84,42);ctx.beginPath();ctx.moveTo(p[0]+8,p[1]+6);ctx.lineTo(p[0]+22,p[1]+18);ctx.lineTo(p[0]+14,p[1]+30);ctx.lineTo(p[0]+30,p[1]+38);ctx.stroke();ctx.fillStyle='#dc2626';ctx.fillRect(p[0]+58,p[1]+2,24,11);ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.fillText('파손',p[0]+70,p[1]+10);}else if(r.status==='MVP'){ctx.strokeStyle='#facc15';ctx.lineWidth=2;ctx.strokeRect(p[0],p[1],84,42);ctx.fillStyle='#eab308';ctx.fillRect(p[0]+50,p[1]+2,32,11);ctx.fillStyle='#0f172a';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.fillText('MVP ★',p[0]+66,p[1]+10);}else if(r.status==='생존'){ctx.fillStyle='#16a34a';ctx.fillRect(p[0]+58,p[1]+2,24,11);ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.fillText('생존',p[0]+70,p[1]+10);}window._canvasHitboxes.push({x:p[0],y:p[1]-12,w:84,h:54,num:String(z.base+idx).padStart(3,'0'),id:r.id,facility:r.facility,role:r.role});});const rest=z.slice.slice(z.slots.length);if(!rest.length)return;const tiles=[];const tw=58,th=14,gx=3,gy=3;(z.areas||[]).forEach(a=>{for(let ty=a[1];ty+th<=a[3];ty+=th+gy){for(let tx=a[0];tx+tw<=a[2];tx+=tw+gx){tiles.push([tx,ty]);}}});rest.forEach((r,idx)=>{if(idx>=tiles.length)return;const t=tiles[idx];ctx.fillStyle='rgba(15,23,42,0.92)';ctx.fillRect(t[0],t[1],tw,th);ctx.strokeStyle='rgba(56,189,248,0.45)';ctx.lineWidth=1;ctx.strokeRect(t[0],t[1],tw,th);ctx.fillStyle='#bae6fd';ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText(String(r.id||'@anon').slice(0,8),t[0]+tw/2,t[1]+10);if(r.status==='파손'){ctx.strokeStyle='#ef4444';ctx.lineWidth=1.5;ctx.strokeRect(t[0],t[1],tw,th);ctx.beginPath();ctx.moveTo(t[0]+2,t[1]+2);ctx.lineTo(t[0]+10,t[1]+8);ctx.lineTo(t[0]+6,t[1]+13);ctx.stroke();ctx.fillStyle='#dc2626';ctx.fillRect(t[0]+tw-20,t[1]+1,19,12);ctx.fillStyle='#fff';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText('파손',t[0]+tw-10.5,t[1]+10);}else if(r.status==='MVP'){ctx.strokeStyle='#facc15';ctx.lineWidth=1.5;ctx.strokeRect(t[0],t[1],tw,th);ctx.fillStyle='#eab308';ctx.fillRect(t[0]+tw-26,t[1]+1,25,12);ctx.fillStyle='#0f172a';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText('MVP ★',t[0]+tw-13.5,t[1]+10);}else if(r.status==='생존'){ctx.fillStyle='#16a34a';ctx.fillRect(t[0]+tw-20,t[1]+1,19,12);ctx.fillStyle='#fff';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText('생존',t[0]+tw-10.5,t[1]+10);}window._canvasHitboxes.push({x:t[0],y:t[1],w:tw,h:th,num:String(z.base+z.slots.length+idx).padStart(3,'0'),id:r.id,facility:r.facility,role:r.role});});if(rest.length>tiles.length){ctx.fillStyle='#0284c7';ctx.fillRect(z.bx,z.by-12,34,16);ctx.fillStyle='#fff';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText('+'+(rest.length-tiles.length),z.bx+17,z.by);}};if(mode==='civil'){if(members>=t1){const blink=(tick%24<12);ctx.fillStyle=blink?'#facc15':'#ef4444';ctx.fillRect(46,208,8,6);ctx.fillRect(906,208,8,6);ctx.fillStyle='rgba(56,189,248,0.35)';ctx.fillRect(464,204,32,112);}if(members>=t2){ctx.fillStyle='#64748b';[44,454,502,912].forEach(bx=>ctx.fillRect(bx,204,6,488));const px=40+((tick*4)%390);ctx.fillStyle='#facc15';ctx.fillRect(px,332,16,4);ctx.fillRect(520+((tick*4)%390),332,16,4);}if(members>=t3){ctx.fillStyle='#22c55e';for(let k=0;k<6;k++)ctx.fillRect(60+k*55,460,24,6);ctx.fillStyle='#38bdf8';ctx.fillRect(520+((tick*3)%380),456,22,4);}if(members>=t4){ctx.strokeStyle=(tick%30<15)?'#a855f7':'#38bdf8';ctx.lineWidth=5;ctx.beginPath();ctx.arc(480,194,215,Math.PI,0);ctx.stroke();}const zones=[{slice:roster.slice(0,10),req:t1,slots:[[52,238],[142,238],[232,238]],areas:[[322,226,436,280],[52,284,436,312],[532,226,912,312]],bx:880,by:222,base:1},{slice:roster.slice(10,35),req:t2,slots:[[52,362],[142,362],[232,362]],areas:[[322,350,436,404],[52,408,436,436],[532,350,912,436]],bx:880,by:346,base:11},{slice:roster.slice(35,75),req:t3,slots:[[52,486],[142,486],[232,486]],areas:[[322,474,436,528],[52,532,436,560],[532,474,912,560]],bx:880,by:470,base:36},{slice:roster.slice(75,100),req:t4,slots:[[52,610],[142,610],[232,610]],areas:[[322,598,436,652],[52,656,436,690],[532,598,912,690]],bx:880,by:594,base:76}];zones.forEach(renderZone);}else{if(members>=t2){ctx.fillStyle=(tick%20<10)?'#f43f5e':'#fb923c';ctx.fillRect(96,376,10,8);ctx.fillRect(210,370,12,6);}if(members>=t3){const ra=(tick*0.07)%(Math.PI*2);ctx.strokeStyle='#10b981';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(770,405);ctx.lineTo(770+Math.cos(ra)*48,405+Math.sin(ra)*48);ctx.stroke();}if(members>=t4){ctx.fillStyle=(tick%16<8)?'#ef4444':'#facc15';ctx.fillRect(245,548,20,6);ctx.fillRect(470,548,20,6);ctx.fillRect(695,548,20,6);[250,290,330].forEach((rad,idx)=>{ctx.strokeStyle=idx===0?'#f43f5e':(idx===1?'#f59e0b':'#38bdf8');ctx.lineWidth=2;ctx.beginPath();ctx.arc(480,320,rad,Math.PI,0);ctx.stroke();});}const mzones=[{slice:roster.slice(0,10),req:0,slots:[[414,384]],areas:[],bx:512,by:384,base:1},{slice:roster.slice(10,35),req:t2,slots:[[66,374],[154,374]],areas:[[242,362,316,416],[66,420,316,466]],bx:284,by:360,base:11},{slice:roster.slice(35,75),req:t3,slots:[[646,374],[734,374]],areas:[[822,362,896,416],[646,420,896,466]],bx:864,by:360,base:36},{slice:roster.slice(75,100),req:t4,slots:[[148,544],[238,544],[328,544]],areas:[[418,532,814,586],[148,590,814,666]],bx:786,by:532,base:76}];mzones.forEach(renderZone);}};const cv=document.getElementById('pixelCanvas');if(cv&&!cv._pwBound){cv._pwBound=true;cv.addEventListener('click',function(e){const rect=cv.getBoundingClientRect();const cx=(e.clientX-rect.left)*(cv.width/rect.width);const cy=(e.clientY-rect.top)*(cv.height/rect.height);const hit=(window._canvasHitboxes||[]).find(h=>cx>=h.x&&cx<=h.x+h.w&&cy>=h.y&&cy<=h.y+h.h);const pop=document.getElementById('canvasUnitPopup');if(hit&&pop){pop.style.display='block';pop.textContent='#'+hit.num+' '+hit.id+' · '+(hit.facility||'기지')+(hit.role?' · '+hit.role:'');}else if(pop){pop.style.display='none';}});}window.renderHallOfFame=function(){const vg=document.getElementById('viewGame');if(!vg)return;let box=document.getElementById('pwHallOfFame');if(!box){box=document.createElement('div');box.id='pwHallOfFame';box.style.cssText='margin-top:12px;padding:12px 16px;border-radius:10px;background:#0f172a;border:1px solid #334155;font-size:12px;';vg.appendChild(box);}const m=(typeof currentMode!=='undefined'&&currentMode==='military')||(window.getPixelWorldBuffs&&window.getPixelWorldBuffs().mode==='military')?'military':'civil';const list=(typeof ADMIN_CONFIG!=='undefined'&&ADMIN_CONFIG[m]&&Array.isArray(ADMIN_CONFIG[m].rankings))?ADMIN_CONFIG[m].rankings.slice(0,3):[];const medals=['🥇','🥈','🥉'];const header='<div style="font-weight:900;color:#fbbf24;margin-bottom:8px;font-size:13px;">🏆 명예의 전당 TOP 3 (인스타 스토리 태그 인증)</div>';if(!list.length){box.innerHTML=header+'<div style="color:#94a3b8;padding:8px 12px;">인스타 스토리에 최고 점수를 태그(@civil_pix / @pixel.tactical)하면 1호 랭커로 등재됩니다!</div>';return;}const rows=list.map((r,i)=>{const rankNum=r.rank||(i+1);const medal=medals[i]||'';const handle=String(r.handle||'').startsWith('@')?r.handle:'@'+String(r.handle||'anon');const game=r.game||'-';const score=r.score||'-';return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:4px;border-radius:6px;background:rgba(30,41,59,0.85);border:1px solid #1e293b;"><span style="font-weight:800;color:#f8fafc;">'+rankNum+'위 '+medal+' · <span style="color:#38bdf8;">'+handle+'</span> · '+game+'</span><span style="font-weight:900;color:#fbbf24;">'+score+'</span></div>';}).join('');box.innerHTML=header+rows;};document.getElementById('tabGame')?.addEventListener('click',()=>setTimeout(()=>{window.renderGameBuffBar();window.renderHallOfFame();},50));window.renderGameBuffBar();window.renderHallOfFame();})();</script>
