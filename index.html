@@ -431,8 +431,37 @@
 
   <script>
     const ADMIN_CONFIG = {
-      civil: { applyOpen: true, applyClosedMsg: '현재 신규 신청이 일시 마감되었습니다. 다음 릴스 모집을 기다려 주세요!', members: 2, goal: 100, instaUrl: 'https://www.instagram.com/civil_pix/', googleFormUrl: '', missionPrompt: 'B1 기초 구역 모집 중! 원하는 생존 시설을 신청하세요.', roster: [], rankings: [] },
-      military: { applyOpen: true, applyClosedMsg: '현재 신규 신청이 일시 마감되었습니다. 다음 릴스 모집을 기다려 주세요!', members: 10, goal: 100, instaUrl: 'https://www.instagram.com/pixel.tactical/', googleFormUrl: '', missionPrompt: '요새-32 대원 모집 중! 배치할 무기를 신청하세요.', roster: [], rankings: [] }
+      civil: {
+        applyOpen: false,
+        applyClosedMsg: '초기 시즌은 @civil_pix 인스타그램 릴스 댓글로만 입주 신청을 받습니다! 댓글에 원하는 시설을 남기면 100칸 격자와 32비트 도면에 시공해 드립니다.',
+        members: 32,
+        goal: 100,
+        instaUrl: 'https://www.instagram.com/civil_pix/',
+        googleFormUrl: '',
+        notice: '🚧 벙커-100 정식 착공! 팔로우하면 지하 구역에 불이 켜지고, 댓글에 원하는 시설을 남기면 직접 시공해 드립니다!',
+        missionPrompt: 'B1 기초 구역 1호 창립 입주자 모집 중! @civil_pix 최신 릴스 댓글로 원하는 시설을 남겨주세요.',
+        roster: [
+          { handle: '@da_soboru', item: '정수장', role: '정수장 기사' },
+          { handle: '@jjjjj_3902', item: '고양이방', role: '고양이 집사' },
+          { handle: '@ehdbs._.2', item: '헬스장', role: '헬스장 PT쌤' },
+          { handle: '@eintergen', item: '원자력 발전기', role: '원자로 소장' },
+          { handle: '@xx_hyuun.xx', item: 'PC방', role: 'PC방 사장' },
+          { handle: '@jeongseoyong490', item: '농장', role: '농부' }
+        ],
+        rankings: []
+      },
+      military: {
+        applyOpen: false,
+        applyClosedMsg: '초기 시즌은 @pixel.tactical 인스타그램 릴스 댓글로만 참전 신청을 받습니다! 댓글에 원하는 무기를 남기면 100칸 격자와 32비트 요새에 배치해 드립니다.',
+        members: 15,
+        goal: 100,
+        instaUrl: 'https://www.instagram.com/pixel.tactical/',
+        googleFormUrl: '',
+        notice: '🎯 요새-32 정식 개방! 팔로우하면 방어 초소에 불이 켜지고, 댓글에 원하는 무기를 남기면 직접 배치해 드립니다!',
+        missionPrompt: '요새-32 1호 선발대원 모집 중! @pixel.tactical 최신 릴스 댓글로 배치할 무기를 남겨주세요.',
+        roster: [],
+        rankings: []
+      }
     };
 const SETTINGS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1PS2H8z26FsK1FejFtVezo4Dehn_fv8HdVgWWchyiVeE/gviz/tq?tqx=out:csv&headers=1&sheet=%EC%84%A4%EC%A0%95';
 const ROSTER_CSV_URL = 'https://docs.google.com/spreadsheets/d/1PS2H8z26FsK1FejFtVezo4Dehn_fv8HdVgWWchyiVeE/gviz/tq?tqx=out:csv&headers=1&sheet=%EB%AA%85%EB%8B%A8';

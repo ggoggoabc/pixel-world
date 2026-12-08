@@ -172,7 +172,7 @@ let damageEffects = []; let gymAnimators = [];
       return g;
     }
 
-    function makeVoxelPerson(handle, mode, opts = {}) { const g = new THREE.Group(); const hStr = String(handle || 'user'); let hash = opts.index || 0; for (let k = 0; k < hStr.length; k++) hash = (hash * 31 + hStr.charCodeAt(k)) >>> 0; const palettes = [ { top: 0x2563eb, bottom: 0x1e293b, accent: 0x93c5fd, style: 'collar' }, { top: 0x10b981, bottom: 0x1f2937, accent: 0x6ee7b7, style: 'stripe' }, { top: 0xf97316, bottom: 0x0f172a, accent: 0xfdba74, style: 'sport' }, { top: 0xe11d48, bottom: 0x334155, accent: 0xfda4af, style: 'collar' }, { top: 0x8b5cf6, bottom: 0x1e1b4b, accent: 0xc4b5fd, style: 'stripe' }, { top: 0x06b6d4, bottom: 0x0f172a, accent: 0x67e8f9, style: 'sport' }, { top: 0xeab308, bottom: 0x292524, accent: 0xfef08a, style: 'collar' }, { top: 0xec4899, bottom: 0x1e293b, accent: 0xf9a8d4, style: 'stripe' } ]; const pal = palettes[hash % palettes.length]; const _roleStr = String(opts.role || '') + ' ' + String(opts.slotName || ''); const isNuclearRole = !opts.sporty && /원자력|원자로|핵/i.test(_roleStr); const isVvipRole = !opts.sporty && !isNuclearRole && /vvip|스위트|호텔|펜트하우스/i.test(_roleStr); const isPcBangRole = !opts.sporty && !isNuclearRole && !isVvipRole && /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i.test(_roleStr); const topHex = isNuclearRole ? 0xf8fafc : isVvipRole ? 0x7f1d1d : isPcBangRole ? 0x1e1b4b : (opts.topColor !== undefined ? opts.topColor : pal.top); const botHex = isNuclearRole ? 0xe2e8f0 : isVvipRole ? 0x4c0519 : isPcBangRole ? 0x0f172a : (opts.bottomColor !== undefined ? opts.bottomColor : pal.bottom); const accHex = isNuclearRole ? 0xf59e0b : isVvipRole ? 0xfbbf24 : isPcBangRole ? 0x22d3ee : (opts.accentColor !== undefined ? opts.accentColor : pal.accent); const style = opts.sporty ? 'sport' : (isNuclearRole || isVvipRole) ? 'collar' : isPcBangRole ? 'stripe' : pal.style; const expr = isNuclearRole ? 'nuclear' : isVvipRole ? 'vvip' : isPcBangRole ? 'pcbang' : (opts.expr || 'normal'); const topMat = new THREE.MeshStandardMaterial({ color: topHex, roughness: 0.6 }); const botMat = new THREE.MeshStandardMaterial({ color: botHex, roughness: 0.75 }); const accMat = new THREE.MeshStandardMaterial({ color: accHex, roughness: 0.5 }); const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.7 }); const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 }); const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }); const addBox = (w, h, d, x, y, z, mat, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; (parent || g).add(m); return m; }; const leftLegPivot = new THREE.Group(); leftLegPivot.position.set(-0.15, 0.56, 0); addBox(0.26, 0.56, 0.28, 0, -0.28, 0, botMat, leftLegPivot); if (style === 'sport') addBox(0.05, 0.50, 0.08, -0.135, -0.28, 0, accMat, leftLegPivot); g.add(leftLegPivot); const rightLegPivot = new THREE.Group(); rightLegPivot.position.set(0.15, 0.56, 0); addBox(0.26, 0.56, 0.28, 0, -0.28, 0, botMat, rightLegPivot); if (style === 'sport') addBox(0.05, 0.50, 0.08, 0.135, -0.28, 0, accMat, rightLegPivot); g.add(rightLegPivot); const torso = addBox(0.68, 0.72, 0.40, 0, 0.92, 0, topMat); if (style === 'collar') { addBox(0.16, 0.08, 0.10, -0.13, 1.25, 0.17, whiteMat); addBox(0.16, 0.08, 0.10, 0.13, 1.25, 0.17, whiteMat); addBox(0.06, 0.06, 0.04, 0, 1.12, 0.21, accMat); addBox(0.06, 0.06, 0.04, 0, 0.98, 0.21, accMat); addBox(0.06, 0.06, 0.04, 0, 0.84, 0.21, accMat); } else if (style === 'stripe') { addBox(0.70, 0.12, 0.42, 0, 1.02, 0, accMat); addBox(0.70, 0.06, 0.42, 0, 0.86, 0, whiteMat); } else { addBox(0.06, 0.66, 0.10, -0.35, 0.92, 0, accMat); addBox(0.06, 0.66, 0.10, 0.35, 0.92, 0, accMat); addBox(0.10, 0.66, 0.05, -0.18, 0.92, 0.20, whiteMat); } const leftArmPivot = new THREE.Group(); leftArmPivot.position.set(-0.46, 1.22, 0); addBox(0.22, 0.44, 0.24, 0, -0.20, 0, topMat, leftArmPivot); addBox(0.18, 0.18, 0.18, 0, -0.49, 0, skinMat, leftArmPivot); if (style === 'sport') addBox(0.05, 0.40, 0.08, -0.115, -0.20, 0, accMat, leftArmPivot); g.add(leftArmPivot); const rightArmPivot = new THREE.Group(); rightArmPivot.position.set(0.46, 1.22, 0); addBox(0.22, 0.44, 0.24, 0, -0.20, 0, topMat, rightArmPivot); addBox(0.18, 0.18, 0.18, 0, -0.49, 0, skinMat, rightArmPivot); if (style === 'sport') addBox(0.05, 0.40, 0.08, 0.115, -0.20, 0, accMat, rightArmPivot); g.add(rightArmPivot); const headGroup = new THREE.Group(); headGroup.position.set(0, 1.62, 0); addBox(0.56, 0.56, 0.56, 0, 0, 0, skinMat, headGroup); addBox(0.11, 0.10, 0.02, -0.12, 0.04, 0.285, whiteMat, headGroup); addBox(0.11, 0.10, 0.02, 0.12, 0.04, 0.285, whiteMat, headGroup); addBox(0.06, 0.07, 0.025, -0.12, 0.035, 0.292, darkMat, headGroup); addBox(0.06, 0.07, 0.025, 0.12, 0.035, 0.292, darkMat, headGroup); const noseMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7 }); addBox(0.07, 0.07, 0.05, 0, -0.04, 0.295, noseMat, headGroup); const browL = addBox(0.12, 0.035, 0.025, -0.12, 0.13, 0.288, darkMat, headGroup); const browR = addBox(0.12, 0.035, 0.025, 0.12, 0.13, 0.288, darkMat, headGroup); const mouthMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 }); if (expr === 'coach') { browL.position.y = 0.15; browR.position.y = 0.15; browL.rotation.z = 0.16; browR.rotation.z = -0.16; addBox(0.16, 0.10, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); } else if (expr === 'workout') { browL.rotation.z = -0.24; browR.rotation.z = 0.24; addBox(0.14, 0.04, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); const sweatMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.35, roughness: 0.2 }); addBox(0.06, 0.11, 0.05, 0.29, 0.12, 0.14, sweatMat, headGroup); } else if (expr === 'nuclear') { browL.position.y = 0.11; browR.position.y = 0.11; browL.rotation.z = -0.14; browR.rotation.z = 0.14; addBox(0.14, 0.03, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); const gogFrame = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }); const gogGlass = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, transparent: true, opacity: 0.72, roughness: 0.1 }); addBox(0.44, 0.15, 0.04, 0, 0.04, 0.292, gogFrame, headGroup); addBox(0.16, 0.10, 0.05, -0.12, 0.04, 0.296, gogGlass, headGroup); addBox(0.16, 0.10, 0.05, 0.12, 0.04, 0.296, gogGlass, headGroup); } else if (expr === 'vvip') { browL.position.y = 0.15; browR.position.y = 0.15; addBox(0.16, 0.035, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, -0.09, -0.125, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, 0.09, -0.125, 0.288, mouthMat, headGroup); const sgMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.15, metalness: 0.4 }); addBox(0.18, 0.10, 0.04, -0.12, 0.04, 0.298, sgMat, headGroup); addBox(0.18, 0.10, 0.04, 0.12, 0.04, 0.298, sgMat, headGroup); addBox(0.46, 0.025, 0.035, 0, 0.08, 0.298, accMat, headGroup); } else if (expr === 'pcbang') { addBox(0.16, 0.035, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, -0.09, -0.12, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, 0.09, -0.12, 0.288, mouthMat, headGroup); const blFrame = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x06b6d4, emissiveIntensity: 0.45, roughness: 0.2 }); const blLens = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.35, roughness: 0.1 }); addBox(0.17, 0.10, 0.03, -0.12, 0.04, 0.295, blLens, headGroup); addBox(0.17, 0.10, 0.03, 0.12, 0.04, 0.295, blLens, headGroup); addBox(0.44, 0.025, 0.035, 0, 0.09, 0.296, blFrame, headGroup); } else { addBox(0.14, 0.035, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, -0.09, -0.12, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, 0.09, -0.12, 0.288, mouthMat, headGroup); } if (isNuclearRole) { addBox(0.70, 0.08, 0.42, 0, 0.64, 0, darkMat, g); addBox(0.14, 0.12, 0.03, 0.18, 1.08, 0.21, accMat, g); addBox(0.06, 0.06, 0.035, 0.18, 1.08, 0.215, darkMat, g); } else if (isVvipRole) { addBox(0.70, 0.06, 0.42, 0, 0.65, 0, accMat, g); addBox(0.10, 0.08, 0.03, -0.18, 1.08, 0.21, accMat, g); } else if (isPcBangRole) { const neonMag = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xd946ef, emissiveIntensity: 0.9, roughness: 0.2 }); addBox(0.70, 0.07, 0.43, 0, 0.66, 0, neonMag, g); addBox(0.14, 0.10, 0.04, -0.16, 1.08, 0.21, new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.95 }), g); } if (opts.sporty) { addBox(0.58, 0.10, 0.58, 0, 0.26, 0, darkMat, headGroup); addBox(0.60, 0.09, 0.60, 0, 0.18, 0, accMat, headGroup); } else if (isVvipRole) { addBox(0.58, 0.12, 0.58, 0, 0.27, 0, darkMat, headGroup); addBox(0.60, 0.12, 0.46, 0, 0.20, -0.06, darkMat, headGroup); } else if (isPcBangRole || opts.headset) { addBox(0.58, 0.11, 0.58, 0, 0.26, 0, darkMat, headGroup); const hsBand = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 }); const hsGlow = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xd946ef, emissiveIntensity: 1.15 }); const hsCyan = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 1.1 }); addBox(0.66, 0.08, 0.12, 0, 0.34, 0, hsBand, headGroup); addBox(0.10, 0.28, 0.22, -0.32, 0.04, 0, hsBand, headGroup); addBox(0.10, 0.28, 0.22, 0.32, 0.04, 0, hsBand, headGroup); addBox(0.03, 0.18, 0.14, -0.37, 0.04, 0, hsGlow, headGroup); addBox(0.03, 0.18, 0.14, 0.37, 0.04, 0, hsCyan, headGroup); addBox(0.18, 0.03, 0.03, -0.22, -0.10, 0.24, hsBand, headGroup); addBox(0.05, 0.05, 0.05, -0.12, -0.10, 0.26, hsGlow, headGroup); } else { const helmColor = isNuclearRole ? 0xfacc15 : (mode === 'civil' ? 0xfacc15 : 0x334155); const helmMat = new THREE.MeshStandardMaterial({ color: helmColor, roughness: 0.5 }); addBox(0.62, 0.22, 0.62, 0, 0.24, 0, helmMat, headGroup); addBox(0.66, 0.06, 0.12, 0, 0.15, 0.28, helmMat, headGroup); if (isNuclearRole) addBox(0.10, 0.08, 0.04, 0, 0.24, 0.31, darkMat, headGroup); } g.add(headGroup); if (opts.scale && opts.scale !== 1) g.scale.setScalar(opts.scale); if (opts.tag) { const sp = makeSprite(opts.tag, '#ffffff', 'rgba(15,23,42,0.78)', 2.1); sp.position.set(0, 2.55, 0); g.add(sp); } g.userData = { headGroup, torso, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot }; return g; } function makeChar(colorHex, tag, mode) {
+    function makeVoxelPerson(handle, mode, opts = {}) { const g = new THREE.Group(); const hStr = String(handle || 'user'); let hash = opts.index || 0; for (let k = 0; k < hStr.length; k++) hash = (hash * 31 + hStr.charCodeAt(k)) >>> 0; const palettes = [ { top: 0x2563eb, bottom: 0x1e293b, accent: 0x93c5fd, style: 'collar' }, { top: 0x10b981, bottom: 0x1f2937, accent: 0x6ee7b7, style: 'stripe' }, { top: 0xf97316, bottom: 0x0f172a, accent: 0xfdba74, style: 'sport' }, { top: 0xe11d48, bottom: 0x334155, accent: 0xfda4af, style: 'collar' }, { top: 0x8b5cf6, bottom: 0x1e1b4b, accent: 0xc4b5fd, style: 'stripe' }, { top: 0x06b6d4, bottom: 0x0f172a, accent: 0x67e8f9, style: 'sport' }, { top: 0xeab308, bottom: 0x292524, accent: 0xfef08a, style: 'collar' }, { top: 0xec4899, bottom: 0x1e293b, accent: 0xf9a8d4, style: 'stripe' } ]; const pal = palettes[hash % palettes.length]; const _roleStr = String(opts.role || '') + ' ' + String(opts.slotName || ''); const isNuclearRole = !opts.sporty && /원자력|원자로|핵/i.test(_roleStr); const isVvipRole = !opts.sporty && !isNuclearRole && /vvip|스위트|호텔|펜트하우스/i.test(_roleStr); const isPcBangRole = !opts.sporty && !isNuclearRole && !isVvipRole && /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i.test(_roleStr); const isFarmerRole = !opts.sporty && !isNuclearRole && !isVvipRole && !isPcBangRole && /농부|농장|농원|텃밭|스마트팜|온실|farm/i.test(_roleStr); const topHex = isNuclearRole ? 0xf8fafc : isVvipRole ? 0x7f1d1d : isPcBangRole ? 0x1e1b4b : isFarmerRole ? 0xdc2626 : (opts.topColor !== undefined ? opts.topColor : pal.top); const botHex = isNuclearRole ? 0xe2e8f0 : isVvipRole ? 0x4c0519 : isPcBangRole ? 0x0f172a : isFarmerRole ? 0x1d4ed8 : (opts.bottomColor !== undefined ? opts.bottomColor : pal.bottom); const accHex = isNuclearRole ? 0xf59e0b : isVvipRole ? 0xfbbf24 : isPcBangRole ? 0x22d3ee : isFarmerRole ? 0xfbbf24 : (opts.accentColor !== undefined ? opts.accentColor : pal.accent); const style = opts.sporty ? 'sport' : (isNuclearRole || isVvipRole) ? 'collar' : isPcBangRole ? 'stripe' : isFarmerRole ? 'farmer' : pal.style; const expr = isNuclearRole ? 'nuclear' : isVvipRole ? 'vvip' : isPcBangRole ? 'pcbang' : isFarmerRole ? 'farmer' : (opts.expr || 'normal'); const topMat = new THREE.MeshStandardMaterial({ color: topHex, roughness: 0.6 }); const botMat = new THREE.MeshStandardMaterial({ color: botHex, roughness: 0.75 }); const accMat = new THREE.MeshStandardMaterial({ color: accHex, roughness: 0.5 }); const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.7 }); const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 }); const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }); const addBox = (w, h, d, x, y, z, mat, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; (parent || g).add(m); return m; }; const leftLegPivot = new THREE.Group(); leftLegPivot.position.set(-0.15, 0.56, 0); addBox(0.26, 0.56, 0.28, 0, -0.28, 0, botMat, leftLegPivot); if (style === 'sport') addBox(0.05, 0.50, 0.08, -0.135, -0.28, 0, accMat, leftLegPivot); if (isFarmerRole) { const bootMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.85 }); addBox(0.28, 0.22, 0.32, 0, -0.45, 0.02, bootMat, leftLegPivot); } g.add(leftLegPivot); const rightLegPivot = new THREE.Group(); rightLegPivot.position.set(0.15, 0.56, 0); addBox(0.26, 0.56, 0.28, 0, -0.28, 0, botMat, rightLegPivot); if (style === 'sport') addBox(0.05, 0.50, 0.08, 0.135, -0.28, 0, accMat, rightLegPivot); if (isFarmerRole) { const bootMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.85 }); addBox(0.28, 0.22, 0.32, 0, -0.45, 0.02, bootMat, rightLegPivot); } g.add(rightLegPivot); const torso = addBox(0.68, 0.72, 0.40, 0, 0.92, 0, topMat); if (style === 'collar') { addBox(0.16, 0.08, 0.10, -0.13, 1.25, 0.17, whiteMat); addBox(0.16, 0.08, 0.10, 0.13, 1.25, 0.17, whiteMat); addBox(0.06, 0.06, 0.04, 0, 1.12, 0.21, accMat); addBox(0.06, 0.06, 0.04, 0, 0.98, 0.21, accMat); addBox(0.06, 0.06, 0.04, 0, 0.84, 0.21, accMat); } else if (style === 'stripe') { addBox(0.70, 0.12, 0.42, 0, 1.02, 0, accMat); addBox(0.70, 0.06, 0.42, 0, 0.86, 0, whiteMat); } else if (style === 'farmer') { const plaidDark = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 }); const denimPocket = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.75 }); addBox(0.70, 0.07, 0.41, 0, 1.14, 0, plaidDark); addBox(0.70, 0.07, 0.41, 0, 0.96, 0, plaidDark); addBox(0.70, 0.26, 0.42, 0, 0.69, 0, botMat); addBox(0.46, 0.34, 0.43, 0, 0.94, 0, botMat); addBox(0.24, 0.16, 0.03, 0, 0.92, 0.22, denimPocket); addBox(0.11, 0.22, 0.43, -0.17, 1.18, 0, botMat); addBox(0.11, 0.22, 0.43, 0.17, 1.18, 0, botMat); addBox(0.06, 0.06, 0.03, -0.17, 1.09, 0.22, accMat); addBox(0.06, 0.06, 0.03, 0.17, 1.09, 0.22, accMat); } else { addBox(0.06, 0.66, 0.10, -0.35, 0.92, 0, accMat); addBox(0.06, 0.66, 0.10, 0.35, 0.92, 0, accMat); addBox(0.10, 0.66, 0.05, -0.18, 0.92, 0.20, whiteMat); } const leftArmPivot = new THREE.Group(); leftArmPivot.position.set(-0.46, 1.22, 0); addBox(0.22, 0.44, 0.24, 0, -0.20, 0, topMat, leftArmPivot); addBox(0.18, 0.18, 0.18, 0, -0.49, 0, skinMat, leftArmPivot); if (style === 'sport') addBox(0.05, 0.40, 0.08, -0.115, -0.20, 0, accMat, leftArmPivot); g.add(leftArmPivot); const rightArmPivot = new THREE.Group(); rightArmPivot.position.set(0.46, 1.22, 0); addBox(0.22, 0.44, 0.24, 0, -0.20, 0, topMat, rightArmPivot); addBox(0.18, 0.18, 0.18, 0, -0.49, 0, skinMat, rightArmPivot); if (style === 'sport') addBox(0.05, 0.40, 0.08, 0.115, -0.20, 0, accMat, rightArmPivot); if (isFarmerRole) { const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }); const ironMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.65 }); const hoeGroup = new THREE.Group(); hoeGroup.position.set(0.02, -0.48, 0.14); hoeGroup.rotation.x = 0.32; addBox(0.06, 1.18, 0.06, 0, 0.22, 0, woodMat, hoeGroup); addBox(0.32, 0.09, 0.18, 0, 0.78, 0.07, ironMat, hoeGroup); addBox(0.30, 0.14, 0.05, 0, 0.72, 0.15, ironMat, hoeGroup); rightArmPivot.add(hoeGroup); } g.add(rightArmPivot); const headGroup = new THREE.Group(); headGroup.position.set(0, 1.62, 0); addBox(0.56, 0.56, 0.56, 0, 0, 0, skinMat, headGroup); addBox(0.11, 0.10, 0.02, -0.12, 0.04, 0.285, whiteMat, headGroup); addBox(0.11, 0.10, 0.02, 0.12, 0.04, 0.285, whiteMat, headGroup); addBox(0.06, 0.07, 0.025, -0.12, 0.035, 0.292, darkMat, headGroup); addBox(0.06, 0.07, 0.025, 0.12, 0.035, 0.292, darkMat, headGroup); const noseMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7 }); addBox(0.07, 0.07, 0.05, 0, -0.04, 0.295, noseMat, headGroup); const browL = addBox(0.12, 0.035, 0.025, -0.12, 0.13, 0.288, darkMat, headGroup); const browR = addBox(0.12, 0.035, 0.025, 0.12, 0.13, 0.288, darkMat, headGroup); const mouthMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 }); if (expr === 'coach') { browL.position.y = 0.15; browR.position.y = 0.15; browL.rotation.z = 0.16; browR.rotation.z = -0.16; addBox(0.16, 0.10, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); } else if (expr === 'workout') { browL.rotation.z = -0.24; browR.rotation.z = 0.24; addBox(0.14, 0.04, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); const sweatMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.35, roughness: 0.2 }); addBox(0.06, 0.11, 0.05, 0.29, 0.12, 0.14, sweatMat, headGroup); } else if (expr === 'nuclear') { browL.position.y = 0.11; browR.position.y = 0.11; browL.rotation.z = -0.14; browR.rotation.z = 0.14; addBox(0.14, 0.03, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); const gogFrame = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }); const gogGlass = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, transparent: true, opacity: 0.72, roughness: 0.1 }); addBox(0.44, 0.15, 0.04, 0, 0.04, 0.292, gogFrame, headGroup); addBox(0.16, 0.10, 0.05, -0.12, 0.04, 0.296, gogGlass, headGroup); addBox(0.16, 0.10, 0.05, 0.12, 0.04, 0.296, gogGlass, headGroup); } else if (expr === 'vvip') { browL.position.y = 0.15; browR.position.y = 0.15; addBox(0.16, 0.035, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, -0.09, -0.125, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, 0.09, -0.125, 0.288, mouthMat, headGroup); const sgMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.15, metalness: 0.4 }); addBox(0.18, 0.10, 0.04, -0.12, 0.04, 0.298, sgMat, headGroup); addBox(0.18, 0.10, 0.04, 0.12, 0.04, 0.298, sgMat, headGroup); addBox(0.46, 0.025, 0.035, 0, 0.08, 0.298, accMat, headGroup); } else if (expr === 'pcbang') { addBox(0.16, 0.035, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, -0.09, -0.12, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, 0.09, -0.12, 0.288, mouthMat, headGroup); const blFrame = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x06b6d4, emissiveIntensity: 0.45, roughness: 0.2 }); const blLens = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.35, roughness: 0.1 }); addBox(0.17, 0.10, 0.03, -0.12, 0.04, 0.295, blLens, headGroup); addBox(0.17, 0.10, 0.03, 0.12, 0.04, 0.295, blLens, headGroup); addBox(0.44, 0.025, 0.035, 0, 0.09, 0.296, blFrame, headGroup); } else if (expr === 'farmer') { const cheekMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.7 }); addBox(0.09, 0.05, 0.02, -0.18, -0.05, 0.286, cheekMat, headGroup); addBox(0.09, 0.05, 0.02, 0.18, -0.05, 0.286, cheekMat, headGroup); addBox(0.18, 0.04, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); addBox(0.05, 0.04, 0.025, -0.10, -0.115, 0.288, mouthMat, headGroup); addBox(0.05, 0.04, 0.025, 0.10, -0.115, 0.288, mouthMat, headGroup); const strawMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.7 }); const strawStem = addBox(0.025, 0.025, 0.24, 0.12, -0.14, 0.37, strawMat, headGroup); strawStem.rotation.y = 0.28; strawStem.rotation.x = 0.12; } else { addBox(0.14, 0.035, 0.025, 0, -0.14, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, -0.09, -0.12, 0.288, mouthMat, headGroup); addBox(0.04, 0.035, 0.025, 0.09, -0.12, 0.288, mouthMat, headGroup); } if (isNuclearRole) { addBox(0.70, 0.08, 0.42, 0, 0.64, 0, darkMat, g); addBox(0.14, 0.12, 0.03, 0.18, 1.08, 0.21, accMat, g); addBox(0.06, 0.06, 0.035, 0.18, 1.08, 0.215, darkMat, g); } else if (isVvipRole) { addBox(0.70, 0.06, 0.42, 0, 0.65, 0, accMat, g); addBox(0.10, 0.08, 0.03, -0.18, 1.08, 0.21, accMat, g); } else if (isPcBangRole) { const neonMag = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xd946ef, emissiveIntensity: 0.9, roughness: 0.2 }); addBox(0.70, 0.07, 0.43, 0, 0.66, 0, neonMag, g); addBox(0.14, 0.10, 0.04, -0.16, 1.08, 0.21, new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.95 }), g); } if (opts.sporty) { addBox(0.58, 0.10, 0.58, 0, 0.26, 0, darkMat, headGroup); addBox(0.60, 0.09, 0.60, 0, 0.18, 0, accMat, headGroup); } else if (isVvipRole) { addBox(0.58, 0.12, 0.58, 0, 0.27, 0, darkMat, headGroup); addBox(0.60, 0.12, 0.46, 0, 0.20, -0.06, darkMat, headGroup); } else if (isPcBangRole || opts.headset) { addBox(0.58, 0.11, 0.58, 0, 0.26, 0, darkMat, headGroup); const hsBand = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 }); const hsGlow = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xd946ef, emissiveIntensity: 1.15 }); const hsCyan = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 1.1 }); addBox(0.66, 0.08, 0.12, 0, 0.34, 0, hsBand, headGroup); addBox(0.10, 0.28, 0.22, -0.32, 0.04, 0, hsBand, headGroup); addBox(0.10, 0.28, 0.22, 0.32, 0.04, 0, hsBand, headGroup); addBox(0.03, 0.18, 0.14, -0.37, 0.04, 0, hsGlow, headGroup); addBox(0.03, 0.18, 0.14, 0.37, 0.04, 0, hsCyan, headGroup); addBox(0.18, 0.03, 0.03, -0.22, -0.10, 0.24, hsBand, headGroup); addBox(0.05, 0.05, 0.05, -0.12, -0.10, 0.26, hsGlow, headGroup); } else if (isFarmerRole) { const strawMain = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.8 }); const strawRim = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.85 }); const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 }); addBox(0.98, 0.07, 0.98, 0, 0.23, 0, strawRim, headGroup); addBox(0.84, 0.05, 0.84, 0, 0.27, 0, strawMain, headGroup); addBox(0.60, 0.10, 0.60, 0, 0.32, 0, ribbonMat, headGroup); addBox(0.56, 0.20, 0.56, 0, 0.44, 0, strawMain, headGroup); addBox(0.42, 0.06, 0.42, 0, 0.55, 0, strawRim, headGroup); } else { const helmColor = isNuclearRole ? 0xfacc15 : (mode === 'civil' ? 0xfacc15 : 0x334155); const helmMat = new THREE.MeshStandardMaterial({ color: helmColor, roughness: 0.5 }); addBox(0.62, 0.22, 0.62, 0, 0.24, 0, helmMat, headGroup); addBox(0.66, 0.06, 0.12, 0, 0.15, 0.28, helmMat, headGroup); if (isNuclearRole) addBox(0.10, 0.08, 0.04, 0, 0.24, 0.31, darkMat, headGroup); } g.add(headGroup); if (opts.scale && opts.scale !== 1) g.scale.setScalar(opts.scale); if (opts.tag) { const sp = makeSprite(opts.tag, '#ffffff', 'rgba(15,23,42,0.78)', 2.1); sp.position.set(0, 2.55, 0); g.add(sp); } g.userData = { headGroup, torso, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot }; return g; } function makeChar(colorHex, tag, mode) {
       const g = new THREE.Group();
       const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 });
       const headMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 });
@@ -990,7 +990,171 @@ let damageEffects = []; let gymAnimators = [];
     sign.position.set(0, 2.34, -1.25);
     slotGroup.add(sign);
   }
-  const FACILITY_REGISTRY = [ { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearReactor }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
+
+  function buildFarm(slotGroup) {
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.95 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
+    const woodLightMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.8 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75 });
+    const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 });
+    const wheatMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.75 });
+    const tomatoMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+    const carrotMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 });
+    const pumpkinMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.65 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.6 });
+    const growLedMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 1.05, roughness: 0.2 });
+
+    // 1. 잔디 바닥 & 목재 울타리
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.34, 0.08, 3.04), grassMat);
+    base.position.set(0, 0.04, 0);
+    base.receiveShadow = true;
+    slotGroup.add(base);
+
+    // 후면 & 좌우 목재 울타리 기둥 + 가로대
+    for (let i = -3; i <= 3; i++) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.56, 0.10), woodMat);
+      post.position.set(i * 0.52, 0.32, -1.42);
+      post.castShadow = true;
+      slotGroup.add(post);
+    }
+    [0.24, 0.46].forEach((ry) => {
+      const railBack = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.06, 0.05), woodLightMat);
+      railBack.position.set(0, ry, -1.40);
+      slotGroup.add(railBack);
+      [-1.60, 1.60].forEach((rx) => {
+        const railSide = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 2.75), woodLightMat);
+        railSide.position.set(rx, ry, -0.05);
+        slotGroup.add(railSide);
+      });
+    });
+    [-1.60, 1.60].forEach((rx) => {
+      [-0.8, 0.0, 0.8, 1.32].forEach((rz) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.56, 0.10), woodMat);
+        p.position.set(rx, 0.32, rz);
+        p.castShadow = true;
+        slotGroup.add(p);
+      });
+    });
+
+    // 2. 밭고랑(이랑) 3줄 + 다양한 작물 (황금 밀 / 토마토 / 당근·양배추)
+    const bedZ = [-0.95, -0.22, 0.52];
+    bedZ.forEach((bz, rowIdx) => {
+      const bedW = rowIdx === 2 ? 1.85 : 2.72;
+      const bedX = rowIdx === 2 ? -0.44 : 0;
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(bedW, 0.16, 0.48), soilMat);
+      bed.position.set(bedX, 0.14, bz);
+      bed.receiveShadow = true;
+      slotGroup.add(bed);
+
+      if (rowIdx === 0) {
+        // 1열: 황금 밀/옥수수 이삭
+        for (let c = -5; c <= 5; c++) {
+          const cx = c * 0.24;
+          const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.06), leafDarkMat);
+          stalk.position.set(cx, 0.42, bz + (c % 2 === 0 ? -0.08 : 0.08));
+          slotGroup.add(stalk);
+          const ear = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.22, 0.10), wheatMat);
+          ear.position.set(cx, 0.68, bz + (c % 2 === 0 ? -0.08 : 0.08));
+          ear.castShadow = true;
+          slotGroup.add(ear);
+        }
+      } else if (rowIdx === 1) {
+        // 2열: 방울토마토 덩굴 & 빨간 열매
+        for (let c = -4; c <= 4; c++) {
+          const cx = c * 0.30;
+          const bush = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.22), leafMat);
+          bush.position.set(cx, 0.35, bz);
+          bush.castShadow = true;
+          slotGroup.add(bush);
+          const t1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), tomatoMat);
+          t1.position.set(cx - 0.07, 0.38, bz + 0.11);
+          slotGroup.add(t1);
+          const t2 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), tomatoMat);
+          t2.position.set(cx + 0.07, 0.44, bz - 0.08);
+          slotGroup.add(t2);
+        }
+      } else {
+        // 3열: 당근 & 양배추 텃밭
+        for (let c = -3; c <= 3; c++) {
+          const cx = bedX + c * 0.25;
+          if (c % 2 === 0) {
+            const carrotTop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 0.08), carrotMat);
+            carrotTop.position.set(cx, 0.24, bz);
+            slotGroup.add(carrotTop);
+            const leaves = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.14), leafMat);
+            leaves.position.set(cx, 0.35, bz);
+            slotGroup.add(leaves);
+          } else {
+            const cab = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), leafDarkMat);
+            cab.position.set(cx, 0.29, bz);
+            cab.castShadow = true;
+            slotGroup.add(cab);
+          }
+        }
+      }
+    });
+
+    // 3. 우측 전면: 수확 나무 상자 (호박·토마토·당근 가득) + 물뿌리개
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.52), woodLightMat);
+    crate.position.set(1.02, 0.25, 0.55);
+    crate.castShadow = true;
+    slotGroup.add(crate);
+    const pump = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), pumpkinMat);
+    pump.position.set(0.88, 0.48, 0.52);
+    slotGroup.add(pump);
+    const pumpStem = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.04), leafDarkMat);
+    pumpStem.position.set(0.88, 0.62, 0.52);
+    slotGroup.add(pumpStem);
+    [
+      [1.12, 0.46, 0.48, tomatoMat],
+      [1.16, 0.46, 0.62, carrotMat],
+      [1.02, 0.47, 0.64, tomatoMat]
+    ].forEach(([vx, vy, vz, mat]) => {
+      const v = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), mat);
+      v.position.set(vx, vy, vz);
+      slotGroup.add(v);
+    });
+
+    // 물뿌리개 (하늘색/양철)
+    const canMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.4 });
+    const canBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.22, 10), canMat);
+    canBody.position.set(0.72, 0.19, 1.05);
+    canBody.castShadow = true;
+    slotGroup.add(canBody);
+    const canSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.22, 8), canMat);
+    canSpout.position.set(0.58, 0.24, 1.05);
+    canSpout.rotation.z = 0.85;
+    slotGroup.add(canSpout);
+
+    // 4. 지하 스마트팜 LED 식물생장등 아치 프레임 + 따뜻한 태양광 조명
+    [-1.45, 1.45].forEach((px) => {
+      [-1.15, 0.85].forEach((pz) => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.85, 0.08), frameMat);
+        pillar.position.set(px, 0.98, pz);
+        slotGroup.add(pillar);
+      });
+    });
+    [-1.15, 0.85].forEach((pz) => {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(2.98, 0.08, 0.08), frameMat);
+      beam.position.set(0, 1.88, pz);
+      slotGroup.add(beam);
+    });
+    [-0.65, 0.65].forEach((lx) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 2.02), growLedMat);
+      bar.position.set(lx, 1.84, -0.15);
+      slotGroup.add(bar);
+    });
+
+    const farmLight = new THREE.PointLight(0xfef08a, 1.15, 6.0);
+    farmLight.position.set(0, 1.72, -0.15);
+    slotGroup.add(farmLight);
+
+    const sign = makeSprite('SMART FARM · 지하 농장', '#86efac', 'rgba(20,83,45,0.92)', 2.4);
+    sign.position.set(0, 2.34, -1.25);
+    slotGroup.add(sign);
+  }
+  const FACILITY_REGISTRY = [ { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearReactor }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
     {
       name: '정수장',
       match: /정수|물|수조|펌프|수력/i,
@@ -1075,7 +1239,7 @@ let damageEffects = []; let gymAnimators = [];
     },
     {
       name: '보급/식량/카페',
-      match: /라면|치킨|식량|식당|카페|빵|피자|농장/i,
+      match: /라면|치킨|식량|식당|카페|빵|피자/i,
       build(slotGroup) {
         const rackMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5, metalness: 0.3 });
         const crateMat = new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.65 });
