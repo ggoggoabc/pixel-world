@@ -1,6 +1,7 @@
 const ZONES_BY_MODE = {
   military: [
     { id: 'm1', name: '지하 창립 벙커', req: 0, color: 0xf59e0b, hex: '#f59e0b', pos: [0, 0, 0], type: 'bunker', cap: 8, cols: 4, rows: 2, startIdx: 0 },
+    { id: 'm0', name: '외곽 야전 전진기지 (긴급 증축)', req: 0, color: 0x38bdf8, hex: '#38bdf8', pos: [0, 0, 20], type: 'field', cap: 999, cols: 5, rows: 2, startIdx: 0, isFieldCamp: true },
     { id: 'm2', name: '지휘소 HQ', req: 100, color: 0xfbbf24, hex: '#fbbf24', pos: [-20, 0, -14], type: 'hq', cap: 12, cols: 4, rows: 3, startIdx: 8 },
     { id: 'm3', name: '1차 방어선', req: 500, color: 0x10b981, hex: '#10b981', pos: [20, 0, -14], type: 'defense', cap: 20, cols: 5, rows: 4, startIdx: 20 },
     { id: 'm4', name: '레이더·격납고', req: 2000, color: 0x06b6d4, hex: '#06b6d4', pos: [-22, 0, 16], type: 'hangar', cap: 25, cols: 5, rows: 5, startIdx: 40 },
@@ -8,12 +9,56 @@ const ZONES_BY_MODE = {
   ],
   civil: [
     { id: 'c1', name: '① 지하 VIP 코어', req: 0, color: 0xfacc15, hex: '#facc15', pos: [0, 6.0, 0], type: 'core', cap: 8, cols: 4, rows: 2, startIdx: 0 },
+    { id: 'c0', name: '지상 임시 작업장 (긴급 증축)', req: 0, color: 0x38bdf8, hex: '#38bdf8', pos: [16, 6.0, 0], type: 'field', cap: 999, cols: 5, rows: 2, startIdx: 0, isFieldCamp: true },
     { id: 'c2', name: '② B1F 기초 구역', req: 100, color: 0xf59e0b, hex: '#f59e0b', pos: [0, 2.2, 0], type: 'b1f', cap: 12, cols: 4, rows: 3, startIdx: 8 },
     { id: 'c3', name: '③ B2F 확장 구역', req: 500, color: 0x10b981, hex: '#10b981', pos: [0, -1.6, 0], type: 'b2f', cap: 20, cols: 5, rows: 4, startIdx: 20 },
     { id: 'c4', name: '④ B3F 심층 플랜트', req: 2000, color: 0x06b6d4, hex: '#06b6d4', pos: [0, -5.4, 0], type: 'b3f', cap: 25, cols: 5, rows: 5, startIdx: 40 },
     { id: 'c5', name: '⑤ B4F 코어 & 지상 방호 돔', req: 5000, color: 0xf97316, hex: '#f97316', pos: [0, -9.2, 0], type: 'dome', cap: 35, cols: 7, rows: 5, startIdx: 65 }
   ]
 };
+
+function getUnlockedBaseCap(mode, members) {
+  const zones = (ZONES_BY_MODE[mode] || []).filter(z => !z.isFieldCamp);
+  let total = 0;
+  for (const z of zones) {
+    if (members >= (z.req || 0)) total += (z.cap || 8);
+  }
+  return Math.max(8, total);
+}
+
+function getZoneItems(zone, state) {
+  const approved = (state.roster || []).filter(isApproved);
+  if (zone.isFieldCamp) {
+    const unlockedCap = getUnlockedBaseCap(state.mode, state.members || 0);
+    return approved.slice(unlockedCap);
+  }
+  const start = zone.startIdx || 0;
+  const cap = zone.cap || 8;
+  return approved.slice(start, start + cap);
+}
+
+function clusterRoster(items, mode, registry) {
+  const map = new Map();
+  const order = [];
+  items.forEach((it, idx) => {
+    const rawLabel = String(getSlotLabel(it, mode) || '').trim();
+    const explicitKey = String(it?.clusterKey || it?.cluster_key || '').trim().toLowerCase();
+    let key = explicitKey;
+    if (!key && Array.isArray(registry)) {
+      const regHit = registry.find((f) => f && f.match && f.match.test(rawLabel));
+      if (regHit) key = 'reg:' + String(regHit.match);
+    }
+    if (!key) key = 'lbl:' + rawLabel.toLowerCase().replace(/\s+/g, '');
+    if (!map.has(key)) {
+      const grp = { key, primary: it, label: rawLabel, members: [it], firstIdx: idx };
+      map.set(key, grp);
+      order.push(grp);
+    } else {
+      map.get(key).members.push(it);
+    }
+  });
+  return order;
+}
 
 function getState() {
   const raw = typeof window.getPixelWorld3DState === 'function' ? window.getPixelWorld3DState() : null;
@@ -24,7 +69,7 @@ function getState() {
 }
 
 const isApproved = (r) => { if (!r) return false; if (r.approved === undefined || r.approved === null || r.approved === '') return true; const v = String(r.approved).trim().toUpperCase(); return !['X', 'FALSE', '0', 'N'].includes(v); };
-const getRole = (r) => r?.role || ''; const getZoneFilled = (z, roster) => { const approved = (roster || []).filter(isApproved); if (approved.some((r) => r && r.zone)) return approved.filter((r) => r.zone === z.id).length; const start = z.startIdx || 0; const cap = z.cap || 8; return Math.max(0, Math.min(cap, approved.length - start)); }; const getHandle = (it, i) => String(it?.id || it?.handle || it?.user || it?.username || it?.name || `unit_${i + 1}`).replace(/^@+/, '');
+const getRole = (r) => r?.role || ''; const getZoneFilled = (z, roster) => { const approved = (roster || []).filter(isApproved); if (z && z.isFieldCamp) { const st = getState(); const baseCap = getUnlockedBaseCap(st.mode, st.members || 0); return Math.max(0, approved.length - baseCap); } if (approved.some((r) => r && r.zone)) return approved.filter((r) => r.zone === z.id).length; const start = z.startIdx || 0; const cap = z.cap || 8; return Math.max(0, Math.min(cap, approved.length - start)); }; const getHandle = (it, i) => String(it?.id || it?.handle || it?.user || it?.username || it?.name || `unit_${i + 1}`).replace(/^@+/, '');
 const getSlotLabel = (it, mode) => it?.facility || it?.item || it?.weapon || it?.keyword || it?.request || it?.label || it?.slotName || (mode === 'civil' ? '방호구역' : '작전슬롯');
 
 async function bootWorld3D() {
@@ -94,7 +139,7 @@ let damageEffects = []; let gymAnimators = [];
     function resetCam() {
       const mode = getState().mode;
       if (currentZone) {
-        const cols = currentZone.cols || 4, rows = currentZone.rows || 2; const hallW = Math.max(24, cols * 5 + 6), hallD = Math.max(16, rows * 4.6 + 6); const span = Math.max(hallW, hallD); camera.position.set(0, Math.max(11, span * 0.45), Math.max(16, span * 0.68)); controls.maxDistance = Math.max(45, span * 2.2);
+        const cols = currentZone.cols || 4, rows = currentZone._dynRows || currentZone.rows || 2; const hallW = Math.max(24, cols * 5 + 6), hallD = Math.max(16, rows * 4.6 + 6); const span = Math.max(hallW, hallD); camera.position.set(0, Math.max(11, span * 0.45), Math.max(16, span * 0.68)); controls.maxDistance = Math.max(45, span * 2.2);
         controls.target.set(0, 1.5, 0);
         controls.maxPolarAngle = Math.PI * 0.48;
       } else if (mode === 'civil') {
@@ -1743,60 +1788,108 @@ let damageEffects = []; let gymAnimators = [];
   }
 
 
-    function makeBunkerTextures() { const wallC = document.createElement('canvas'); wallC.width = 512; wallC.height = 512; const wctx = wallC.getContext('2d'); wctx.fillStyle = '#252b34'; wctx.fillRect(0, 0, 512, 512); for (let i = 0; i < 600; i++) { wctx.fillStyle = i % 2 ? '#1e242c' : '#2d343f'; wctx.fillRect((i * 73) % 512, (i * 137) % 512, 3, 3); } wctx.strokeStyle = '#14181e'; wctx.lineWidth = 4; for (let x = 0; x <= 512; x += 256) { wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, 512); wctx.stroke(); } for (let y = 0; y <= 512; y += 256) { wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(512, y); wctx.stroke(); } wctx.fillStyle = '#475569'; [16, 240, 272, 496].forEach((rx) => [16, 240, 272, 496].forEach((ry) => { wctx.beginPath(); wctx.arc(rx, ry, 3, 0, Math.PI * 2); wctx.fill(); })); const wallTex = new THREE.CanvasTexture(wallC); wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(4, 2); const hazC = document.createElement('canvas'); hazC.width = 256; hazC.height = 64; const hctx = hazC.getContext('2d'); hctx.fillStyle = '#181b20'; hctx.fillRect(0, 0, 256, 64); hctx.fillStyle = '#d9a406'; for (let x = -64; x < 320; x += 48) { hctx.beginPath(); hctx.moveTo(x, 64); hctx.lineTo(x + 24, 64); hctx.lineTo(x + 56, 0); hctx.lineTo(x + 32, 0); hctx.closePath(); hctx.fill(); } const hazardTex = new THREE.CanvasTexture(hazC); hazardTex.wrapS = hazardTex.wrapT = THREE.RepeatWrapping; hazardTex.repeat.set(16, 1); const flrC = document.createElement('canvas'); flrC.width = 512; flrC.height = 512; const fctx = flrC.getContext('2d'); fctx.fillStyle = '#1f252d'; fctx.fillRect(0, 0, 512, 512); for (let gx = 0; gx < 4; gx++) for (let gy = 0; gy < 4; gy++) { if ((gx + gy) % 2 === 0) { fctx.fillStyle = '#242b35'; fctx.fillRect(gx * 128 + 2, gy * 128 + 2, 124, 124); } fctx.fillStyle = '#3b4452'; fctx.fillRect(gx * 128 + 8, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 8, gy * 128 + 116, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 116, 4, 4); } fctx.strokeStyle = '#13171d'; fctx.lineWidth = 3; for (let i = 0; i <= 512; i += 128) { fctx.beginPath(); fctx.moveTo(i, 0); fctx.lineTo(i, 512); fctx.stroke(); fctx.beginPath(); fctx.moveTo(0, i); fctx.lineTo(512, i); fctx.stroke(); } const floorTex = new THREE.CanvasTexture(flrC); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(6, 5); return { wallTex, hazardTex, floorTex }; } function buildBunkerWalls(state, tex, zone, hallW, hallD) { const W = hallW || 24, D = hallD || 18, hw = W / 2, hd = D / 2; const wallMat = new THREE.MeshStandardMaterial({ map: tex.wallTex, roughness: 0.85, metalness: 0.15 }); [[0, 4.5, -hd, W, 9, 0.6], [-hw, 4.5, 0, 0.6, 9, D], [hw, 4.5, 0, 0.6, 9, D]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat); m.position.set(x, y, z); m.receiveShadow = true; worldGroup.add(m); }); const hazMat = new THREE.MeshStandardMaterial({ map: tex.hazardTex, roughness: 0.6, metalness: 0.2 }); [[0, 0.25, -hd + 0.34, W - 0.6, 0.5, 0.08], [-hw + 0.34, 0.25, 0, 0.08, 0.5, D - 0.6], [hw - 0.34, 0.25, 0, 0.08, 0.5, D - 0.6]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hazMat); m.position.set(x, y, z); worldGroup.add(m); }); const pipeMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.4, metalness: 0.75 }); [7.4, 7.8].forEach((py) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, W - 0.8, 10), pipeMat); p.rotation.z = Math.PI / 2; p.position.set(0, py, -hd + 0.45); worldGroup.add(p); }); [-hw + 0.45, hw - 0.45].forEach((px) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, D - 0.8, 10), pipeMat); p.rotation.x = Math.PI / 2; p.position.set(px, 7.4, 0); worldGroup.add(p); }); [-8, -4, 0, 4, 8].forEach((cx) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.75, 0.3), pipeMat); c.position.set(cx, 7.6, -hd + 0.45); worldGroup.add(c); }); const ductMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.6 }); [[0, 8.35, -hd + 0.65, W - 1.2, 0.65, 0.7], [-hw + 0.65, 8.35, 0, 0.7, 0.65, D - 1.2], [hw - 0.65, 8.35, 0, 0.7, 0.65, D - 1.2]].forEach(([x, y, z, w, h, d]) => { const dM = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ductMat); dM.position.set(x, y, z); worldGroup.add(dM); }); [[-hw * 0.7, 6.7, -hd + 0.45, 0], [hw * 0.7, 6.7, -hd + 0.45, 1.5], [-hw + 0.45, 6.7, -3.5, 0.8], [hw - 0.45, 6.7, -3.5, 2.3]].forEach(([wx, wy, wz, phase]) => { const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.26), new THREE.MeshStandardMaterial({ color: 0x1e293b })); base.position.set(wx, wy, wz); worldGroup.add(base); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9, roughness: 0.25 })); bulb.position.set(wx, wy - 0.12, wz); worldGroup.add(bulb); const lgt = new THREE.PointLight(0xef4444, 0.5, 5); lgt.position.set(wx, wy - 0.25, wz); worldGroup.add(lgt); gymAnimators.push({ type: 'bunkerWarning', mesh: bulb, light: lgt, phase }); }); const stC = document.createElement('canvas'); stC.width = 512; stC.height = 128; const sctx = stC.getContext('2d'); sctx.fillStyle = '#1e242c'; sctx.fillRect(0, 0, 512, 128); sctx.strokeStyle = '#64748b'; sctx.lineWidth = 4; sctx.strokeRect(8, 8, 496, 112); sctx.fillStyle = '#cbd5e1'; sctx.font = 'bold 42px monospace'; sctx.textAlign = 'center'; sctx.textBaseline = 'middle'; sctx.fillText((zone && zone.name) ? zone.name : (state && state.mode === 'civil' ? 'VIP CORE · B1' : 'FORTRESS-32 · HQ'), 256, 66); const stM = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(stC), roughness: 0.7 })); stM.position.set(0, 5.4, -hd + 0.33); worldGroup.add(stM); const bdFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 })); bdFrame.position.set(hw - 0.38, 2.2, 0); worldGroup.add(bdFrame); const bdLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.9, 2.8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 })); bdLeaf.position.set(hw - 0.46, 1.98, 0); worldGroup.add(bdLeaf); const bdWheel = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 8, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 })); bdWheel.rotation.y = Math.PI / 2; bdWheel.position.set(hw - 0.64, 2.0, 0.45); worldGroup.add(bdWheel); const bdLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.2), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.1 })); bdLight.position.set(hw - 0.52, 4.55, 0); worldGroup.add(bdLight); const stFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 })); stFrame.position.set(-hw + 0.38, 2.2, 0); worldGroup.add(stFrame); const stVoid = new THREE.Mesh(new THREE.BoxGeometry(0.15, 4.0, 2.6), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 })); stVoid.position.set(-hw + 0.34, 2.0, 0); worldGroup.add(stVoid); for (let si = 0; si < 6; si++) { const step = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })); step.position.set(-hw + 1.5 - si * 0.2, 0.125 + si * 0.28, 0); worldGroup.add(step); } } function buildBunkerStructure(hallW, hallD) { const W = hallW || 24, D = hallD || 18, hw = W / 2, hd = D / 2, pxEdge = hw - 0.65, pzEdge = hd - 0.65; const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 }); [[-pxEdge, -pzEdge], [pxEdge, -pzEdge], [-pxEdge, pzEdge], [pxEdge, pzEdge], [-pxEdge, -hd * 0.35], [-pxEdge, hd * 0.35], [pxEdge, -hd * 0.35], [pxEdge, hd * 0.35], [-hw * 0.46, -pzEdge], [hw * 0.46, -pzEdge]].forEach(([px, pz]) => { [-0.18, 0.18].forEach((dz) => { const fl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.6, 0.1), steelMat); fl.position.set(px, 4.3, pz + dz); worldGroup.add(fl); }); const wb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 8.6, 0.36), steelMat); wb.position.set(px, 4.3, pz); worldGroup.add(wb); }); [-pzEdge, -hd * 0.35, hd * 0.35, pzEdge].forEach((bz) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(W - 0.8, 0.35, 0.35), steelMat); bm.position.set(0, 8.6, bz); worldGroup.add(bm); }); [-pxEdge, -hw * 0.46, hw * 0.46, pxEdge].forEach((bx) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, D - 0.8), steelMat); bm.position.set(bx, 8.6, 0); worldGroup.add(bm); }); const ceil = new THREE.Mesh(new THREE.BoxGeometry(W, 0.35, D), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.2 })); ceil.position.set(0, 8.95, 0); worldGroup.add(ceil); [-hd * 0.35, hd * 0.35].forEach((lz) => { [-hw * 0.42, 0, hw * 0.42].forEach((lx) => { const led = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xe2e8f0, emissiveIntensity: 1.3 })); led.position.set(lx, 8.38, lz); worldGroup.add(led); }); const pl = new THREE.PointLight(0xdbeafe, 0.5, Math.max(16, W * 0.7)); pl.position.set(0, 8.0, lz); worldGroup.add(pl); }); } function buildBunkerFloor(tex, hallW, hallD, slotPositions) { const W = hallW || 24, D = hallD || 18; const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), new THREE.MeshStandardMaterial({ map: tex.floorTex, roughness: 0.85, metalness: 0.15 })); floor.position.y = -0.25; floor.receiveShadow = true; worldGroup.add(floor); const yMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 }); [-0.7, 0.1].forEach((yz) => { const l = new THREE.Mesh(new THREE.BoxGeometry(W - 4, 0.015, 0.08), yMat); l.position.set(0, 0.01, yz); worldGroup.add(l); }); [-0.45, 0.45].forEach((yx) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, Math.max(6, D - 7)), yMat); l.position.set(yx, 0.01, -1.2); worldGroup.add(l); }); [-5, 0, 5].forEach((dx) => { const pit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.5), new THREE.MeshStandardMaterial({ color: 0x090d16 })); pit.position.set(dx, 0.008, -0.3); worldGroup.add(pit); for (let gi = -2; gi <= 2; gi++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.46), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 })); bar.position.set(dx + gi * 0.26, 0.014, -0.3); worldGroup.add(bar); } }); const fMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }); const cMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }); const slots = (slotPositions && slotPositions.length) ? slotPositions : Array.from({ length: 8 }, (_, i) => [((i % 4) - 1.5) * 5, i < 4 ? -3.8 : 3.2]); slots.forEach(([sx, sz]) => { [[0, -1.5, 3.6, 0.06], [0, 1.5, 3.6, 0.06], [-1.8, 0, 0.06, 3.0], [1.8, 0, 0.06, 3.0]].forEach(([ox, oz, w, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.015, d), fMat); b.position.set(sx + ox, 0.012, sz + oz); worldGroup.add(b); }); [[-1.75, -1.45], [1.75, -1.45], [-1.75, 1.45], [1.75, 1.45]].forEach(([cx, cz]) => { const cm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.2), cMat); cm.position.set(sx + cx, 0.015, sz + cz); worldGroup.add(cm); }); }); } function buildBunkerShell(state, zone, hallW, hallD, slotPositions) { const tex = makeBunkerTextures(); buildBunkerWalls(state, tex, zone, hallW, hallD); buildBunkerStructure(hallW, hallD); buildBunkerFloor(tex, hallW, hallD, slotPositions); } function buildInterior(zone, state) { const cols = zone.cols || 4, rows = zone.rows || 2, cap = zone.cap || 8; const hallW = Math.max(24, cols * 5 + 6), hallD = Math.max(16, rows * 4.6 + 6); const slotPositions = []; for (let r = 0; r < rows; r++) { for (let c = 0; c < cols; c++) { const p = [(c - (cols - 1) / 2) * 5, (r - (rows - 1) / 2) * 4.6]; p.x = p[0]; p.z = p[1]; slotPositions.push(p); } } buildBunkerShell(state, zone, hallW, hallD, slotPositions);
-         const title = makeSprite(`${zone.name} 내부 · ${state.members.toLocaleString()}명`, zone.hex, 'rgba(15,23,42,0.95)', 6);
+    function makeBunkerTextures() { const wallC = document.createElement('canvas'); wallC.width = 512; wallC.height = 512; const wctx = wallC.getContext('2d'); wctx.fillStyle = '#252b34'; wctx.fillRect(0, 0, 512, 512); for (let i = 0; i < 600; i++) { wctx.fillStyle = i % 2 ? '#1e242c' : '#2d343f'; wctx.fillRect((i * 73) % 512, (i * 137) % 512, 3, 3); } wctx.strokeStyle = '#14181e'; wctx.lineWidth = 4; for (let x = 0; x <= 512; x += 256) { wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, 512); wctx.stroke(); } for (let y = 0; y <= 512; y += 256) { wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(512, y); wctx.stroke(); } wctx.fillStyle = '#475569'; [16, 240, 272, 496].forEach((rx) => [16, 240, 272, 496].forEach((ry) => { wctx.beginPath(); wctx.arc(rx, ry, 3, 0, Math.PI * 2); wctx.fill(); })); const wallTex = new THREE.CanvasTexture(wallC); wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(4, 2); const hazC = document.createElement('canvas'); hazC.width = 256; hazC.height = 64; const hctx = hazC.getContext('2d'); hctx.fillStyle = '#181b20'; hctx.fillRect(0, 0, 256, 64); hctx.fillStyle = '#d9a406'; for (let x = -64; x < 320; x += 48) { hctx.beginPath(); hctx.moveTo(x, 64); hctx.lineTo(x + 24, 64); hctx.lineTo(x + 56, 0); hctx.lineTo(x + 32, 0); hctx.closePath(); hctx.fill(); } const hazardTex = new THREE.CanvasTexture(hazC); hazardTex.wrapS = hazardTex.wrapT = THREE.RepeatWrapping; hazardTex.repeat.set(16, 1); const flrC = document.createElement('canvas'); flrC.width = 512; flrC.height = 512; const fctx = flrC.getContext('2d'); fctx.fillStyle = '#1f252d'; fctx.fillRect(0, 0, 512, 512); for (let gx = 0; gx < 4; gx++) for (let gy = 0; gy < 4; gy++) { if ((gx + gy) % 2 === 0) { fctx.fillStyle = '#242b35'; fctx.fillRect(gx * 128 + 2, gy * 128 + 2, 124, 124); } fctx.fillStyle = '#3b4452'; fctx.fillRect(gx * 128 + 8, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 8, gy * 128 + 116, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 116, 4, 4); } fctx.strokeStyle = '#13171d'; fctx.lineWidth = 3; for (let i = 0; i <= 512; i += 128) { fctx.beginPath(); fctx.moveTo(i, 0); fctx.lineTo(i, 512); fctx.stroke(); fctx.beginPath(); fctx.moveTo(0, i); fctx.lineTo(512, i); fctx.stroke(); } const floorTex = new THREE.CanvasTexture(flrC); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(6, 5); return { wallTex, hazardTex, floorTex }; } function buildBunkerWalls(state, tex, zone, hallW, hallD) { const W = hallW || 24, D = hallD || 18, hw = W / 2, hd = D / 2; const wallMat = new THREE.MeshStandardMaterial({ map: tex.wallTex, roughness: 0.85, metalness: 0.15 }); [[0, 4.5, -hd, W, 9, 0.6], [-hw, 4.5, 0, 0.6, 9, D], [hw, 4.5, 0, 0.6, 9, D]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat); m.position.set(x, y, z); m.receiveShadow = true; worldGroup.add(m); }); const hazMat = new THREE.MeshStandardMaterial({ map: tex.hazardTex, roughness: 0.6, metalness: 0.2 }); [[0, 0.25, -hd + 0.34, W - 0.6, 0.5, 0.08], [-hw + 0.34, 0.25, 0, 0.08, 0.5, D - 0.6], [hw - 0.34, 0.25, 0, 0.08, 0.5, D - 0.6]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hazMat); m.position.set(x, y, z); worldGroup.add(m); }); const pipeMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.4, metalness: 0.75 }); [7.4, 7.8].forEach((py) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, W - 0.8, 10), pipeMat); p.rotation.z = Math.PI / 2; p.position.set(0, py, -hd + 0.45); worldGroup.add(p); }); [-hw + 0.45, hw - 0.45].forEach((px) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, D - 0.8, 10), pipeMat); p.rotation.x = Math.PI / 2; p.position.set(px, 7.4, 0); worldGroup.add(p); }); [-8, -4, 0, 4, 8].forEach((cx) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.75, 0.3), pipeMat); c.position.set(cx, 7.6, -hd + 0.45); worldGroup.add(c); }); const ductMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.6 }); [[0, 8.35, -hd + 0.65, W - 1.2, 0.65, 0.7], [-hw + 0.65, 8.35, 0, 0.7, 0.65, D - 1.2], [hw - 0.65, 8.35, 0, 0.7, 0.65, D - 1.2]].forEach(([x, y, z, w, h, d]) => { const dM = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ductMat); dM.position.set(x, y, z); worldGroup.add(dM); }); [[-hw * 0.7, 6.7, -hd + 0.45, 0], [hw * 0.7, 6.7, -hd + 0.45, 1.5], [-hw + 0.45, 6.7, -3.5, 0.8], [hw - 0.45, 6.7, -3.5, 2.3]].forEach(([wx, wy, wz, phase]) => { const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.26), new THREE.MeshStandardMaterial({ color: 0x1e293b })); base.position.set(wx, wy, wz); worldGroup.add(base); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9, roughness: 0.25 })); bulb.position.set(wx, wy - 0.12, wz); worldGroup.add(bulb); const lgt = new THREE.PointLight(0xef4444, 0.5, 5); lgt.position.set(wx, wy - 0.25, wz); worldGroup.add(lgt); gymAnimators.push({ type: 'bunkerWarning', mesh: bulb, light: lgt, phase }); }); const stC = document.createElement('canvas'); stC.width = 512; stC.height = 128; const sctx = stC.getContext('2d'); sctx.fillStyle = '#1e242c'; sctx.fillRect(0, 0, 512, 128); sctx.strokeStyle = '#64748b'; sctx.lineWidth = 4; sctx.strokeRect(8, 8, 496, 112); sctx.fillStyle = '#cbd5e1'; sctx.font = 'bold 42px monospace'; sctx.textAlign = 'center'; sctx.textBaseline = 'middle'; sctx.fillText((zone && zone.name) ? zone.name : (state && state.mode === 'civil' ? 'VIP CORE · B1' : 'FORTRESS-32 · HQ'), 256, 66); const stM = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(stC), roughness: 0.7 })); stM.position.set(0, 5.4, -hd + 0.33); worldGroup.add(stM); const bdFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 })); bdFrame.position.set(hw - 0.38, 2.2, 0); worldGroup.add(bdFrame); const bdLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.9, 2.8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 })); bdLeaf.position.set(hw - 0.46, 1.98, 0); worldGroup.add(bdLeaf); const bdWheel = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 8, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 })); bdWheel.rotation.y = Math.PI / 2; bdWheel.position.set(hw - 0.64, 2.0, 0.45); worldGroup.add(bdWheel); const bdLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.2), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.1 })); bdLight.position.set(hw - 0.52, 4.55, 0); worldGroup.add(bdLight); const stFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 })); stFrame.position.set(-hw + 0.38, 2.2, 0); worldGroup.add(stFrame); const stVoid = new THREE.Mesh(new THREE.BoxGeometry(0.15, 4.0, 2.6), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 })); stVoid.position.set(-hw + 0.34, 2.0, 0); worldGroup.add(stVoid); for (let si = 0; si < 6; si++) { const step = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })); step.position.set(-hw + 1.5 - si * 0.2, 0.125 + si * 0.28, 0); worldGroup.add(step); } } function buildBunkerStructure(hallW, hallD) { const W = hallW || 24, D = hallD || 18, hw = W / 2, hd = D / 2, pxEdge = hw - 0.65, pzEdge = hd - 0.65; const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 }); [[-pxEdge, -pzEdge], [pxEdge, -pzEdge], [-pxEdge, pzEdge], [pxEdge, pzEdge], [-pxEdge, -hd * 0.35], [-pxEdge, hd * 0.35], [pxEdge, -hd * 0.35], [pxEdge, hd * 0.35], [-hw * 0.46, -pzEdge], [hw * 0.46, -pzEdge]].forEach(([px, pz]) => { [-0.18, 0.18].forEach((dz) => { const fl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.6, 0.1), steelMat); fl.position.set(px, 4.3, pz + dz); worldGroup.add(fl); }); const wb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 8.6, 0.36), steelMat); wb.position.set(px, 4.3, pz); worldGroup.add(wb); }); [-pzEdge, -hd * 0.35, hd * 0.35, pzEdge].forEach((bz) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(W - 0.8, 0.35, 0.35), steelMat); bm.position.set(0, 8.6, bz); worldGroup.add(bm); }); [-pxEdge, -hw * 0.46, hw * 0.46, pxEdge].forEach((bx) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, D - 0.8), steelMat); bm.position.set(bx, 8.6, 0); worldGroup.add(bm); }); const ceil = new THREE.Mesh(new THREE.BoxGeometry(W, 0.35, D), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.2 })); ceil.position.set(0, 8.95, 0); worldGroup.add(ceil); [-hd * 0.35, hd * 0.35].forEach((lz) => { [-hw * 0.42, 0, hw * 0.42].forEach((lx) => { const led = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xe2e8f0, emissiveIntensity: 1.3 })); led.position.set(lx, 8.38, lz); worldGroup.add(led); }); const pl = new THREE.PointLight(0xdbeafe, 0.5, Math.max(16, W * 0.7)); pl.position.set(0, 8.0, lz); worldGroup.add(pl); }); } function buildBunkerFloor(tex, hallW, hallD, slotPositions) { const W = hallW || 24, D = hallD || 18; const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), new THREE.MeshStandardMaterial({ map: tex.floorTex, roughness: 0.85, metalness: 0.15 })); floor.position.y = -0.25; floor.receiveShadow = true; worldGroup.add(floor); const yMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 }); [-0.7, 0.1].forEach((yz) => { const l = new THREE.Mesh(new THREE.BoxGeometry(W - 4, 0.015, 0.08), yMat); l.position.set(0, 0.01, yz); worldGroup.add(l); }); [-0.45, 0.45].forEach((yx) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, Math.max(6, D - 7)), yMat); l.position.set(yx, 0.01, -1.2); worldGroup.add(l); }); [-5, 0, 5].forEach((dx) => { const pit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.5), new THREE.MeshStandardMaterial({ color: 0x090d16 })); pit.position.set(dx, 0.008, -0.3); worldGroup.add(pit); for (let gi = -2; gi <= 2; gi++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.46), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 })); bar.position.set(dx + gi * 0.26, 0.014, -0.3); worldGroup.add(bar); } }); const fMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }); const cMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }); const slots = (slotPositions && slotPositions.length) ? slotPositions : Array.from({ length: 8 }, (_, i) => [((i % 4) - 1.5) * 5, i < 4 ? -3.8 : 3.2]); slots.forEach(([sx, sz]) => { [[0, -1.5, 3.6, 0.06], [0, 1.5, 3.6, 0.06], [-1.8, 0, 0.06, 3.0], [1.8, 0, 0.06, 3.0]].forEach(([ox, oz, w, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.015, d), fMat); b.position.set(sx + ox, 0.012, sz + oz); worldGroup.add(b); }); [[-1.75, -1.45], [1.75, -1.45], [-1.75, 1.45], [1.75, 1.45]].forEach(([cx, cz]) => { const cm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.2), cMat); cm.position.set(sx + cx, 0.015, sz + cz); worldGroup.add(cm); }); }); } function buildBunkerShell(state, zone, hallW, hallD, slotPositions) { const tex = makeBunkerTextures(); buildBunkerWalls(state, tex, zone, hallW, hallD); buildBunkerStructure(hallW, hallD); buildBunkerFloor(tex, hallW, hallD, slotPositions); } function buildInterior(zone, state) {
+      const zoneApproved = getZoneItems(zone, state);
+      const clusters = clusterRoster(zoneApproved, state.mode, FACILITY_REGISTRY);
+      const cols = zone.cols || 4;
+      const baseSlots = zone.isFieldCamp ? Math.max(10, clusters.length) : Math.max(zone.cap || 8, clusters.length);
+      const rows = Math.max(zone.rows || 2, Math.ceil(baseSlots / cols));
+      zone._dynRows = rows;
+      const cap = cols * rows;
+      const hallW = Math.max(24, cols * 5 + 6), hallD = Math.max(16, rows * 4.6 + 6);
+      const slotPositions = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = [(c - (cols - 1) / 2) * 5, (r - (rows - 1) / 2) * 4.6];
+          p.x = p[0]; p.z = p[1];
+          slotPositions.push(p);
+        }
+      }
+      buildBunkerShell(state, zone, hallW, hallD, slotPositions);
+      const title = makeSprite(`${zone.name} 내부 · ${zoneApproved.length}명 배치 (${clusters.length}동)`, zone.hex, 'rgba(15,23,42,0.95)', 6);
       title.position.set(0, 7.2, -hallD / 2 + 0.7);
       worldGroup.add(title);
 
-      const approved = state.roster.filter(isApproved); const zoneApproved = approved.slice(zone.startIdx || 0, (zone.startIdx || 0) + cap);
-      zoneApproved.forEach((it, i) => { if (i >= slotPositions.length) return; const x = slotPositions[i].x; const z = slotPositions[i].z;
-            const slotGroup = new THREE.Group();
-      slotGroup.position.set(x, 0, z);
-         const slotName = getSlotLabel(it, state.mode);
+      clusters.forEach((grp, i) => {
+        if (i >= slotPositions.length) return;
+        const it = grp.primary;
+        const x = slotPositions[i].x; const z = slotPositions[i].z;
+        const isCluster = grp.members.length >= 2;
+        const slotGroup = new THREE.Group();
+        slotGroup.position.set(x, 0, z);
+        if (isCluster) slotGroup.scale.setScalar(1.38);
+        const slotName = grp.label || getSlotLabel(it, state.mode);
         const entry = FACILITY_REGISTRY.find((f) => f.match.test(slotName));
-      const _status = String(it?.status || '').trim(); const _isBroken = _status === '파손'; const _handle = getHandle(it, i); const _role = String(it?.role || '').trim(); const ctx = { x, z, mode: state.mode, isBroken: _isBroken, status: _status, handle: _handle, role: _role, slotName, it, i, zone, state };
-      if (entry) {
-        entry.build(slotGroup, ctx);
-      } else {
-        buildDefaultFacility(slotGroup, ctx);
-      }
-      worldGroup.add(slotGroup);
+        const _status = String(it?.status || '').trim(); const _isBroken = _status === '파손'; const _handle = getHandle(it, i); const _role = String(it?.role || '').trim();
+        const ctx = { x, z, mode: state.mode, isBroken: _isBroken, status: _status, handle: _handle, role: _role, slotName, it, i, zone, state, isCluster, memberCount: grp.members.length };
+        if (entry) {
+          entry.build(slotGroup, ctx);
+        } else {
+          buildDefaultFacility(slotGroup, ctx);
+        }
+        worldGroup.add(slotGroup);
 
-      const status = String(it?.status || '').trim();
-      const handleText = '@' + String(getHandle(it, i)).replace(/^@/, '');
-      const facilityLabel = getSlotLabel(it, state.mode);
-      const normKey = handleText.replace(/^@+/, '').toLowerCase();
-      slotFocusMap[normKey] = { x, z, zone, handle: handleText, facility: facilityLabel };
-      let slotLbl;
-      if (status === '파손') {
-        applyDamageEffect(slotGroup, x, z);
-        slotLbl = makeSprite(`⚠️ [파손] ${handleText} · ${facilityLabel}`, '#f87171', 'rgba(69,10,10,0.92)', 3.5);
-      } else if (status === 'MVP') {
-        const mvpRing = new THREE.Mesh(
-          new THREE.RingGeometry(1.78, 2.08, 24),
-          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.95, side: THREE.DoubleSide })
-        );
-        mvpRing.rotation.x = -Math.PI / 2;
-        mvpRing.position.set(x, 0.19, z);
-        worldGroup.add(mvpRing);
-        const mvpLight = new THREE.PointLight(0xfacc15, 1.3, 6.5);
-        mvpLight.position.set(x, 2.4, z);
-        worldGroup.add(mvpLight);
-        slotLbl = makeSprite(`★ [MVP] ${handleText} · ${facilityLabel}`, '#facc15', 'rgba(66,32,6,0.92)', 3.5);
-      } else if (status === '생존') {
-        slotLbl = makeSprite(`[생존] ${handleText} · ${facilityLabel}`, '#4ade80', 'rgba(5,46,22,0.90)', 3.3);
-      } else {
-        slotLbl = makeSprite(`${handleText} · ${facilityLabel}`, zone.hex, 'rgba(2,6,23,0.88)', 3.2);
-      }
-      
-        slotLbl.position.set(x, 2.4, z - 0.25);
+        const status = String(it?.status || '').trim();
+        const coHandles = grp.members.map((m, mi) => '@' + String(getHandle(m, mi)).replace(/^@/, ''));
+        const handleText = coHandles[0];
+        const facilityLabel = slotName;
+        coHandles.forEach((chStr) => {
+          const normKey = chStr.replace(/^@+/, '').toLowerCase();
+          slotFocusMap[normKey] = { x, z, zone, handle: chStr, facility: facilityLabel, coDesigners: coHandles, isCluster };
+        });
+
+        let slotLbl;
+        if (isCluster) {
+          const clRing = new THREE.Mesh(
+            new THREE.RingGeometry(2.05, 2.35, 28),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.85, side: THREE.DoubleSide })
+          );
+          clRing.rotation.x = -Math.PI / 2;
+          clRing.position.set(x, 0.18, z);
+          worldGroup.add(clRing);
+          const previewIds = coHandles.slice(0, 2).join(', ') + (coHandles.length > 2 ? ` 외 ${coHandles.length - 2}명` : '');
+          slotLbl = makeSprite(`★ [합동 ${coHandles.length}명] ${facilityLabel} · ${previewIds}`, '#fde047', 'rgba(30,27,75,0.94)', 3.8);
+        } else if (status === '파손') {
+          applyDamageEffect(slotGroup, x, z);
+          slotLbl = makeSprite(`⚠️ [파손] ${handleText} · ${facilityLabel}`, '#f87171', 'rgba(69,10,10,0.92)', 3.5);
+        } else if (status === 'MVP') {
+          const mvpRing = new THREE.Mesh(
+            new THREE.RingGeometry(1.78, 2.08, 24),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.95, side: THREE.DoubleSide })
+          );
+          mvpRing.rotation.x = -Math.PI / 2;
+          mvpRing.position.set(x, 0.19, z);
+          worldGroup.add(mvpRing);
+          const mvpLight = new THREE.PointLight(0xfacc15, 1.3, 6.5);
+          mvpLight.position.set(x, 2.4, z);
+          worldGroup.add(mvpLight);
+          slotLbl = makeSprite(`★ [MVP] ${handleText} · ${facilityLabel}`, '#facc15', 'rgba(66,32,6,0.92)', 3.5);
+        } else if (status === '생존') {
+          slotLbl = makeSprite(`[생존] ${handleText} · ${facilityLabel}`, '#4ade80', 'rgba(5,46,22,0.90)', 3.3);
+        } else {
+          slotLbl = makeSprite(`${handleText} · ${facilityLabel}`, zone.hex, 'rgba(2,6,23,0.88)', 3.2);
+        }
+
+        slotLbl.position.set(x, isCluster ? 3.05 : 2.4, z - 0.25);
         worldGroup.add(slotLbl);
 
-        const ch = makeVoxelPerson(_handle, state.mode, { colorHex: zone.color, tag: handleText, index: i, role: _role, slotName: facilityLabel }); if (/원자력|원자로|핵/i.test(String(_role) + ' ' + String(facilityLabel))) { gymAnimators.push({ type: 'nuclearInspect', mesh: ch, phase: i * 1.1 }); }
-        ch.position.set(x, 0, z + 1.15);
-        ch.rotation.y = Math.PI;
-        worldGroup.add(ch);
-walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3) * 0.15, phase: i * 1.4, horizontal: true }); }); for (let i = zoneApproved.length; i < cap && i < slotPositions.length; i++) { const x = slotPositions[i].x; const z = slotPositions[i].z; const emptyMat = new THREE.MeshBasicMaterial({ color: zone.color, wireframe: true, transparent: true, opacity: 0.35 }); const emptyBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 2.8), emptyMat); emptyBox.position.set(x, 0.75, z); worldGroup.add(emptyBox); const emptyText = state.mode === 'military' ? '[빈 무기 거치대 · 댓글 모집중]' : '[빈 시설 슬롯 · 댓글 모집중]'; const emptyLbl = makeSprite(emptyText, zone.hex, 'rgba(15,23,42,0.85)', 3.2); emptyLbl.position.set(x, 2.1, z); worldGroup.add(emptyLbl); }
+        const repCount = isCluster ? Math.min(3, grp.members.length) : 1;
+        for (let ri = 0; ri < repCount; ri++) {
+          const rm = grp.members[ri];
+          const rHandle = getHandle(rm, i + ri);
+          const rTag = '@' + String(rHandle).replace(/^@/, '');
+          const rRole = String(rm?.role || '').trim();
+          const ox = x + (repCount > 1 ? (ri - (repCount - 1) / 2) * 1.15 : 0);
+          const oz = z + (isCluster ? 1.55 : 1.15);
+          const ch = makeVoxelPerson(rHandle, state.mode, { colorHex: zone.color, tag: rTag, index: i + ri, role: rRole, slotName: facilityLabel });
+          if (/원자력|원자로|핵/i.test(String(rRole) + ' ' + String(facilityLabel))) { gymAnimators.push({ type: 'nuclearInspect', mesh: ch, phase: (i + ri) * 1.1 }); }
+          ch.position.set(ox, 0, oz);
+          ch.rotation.y = Math.PI;
+          worldGroup.add(ch);
+          walkers.push({ group: ch, ox, oz, range: isCluster ? 0.65 : 1.1, speed: 0.75 + ((i + ri) % 3) * 0.15, phase: (i + ri) * 1.4, horizontal: true });
+        }
+      });
+      for (let i = clusters.length; i < cap && i < slotPositions.length; i++) { const x = slotPositions[i].x; const z = slotPositions[i].z; const emptyMat = new THREE.MeshBasicMaterial({ color: zone.color, wireframe: true, transparent: true, opacity: 0.35 }); const emptyBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 2.8), emptyMat); emptyBox.position.set(x, 0.75, z); worldGroup.add(emptyBox); const emptyText = state.mode === 'military' ? '[빈 무기 거치대 · 댓글 모집중]' : '[빈 시설 슬롯 · 댓글 모집중]'; const emptyLbl = makeSprite(emptyText, zone.hex, 'rgba(15,23,42,0.85)', 3.2); emptyLbl.position.set(x, 2.1, z); worldGroup.add(emptyLbl); }
 
       if (state.mode === 'civil' && zone.id === 'c1') {
         // 1. VIP 코어 후면 벽 환기구 (고양이가 들어온 통로)
@@ -2098,14 +2191,21 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
       if (!zones.length) return false;
       const approved = (st.roster || []).filter(isApproved);
       const matchIdx = approved.findIndex((it, idx) => String(getHandle(it, idx)).replace(/^@+/, '').toLowerCase() === norm);
+      const unlockedCap = getUnlockedBaseCap(st.mode, st.members || 0);
+      const fieldZone = zones.find((z) => z.isFieldCamp);
       let targetZone = zones[0];
       if (matchIdx >= 0) {
-        for (const z of zones) {
-          const zStart = z.startIdx || 0;
-          const zCap = (z.cols || 4) * (z.rows || 2);
-          if (matchIdx >= zStart && matchIdx < zStart + zCap) {
-            targetZone = z;
-            break;
+        if (matchIdx >= unlockedCap && fieldZone) {
+          targetZone = fieldZone;
+        } else {
+          for (const z of zones) {
+            if (z.isFieldCamp) continue;
+            const zStart = z.startIdx || 0;
+            const zCap = z.cap || ((z.cols || 4) * (z.rows || 2));
+            if (matchIdx >= zStart && matchIdx < zStart + zCap) {
+              targetZone = z;
+              break;
+            }
           }
         }
       }
@@ -2118,6 +2218,9 @@ walkers.push({ group: ch, ox: x, oz: z + 1.15, range: 1.1, speed: 0.75 + (i % 3)
             targetLook: new THREE.Vector3(hit.x, 1.4, hit.z),
             onDone: null
           };
+          if (hit.isCluster && typeof window.showGridToast === 'function') {
+            window.showGridToast(`★ [합동 ${hit.coDesigners.length}명] ${hit.facility}: ${hit.coDesigners.join(', ')}`);
+          }
           return true;
         }
         resetCam();

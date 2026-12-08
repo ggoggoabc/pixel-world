@@ -356,6 +356,7 @@
         <p id="gridSubNotice" class="muted" style="margin:0 0 10px 0;font-size:12px;line-height:1.5;color:#cbd5e1;"></p><div id="gridLegend" class="grid-legend"></div>
         <div id="pixelLightGrid" class="pixel-light-grid max-w-[440px] mx-auto"></div>
         <div id="gridCellInfo" class="grid-cell-info">점등된 칸을 클릭하면 배정 정보(#001 @아이디 · 시설/무기 · 직책)가 표시됩니다.</div>
+        <div id="gridOverflowBadge" class="hidden" style="margin-top:8px;padding:8px 10px;border-radius:6px;background:rgba(56,189,248,0.12);border:1px solid #38bdf8;color:#bae6fd;font-size:12px;font-weight:700;text-align:center;"></div>
       </div>
       <div class="pixel-box">
         <div id="missionPromptBanner" class="pw-mission-banner"><span class="font-pixel" style="font-size:10px;padding:3px 7px;background:#020617;border:1px solid var(--accent);color:var(--accent);">📢 이번 주 모집 테마</span><span id="missionPromptText" style="font-size:13px;font-weight:900;color:#f8fafc;">B1 기초 구역 모집 중! 원하는 생존 시설을 신청하세요.</span></div><h3 style="margin:0 0 4px 0;font-size:15px;font-weight:900;">⚡ 3초 원클릭 시설·무기 신청</h3> <div id="quickApplyFormArea">
@@ -369,9 +370,13 @@
       </div>
       <div id="gridToast" class="grid-toast hidden"></div>
       <div class="pixel-box">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-          <h3 style="margin:0;font-size:15px;font-weight:900;">📋 채택된 시설·무기 명단 (웹 신청·릴스 댓글 선정 기준)</h3>
-          <span id="rosterCountBadge" style="font-size:11px;font-weight:800;padding:3px 8px;background:#020617;border:1px solid #475569;color:#cbd5e1;">0건 채택</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <h3 style="margin:0;font-size:15px;font-weight:900;">📋 시설·무기 명단 &amp; 착공 대기열</h3>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button id="btnRosterDone" type="button" class="pixel-btn btn-accent" style="padding:5px 10px;font-size:11px;cursor:pointer;">✅ 완공·배치 (<span id="rosterCountNum">0</span>)</button>
+            <button id="btnRosterQueue" type="button" class="pixel-btn" style="padding:5px 10px;font-size:11px;cursor:pointer;">🚧 착공 대기열 (<span id="queueCountNum">0</span>)</button>
+            <span id="rosterCountBadge" class="hidden" style="font-size:11px;font-weight:800;padding:3px 8px;background:#020617;border:1px solid #475569;color:#cbd5e1;">0건 채택</span>
+          </div>
         </div>
         <div id="rosterList"></div>
       </div>
@@ -450,6 +455,7 @@
           { handle: '@k_xg.on', item: '편의점', role: '편의점 점장' },
           { handle: '@is_this_gyu', item: '건담 격납고', role: '격납고 정비관' }
         ],
+        queue: [],
         rankings: []
       },
       military: {
@@ -462,6 +468,7 @@
         notice: '🎯 요새-32 정식 개방! 팔로우하면 방어 초소에 불이 켜지고, 댓글에 원하는 무기를 남기면 직접 배치해 드립니다!',
         missionPrompt: '요새-32 1호 선발대원 모집 중! @pixel.tactical 최신 릴스 댓글로 배치할 무기를 남겨주세요.',
         roster: [],
+        queue: [],
         rankings: []
       }
     };
@@ -565,23 +572,46 @@ async function loadGoogleSheetsData() {
           const idxItem = headers.indexOf('item');
           const idxRole = headers.indexOf('role');
           const idxApproved = headers.indexOf('approved');
+          const idxFollower = headers.indexOf('is_follower');
+          const idxCluster = headers.indexOf('cluster_key');
+          const idxStage = headers.indexOf('queue_stage');
           const civilList = [];
           const militaryList = [];
+          const civilQueue = [];
+          const militaryQueue = [];
           for (let i = 1; i < rows.length; i++) {
             const r = rows[i];
-            const approved = (idxApproved >= 0 ? (r[idxApproved] || '') : '').trim().toUpperCase();
-            if (!['O', 'Y', 'TRUE', '1'].includes(approved)) continue;
             const mode = (idxMode >= 0 ? (r[idxMode] || '') : '').trim().toLowerCase();
+            if (mode !== 'civil' && mode !== 'military') continue;
+            const rawHandle = (idxHandle >= 0 ? (r[idxHandle] || '').trim() : '');
+            if (!rawHandle) continue;
+            const approved = (idxApproved >= 0 ? (r[idxApproved] || '') : '').trim().toUpperCase();
+            const isFollower = idxFollower >= 0 && ['O', 'Y', 'TRUE', '1'].includes(String(r[idxFollower] || '').trim().toUpperCase());
+            const clusterKey = idxCluster >= 0 ? String(r[idxCluster] || '').trim() : '';
+            const queueStage = idxStage >= 0 ? String(r[idxStage] || '').trim() : '';
             const entry = {
-              id: (h => h ? (h.startsWith('@') ? h : '@' + h) : '')(idxHandle >= 0 ? (r[idxHandle] || '').trim() : ''),
+              id: rawHandle.startsWith('@') ? rawHandle : '@' + rawHandle,
               facility: idxItem >= 0 ? (r[idxItem] || '') : '',
-              role: idxRole >= 0 ? (r[idxRole] || '') : '', status: (String((headers.indexOf('status') >= 0 ? r[headers.indexOf('status')] : r[6]) || '').trim() || '정상')
+              role: idxRole >= 0 ? (r[idxRole] || '') : '',
+              status: (String((headers.indexOf('status') >= 0 ? r[headers.indexOf('status')] : r[6]) || '').trim() || '정상'),
+              isFollower,
+              clusterKey,
+              queueStage
             };
-            if (mode === 'civil') civilList.push(entry);
-            else if (mode === 'military') militaryList.push(entry);
+            const isOk = ['O', 'Y', 'TRUE', '1'].includes(approved);
+            if (isOk) {
+              if (mode === 'civil') civilList.push(entry);
+              else militaryList.push(entry);
+            } else if (!['X', 'REJECTED', '반려'].includes(approved)) {
+              if (mode === 'civil') civilQueue.push(entry);
+              else militaryQueue.push(entry);
+            }
           }
+          const sortQueue = (arr) => arr.sort((a, b) => (b.isFollower ? 1 : 0) - (a.isFollower ? 1 : 0));
           ADMIN_CONFIG.civil.roster = civilList;
           ADMIN_CONFIG.military.roster = militaryList;
+          ADMIN_CONFIG.civil.queue = sortQueue(civilQueue);
+          ADMIN_CONFIG.military.queue = sortQueue(militaryQueue);
         }
       }
     }
@@ -820,12 +850,39 @@ bannerEl.style.display = 'none';
       updatePassCard(); if (typeof window.renderHallOfFame === 'function') window.renderHallOfFame();
     }
 
+    let currentRosterSubTab = 'done';
     function renderRoster() {
       const roster = Array.isArray(ADMIN_CONFIG[currentMode].roster) ? ADMIN_CONFIG[currentMode].roster : [];
+      const queue = Array.isArray(ADMIN_CONFIG[currentMode].queue) ? ADMIN_CONFIG[currentMode].queue : [];
       const listEl = document.getElementById('rosterList');
       const countBadge = document.getElementById('rosterCountBadge');
-      if (countBadge) countBadge.textContent = `${roster.length}건 채택`;
+      const doneNum = document.getElementById('rosterCountNum');
+      const queueNum = document.getElementById('queueCountNum');
+      const btnDone = document.getElementById('btnRosterDone');
+      const btnQueue = document.getElementById('btnRosterQueue');
+      if (countBadge) countBadge.textContent = `${roster.length}건 채택 · 대기 ${queue.length}건`;
+      if (doneNum) doneNum.textContent = String(roster.length);
+      if (queueNum) queueNum.textContent = String(queue.length);
+      if (btnDone) btnDone.className = currentRosterSubTab === 'done' ? 'pixel-btn btn-accent' : 'pixel-btn';
+      if (btnQueue) btnQueue.className = currentRosterSubTab === 'queue' ? 'pixel-btn btn-amber' : 'pixel-btn';
       if (!listEl) return;
+
+      if (currentRosterSubTab === 'queue') {
+        const chTag = currentMode === 'military' ? '@pixel.tactical' : '@civil_pix';
+        if (queue.length === 0) {
+          listEl.innerHTML = `<div class="roster-empty">현재 착공 대기 중인 신청자가 없습니다. ${chTag} 릴스 댓글로 시설·무기를 신청해보세요!</div>`;
+          return;
+        }
+        listEl.innerHTML = `<div style="margin-bottom:8px;padding:8px 10px;border-radius:6px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.45);font-size:11px;color:#fde68a;">⚡ <strong>${chTag}</strong> 팔로워 인증 시 대기열 최상단 <strong>[우선 착공 패스트트랙]</strong>이 자동 적용됩니다!</div><div class="grid-3">` + queue.map((m, idx) => `
+          <div class="pixel-card roster-card" style="padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-color:${m.isFollower ? '#facc15' : '#475569'};">
+            <div style="min-width:0;">
+              <div style="font-weight:800;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${m.id || '@member'}</span>${m.isFollower ? '<span class="pw-status-badge pw-st-mvp">★ 팔로워 우선</span>' : '<span class="pw-status-badge pw-st-normal">대기중</span>'}</div>
+              <div style="font-size:11px;color:#94a3b8;">${m.facility || '시설/무기'} · ${m.role || '착공 대기'}</div>
+            </div>
+            <span class="font-pixel" style="font-size:10px;color:#38bdf8;">대기 #${idx + 1}</span>
+          </div>`).join('') + `</div>`;
+        return;
+      }
 
       if (roster.length === 0) {
         listEl.innerHTML = `<div class="roster-empty">웹 신청 또는 릴스 댓글로 채택된 1호 시설/무기를 기다리고 있습니다.</div>`;
@@ -834,7 +891,7 @@ bannerEl.style.display = 'none';
       listEl.innerHTML = `<div class="grid-3">` + roster.map((m, idx) => `
         <div class="pixel-card roster-card ${m.status==='파손'?'roster-broken':m.status==='MVP'?'roster-mvp':''}" style="padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;${m.status==='파손'?'border-color:#ef4444;':m.status==='MVP'?'border-color:#facc15;':''}">
           <div style="min-width:0;">
-            <div style="font-weight:800;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${m.id || '@member'}</span>${m.status==='파손'?'<span class="pw-status-badge pw-st-broken">파손</span>':m.status==='MVP'?'<span class="pw-status-badge pw-st-mvp">MVP ★</span>':m.status==='생존'?'<span class="pw-status-badge pw-st-alive">생존</span>':''}</div>
+            <div style="font-weight:800;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${m.id || '@member'}</span>${m.isFollower ? '<span class="pw-status-badge pw-st-alive">팔로워</span>' : ''}${m.status==='파손'?'<span class="pw-status-badge pw-st-broken">파손</span>':m.status==='MVP'?'<span class="pw-status-badge pw-st-mvp">MVP ★</span>':m.status==='생존'?'<span class="pw-status-badge pw-st-alive">생존</span>':''}</div>
             <div style="font-size:11px;color:#94a3b8;">${m.facility || ''} · ${m.role || '대원'}</div>
           </div>
           <span class="font-pixel" style="font-size:10px;color:#fde047;">#${String(idx + 1).padStart(3, '0')}</span>${idx < 3 ? '<span style="background:linear-gradient(135deg,#facc15,#eab308);color:#020617;padding:2px 5px;border-radius:4px;font-weight:900;font-size:10px;margin-left:4px;">★ VIP</span>' : ''}
@@ -1079,7 +1136,7 @@ bannerEl.style.display = 'none';
     document.getElementById('btnGenPass')?.addEventListener('click', issuePassCard); document.getElementById('passHandleInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); issuePassCard(); } }); document.getElementById('btnCopyPassCode')?.addEventListener('click', copyPassCode); document.getElementById('btnDownloadPass')?.addEventListener('click', downloadPassPNG);
     function showGridToast(msg) { const t = document.getElementById('gridToast'); if (!t) return; t.textContent = msg; t.classList.remove('hidden'); clearTimeout(window._gridToastTimer); window._gridToastTimer = setTimeout(() => t.classList.add('hidden'), 3200); }
     function fallbackCopyText(txt) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showGridToast('댓글 양식 복사 완료! ' + txt); } catch (e) { showGridToast('복사 실패 - 직접 복사: ' + txt); } document.body.removeChild(ta); }
-function renderPixelGrid() { const grid = document.getElementById('pixelLightGrid'); const badge = document.getElementById('gridRemainBadge'); const legend = document.getElementById('gridLegend'); const info = document.getElementById('gridCellInfo'); const titleEl = document.getElementById('gridHeaderTitle'); const subEl = document.getElementById('gridSubNotice'); if (!grid) return; const m = Number(ADMIN_CONFIG[currentMode].members) || 0; const zones = currentMode === 'civil' ? [{ req: 0, max: 8, cnt: 8, name: '지하 VIP 코어', range: '#001~#008' }, { req: 100, max: 20, cnt: 12, name: 'B1F 기초 구역', range: '#009~#020' }, { req: 500, max: 40, cnt: 20, name: 'B2F 확장 구역', range: '#021~#040' }, { req: 2000, max: 65, cnt: 25, name: 'B3F 심층 플랜트', range: '#041~#065' }, { req: 5000, max: 100, cnt: 35, name: 'B4F & 지상 방호 돔', range: '#066~#100' }] : [{ req: 0, max: 8, cnt: 8, name: '지하 창립 벙커', range: '#001~#008' }, { req: 100, max: 20, cnt: 12, name: '지휘소 HQ', range: '#009~#020' }, { req: 500, max: 40, cnt: 20, name: '1차 방어선', range: '#021~#040' }, { req: 2000, max: 65, cnt: 25, name: '레이더·격납고', range: '#041~#065' }, { req: 5000, max: 100, cnt: 35, name: '전략 사일로', range: '#066~#100' }]; let unlockedMax = 8; for (const z of zones) { if (m >= z.req) unlockedMax = z.max; } const rawRoster = ADMIN_CONFIG[currentMode].roster || []; const roster = rawRoster.filter(r => r && (r.approved === undefined || String(r.approved).trim().toUpperCase() === 'O')).slice(0, 100); const litCount = roster.length; const remain = Math.max(0, 100 - litCount); if (titleEl) titleEl.textContent = currentMode === 'military' ? '👑 VVIP 100인 명예 전술 격자 (댓글 배치 한정)' : '👑 VVIP 100인 명예 벙커 격자 (댓글 시공 한정)'; if (subEl) subEl.textContent = currentMode === 'military' ? '팔로우로 1만 명 요새를 해금하고, 릴스 댓글로 무기를 제안해 실제 배치된 VVIP 100인만 이 100칸에 불빛이 영구 각인됩니다. (현재 ' + litCount + ' / 100칸 점등)' : '팔로우로 1만 명 벙커를 해금하고, 릴스 댓글로 시설을 제안해 실제 시공된 VVIP 100인만 이 100칸에 불빛이 영구 각인됩니다. (현재 ' + litCount + ' / 100칸 점등)'; if (badge) badge.textContent = 'VVIP 점등: ' + litCount + ' / 100칸 (잔여 ' + remain + '칸)'; if (legend) legend.innerHTML = zones.map(z => '<span class="grid-leg-item ' + (m >= z.req ? 'is-open' : '') + '">' + (z.req === 0 ? '0명 OPEN' : z.req.toLocaleString() + '명 해금') + ' · ' + z.name + ' — ' + z.cnt + '칸 (' + z.range + ')</span>').join(''); grid.innerHTML = ''; for (let i = 1; i <= 100; i++) { const cell = document.createElement('div'); const num = String(i).padStart(3, '0'); const entry = roster[i - 1]; const isUnlocked = i <= unlockedMax; if (entry) { cell.className = 'pg-cell pg-lit' + (i <= 3 ? ' pg-vip' : ''); cell.textContent = i <= 3 ? '★' + num : num; const label = '#' + num + ' ' + entry.id + ' · ' + entry.facility + (entry.role ? ' · ' + entry.role : ''); cell.title = label; const showInfo = () => { if (info) { info.textContent = label; if (entry.status === '파손' || entry.status === 'MVP' || entry.status === '생존') { const sp = document.createElement('span'); sp.className = 'pw-status-badge ' + (entry.status === '파손' ? 'pw-st-broken' : entry.status === 'MVP' ? 'pw-st-mvp' : 'pw-st-alive'); sp.style.marginLeft = '6px'; sp.textContent = entry.status === 'MVP' ? 'MVP ★' : entry.status; info.appendChild(sp); } } }; cell.onmouseenter = showInfo; cell.onclick = () => { showInfo(); showGridToast(label); }; } else if (isUnlocked) { cell.className = 'pg-cell pg-open-empty'; cell.textContent = num; cell.title = '#' + num + ' 빈 자리 (신청 가능)'; cell.onclick = () => { if (ADMIN_CONFIG[currentMode].applyOpen === false) { showGridToast('🔒 ' + (ADMIN_CONFIG[currentMode].applyClosedMsg || '현재 신규 신청이 일시 마감되었습니다. 다음 릴스 모집을 기다려 주세요!')); return; } const q = document.getElementById('quickApplyId'); if (q) { q.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => q.focus(), 350); } showGridToast('#' + num + ' 빈 칸! 아래 신청란에 입력하세요.'); }; } else { const zFound = zones.find(z => i <= z.max); const reqN = zFound ? zFound.req : 5000; cell.className = 'pg-cell pg-locked'; cell.textContent = '🔒'; cell.title = reqN.toLocaleString() + '명 달성 시 해금'; cell.onclick = () => { showGridToast(reqN.toLocaleString() + '명 달성 시 해금됩니다!'); }; } grid.appendChild(cell); } } if (typeof updateUI === 'function') { const _origUpdateUI = updateUI; updateUI = function() { _origUpdateUI.apply(this, arguments); if (typeof window.syncWorld3D === 'function') window.syncWorld3D(); }; }
+function renderPixelGrid() { const grid = document.getElementById('pixelLightGrid'); const badge = document.getElementById('gridRemainBadge'); const legend = document.getElementById('gridLegend'); const info = document.getElementById('gridCellInfo'); const titleEl = document.getElementById('gridHeaderTitle'); const subEl = document.getElementById('gridSubNotice'); if (!grid) return; const m = Number(ADMIN_CONFIG[currentMode].members) || 0; const zones = currentMode === 'civil' ? [{ req: 0, max: 8, cnt: 8, name: '지하 VIP 코어', range: '#001~#008' }, { req: 100, max: 20, cnt: 12, name: 'B1F 기초 구역', range: '#009~#020' }, { req: 500, max: 40, cnt: 20, name: 'B2F 확장 구역', range: '#021~#040' }, { req: 2000, max: 65, cnt: 25, name: 'B3F 심층 플랜트', range: '#041~#065' }, { req: 5000, max: 100, cnt: 35, name: 'B4F & 지상 방호 돔', range: '#066~#100' }] : [{ req: 0, max: 8, cnt: 8, name: '지하 창립 벙커', range: '#001~#008' }, { req: 100, max: 20, cnt: 12, name: '지휘소 HQ', range: '#009~#020' }, { req: 500, max: 40, cnt: 20, name: '1차 방어선', range: '#021~#040' }, { req: 2000, max: 65, cnt: 25, name: '레이더·격납고', range: '#041~#065' }, { req: 5000, max: 100, cnt: 35, name: '전략 사일로', range: '#066~#100' }]; let unlockedMax = 8; for (const z of zones) { if (m >= z.req) unlockedMax = z.max; } const rawRoster = ADMIN_CONFIG[currentMode].roster || []; const roster = rawRoster.filter(r => r && (r.approved === undefined || String(r.approved).trim().toUpperCase() === 'O')).slice(0, 100); const litCount = roster.length; const remain = Math.max(0, 100 - litCount); if (titleEl) titleEl.textContent = currentMode === 'military' ? '👑 VVIP 100인 명예 전술 격자 (댓글 배치 한정)' : '👑 VVIP 100인 명예 벙커 격자 (댓글 시공 한정)'; if (subEl) subEl.textContent = currentMode === 'military' ? '팔로우로 1만 명 요새를 해금하고, 릴스 댓글로 무기를 제안해 실제 배치된 VVIP 100인만 이 100칸에 불빛이 영구 각인됩니다. (현재 ' + litCount + ' / 100칸 점등)' : '팔로우로 1만 명 벙커를 해금하고, 릴스 댓글로 시설을 제안해 실제 시공된 VVIP 100인만 이 100칸에 불빛이 영구 각인됩니다. (현재 ' + litCount + ' / 100칸 점등)'; if (badge) badge.textContent = 'VVIP 점등: ' + litCount + ' / 100칸 (잔여 ' + remain + '칸)'; if (legend) legend.innerHTML = zones.map(z => '<span class="grid-leg-item ' + (m >= z.req ? 'is-open' : '') + '">' + (z.req === 0 ? '0명 OPEN' : z.req.toLocaleString() + '명 해금') + ' · ' + z.name + ' — ' + z.cnt + '칸 (' + z.range + ')</span>').join(''); grid.innerHTML = ''; for (let i = 1; i <= 100; i++) { const cell = document.createElement('div'); const num = String(i).padStart(3, '0'); const entry = roster[i - 1]; const isUnlocked = i <= unlockedMax; if (entry) { cell.className = 'pg-cell pg-lit' + (i <= 3 ? ' pg-vip' : ''); cell.textContent = i <= 3 ? '★' + num : num; const label = '#' + num + ' ' + entry.id + ' · ' + entry.facility + (entry.role ? ' · ' + entry.role : ''); cell.title = label; const showInfo = () => { if (info) { info.textContent = label; if (entry.status === '파손' || entry.status === 'MVP' || entry.status === '생존') { const sp = document.createElement('span'); sp.className = 'pw-status-badge ' + (entry.status === '파손' ? 'pw-st-broken' : entry.status === 'MVP' ? 'pw-st-mvp' : 'pw-st-alive'); sp.style.marginLeft = '6px'; sp.textContent = entry.status === 'MVP' ? 'MVP ★' : entry.status; info.appendChild(sp); } } }; cell.onmouseenter = showInfo; cell.onclick = () => { showInfo(); showGridToast(label); }; } else if (isUnlocked) { cell.className = 'pg-cell pg-open-empty'; cell.textContent = num; cell.title = '#' + num + ' 빈 자리 (신청 가능)'; cell.onclick = () => { if (ADMIN_CONFIG[currentMode].applyOpen === false) { showGridToast('🔒 ' + (ADMIN_CONFIG[currentMode].applyClosedMsg || '현재 신규 신청이 일시 마감되었습니다. 다음 릴스 모집을 기다려 주세요!')); return; } const q = document.getElementById('quickApplyId'); if (q) { q.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => q.focus(), 350); } showGridToast('#' + num + ' 빈 칸! 아래 신청란에 입력하세요.'); }; } else { const zFound = zones.find(z => i <= z.max); const reqN = zFound ? zFound.req : 5000; cell.className = 'pg-cell pg-locked'; cell.textContent = '🔒'; cell.title = reqN.toLocaleString() + '명 달성 시 해금'; cell.onclick = () => { showGridToast(reqN.toLocaleString() + '명 달성 시 해금됩니다!'); }; } grid.appendChild(cell); } const ovEl = document.getElementById('gridOverflowBadge'); if (ovEl) { const extraField = Math.max(0, rawRoster.length - unlockedMax); const qLen = (ADMIN_CONFIG[currentMode].queue || []).length; if (extraField > 0 || qLen > 0) { const parts = []; if (extraField > 0) parts.push((currentMode === 'military' ? '⚡ 외곽 야전 전진기지 +' : '⚡ 지상 임시 작업장 +') + extraField + '명 긴급 배치 중'); if (qLen > 0) parts.push('🚧 착공 대기열 ' + qLen + '명 대기 중'); ovEl.textContent = parts.join('  ·  '); ovEl.classList.remove('hidden'); } else { ovEl.classList.add('hidden'); } } } if (typeof updateUI === 'function') { const _origUpdateUI = updateUI; updateUI = function() { _origUpdateUI.apply(this, arguments); if (typeof window.syncWorld3D === 'function') window.syncWorld3D(); }; }
     function submitQuickApply() { const idEl = document.getElementById('quickApplyId'); const itemEl = document.getElementById('quickApplyItem'); const roleEl = document.getElementById('quickApplyRole'); let handle = (idEl ? idEl.value : '').trim(); const item = (itemEl ? itemEl.value : '').trim(); const role = (roleEl ? roleEl.value : '').trim(); if (!handle || !item) { showGridToast('인스타 @아이디와 원하는 시설/무기 한 단어를 입력해주세요!'); return; } if (!handle.startsWith('@')) handle = '@' + handle; if (typeof SUBMIT_API_URL !== 'undefined' && SUBMIT_API_URL.trim() !== '') { const body = new URLSearchParams({ mode: currentMode, handle: handle, item: item, role: role }); fetch(SUBMIT_API_URL, { method: 'POST', mode: 'no-cors', body: body }).then(() => { showGridToast('접수 완료! 운영자 승인 후 내 칸에 불이 켜집니다'); if (idEl) idEl.value = ''; if (itemEl) itemEl.value = ''; if (roleEl) roleEl.value = ''; }).catch(() => { showGridToast('전송 중 오류가 발생했습니다. 다시 시도해주세요.'); }); } else { const prefix = currentMode === 'civil' ? '[벙커-100 신청]' : '[요새-32 신청]'; const txt = prefix + ' ' + handle + ' / ' + item + (role ? ' / ' + role : ''); if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(() => showGridToast('댓글 양식 복사 완료! ' + txt)).catch(() => fallbackCopyText(txt)); } else { fallbackCopyText(txt); } } }
 window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mode: currentMode, members: ADMIN_CONFIG[currentMode].members, roster: ADMIN_CONFIG[currentMode].roster, roadmap: getResolvedMilestones(currentMode, ADMIN_CONFIG[currentMode].members) });
     function renderStoryPassCard(data) {
@@ -1136,10 +1193,13 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
       ctx.fillText(chHandle + '  ·  PROJECT ' + projName, W / 2, 168);
 
       // Main headline
-      const slotNo = d.verified && d.regNo ? (d.regNo + '호') : (isMil ? '예비 초소' : '예비 구역');
-      const headline = isMil
-        ? (projName + ' ' + slotNo + ' 배치 완료')
-        : (projName + ' ' + slotNo + ' 입주 완료');
+      const qList = (ADMIN_CONFIG[d.mode] && Array.isArray(ADMIN_CONFIG[d.mode].queue)) ? ADMIN_CONFIG[d.mode].queue : [];
+      const qIdx = d.verified ? -1 : qList.findIndex(item => String(item.id || '').replace(/^@+/, '').toLowerCase() === String(d.handle || '').replace(/^@+/, '').toLowerCase());
+      const qItem = qIdx >= 0 ? qList[qIdx] : null;
+      const slotNo = d.verified && d.regNo ? (d.regNo + '호') : (qIdx >= 0 ? ('대기 #' + (qIdx + 1) + '번') : (isMil ? '예비 초소' : '예비 구역'));
+      const headline = d.verified
+        ? (isMil ? (projName + ' ' + slotNo + ' 배치 완료') : (projName + ' ' + slotNo + ' 입주 완료'))
+        : (qIdx >= 0 ? (projName + ' 착공 ' + slotNo) : (isMil ? (projName + ' ' + slotNo + ' 배치 대기') : (projName + ' ' + slotNo + ' 입주 대기')));
       ctx.fillStyle = '#facc15'; ctx.font = '900 54px sans-serif';
       ctx.fillText(headline, W / 2, 286, 980);
 
@@ -1150,7 +1210,7 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
       // Status badge pill
       const stTxt = d.verified
         ? (d.isFounder ? '★ VIP FOUNDER · OFFICIAL VERIFIED' : '✓ OFFICIAL VERIFIED')
-        : 'PRE-ISSUED · 댓글 채택 시 정식 각인';
+        : (qItem ? (qItem.isFollower ? '★ 팔로워 우선 착공 대기열 #' + (qIdx + 1) : '🚧 착공 대기열 #' + (qIdx + 1) + ' · 팔로우 시 우선 착공!') : 'PRE-ISSUED · 댓글 채택 시 정식 각인');
       ctx.fillStyle = d.verified ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.20)';
       ctx.beginPath(); ctx.roundRect(210, 412, 660, 56, 12); ctx.fill();
       ctx.strokeStyle = d.verified ? accent : '#f59e0b'; ctx.lineWidth = 3; ctx.stroke();
@@ -1301,11 +1361,18 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
 
       const resBox = document.getElementById('quickSearchResult');
       const infoEl = document.getElementById('quickSearchInfo');
+      const queueList = Array.isArray(ADMIN_CONFIG[currentMode].queue) ? ADMIN_CONFIG[currentMode].queue : [];
+      const qIdx = queueList.findIndex(item => String(item.id || '').replace(/^@+/, '').toLowerCase() === clean.toLowerCase());
+      const qEntry = qIdx >= 0 ? queueList[qIdx] : null;
+      const chTag = currentMode === 'military' ? '@pixel.tactical' : '@civil_pix';
       if (resBox && infoEl) {
         resBox.classList.remove('hidden');
         resBox.style.display = 'flex';
         if (d.verified) {
           infoEl.innerHTML = `<strong style="color:#fde047;">★ ${d.handle} (${d.regNo} OFFICIAL VERIFIED)</strong><br><span style="color:#cbd5e1;">${d.locLabel}</span>`;
+        } else if (qEntry) {
+          const prioTxt = qEntry.isFollower ? '★ 팔로워 우선 착공 대상!' : `${chTag} 팔로우 시 우선 착공 패스트트랙 적용!`;
+          infoEl.innerHTML = `<strong style="color:#38bdf8;">🚧 ${d.handle} · 착공 대기 #${qIdx + 1}번 (${qEntry.facility || '신청 완료'})</strong><br><span style="color:#fde68a;">${prioTxt} · 9:16 대기 인증 스토리 카드 발급 가능</span>`;
         } else {
           infoEl.innerHTML = `<strong style="color:#38bdf8;">${d.handle} · 예비 발급 가능 (${d.code})</strong><br><span style="color:#94a3b8;">아직 정식 댓글 채택 전입니다 · 9:16 스토리 카드는 지금 바로 발급 가능!</span>`;
         }
@@ -1327,6 +1394,8 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
       }
     }
 
+    document.getElementById('btnRosterDone')?.addEventListener('click', () => { currentRosterSubTab = 'done'; renderRoster(); });
+    document.getElementById('btnRosterQueue')?.addEventListener('click', () => { currentRosterSubTab = 'queue'; renderRoster(); });
     document.getElementById('btnQuickSearch')?.addEventListener('click', () => runQuickHandleSearch(document.getElementById('quickSearchInput')?.value));
     document.getElementById('quickSearchInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runQuickHandleSearch(e.target.value); } });
     document.getElementById('btnQuickFocus3D')?.addEventListener('click', () => runQuickHandleSearch(lastSearchedHandle || document.getElementById('quickSearchInput')?.value, { autoFocus3D: true, updateUrl: false }));
