@@ -8,8 +8,8 @@ const ZONES_BY_MODE = {
     { id: 'm5', name: '전략 사일로', req: 5000, color: 0xef4444, hex: '#ef4444', pos: [22, 0, 16], type: 'silo', cap: 35, cols: 7, rows: 5, startIdx: 65 }
   ],
   civil: [
-    { id: 'c1', name: '① 지하 VIP 코어', req: 0, color: 0xfacc15, hex: '#facc15', pos: [0, 6.0, 0], type: 'core', cap: 8, cols: 4, rows: 2, startIdx: 0 },
-    { id: 'c0', name: '지상 임시 작업장 (긴급 증축)', req: 0, color: 0x38bdf8, hex: '#38bdf8', pos: [16, 6.0, 0], type: 'field', cap: 999, cols: 5, rows: 2, startIdx: 0, isFieldCamp: true },
+    { id: 'c1', name: '① 지하 1층 VIP 코어', req: 0, color: 0xfacc15, hex: '#facc15', pos: [0, 6.0, 0], type: 'core', cap: 8, cols: 4, rows: 2, startIdx: 0 },
+    { id: 'c0', name: '🚧 지상 임시 작업장 (긴급 증축)', req: 0, color: 0x38bdf8, hex: '#38bdf8', pos: [9.6, 10.0, -0.2], type: 'field', cap: 999, cols: 5, rows: 2, startIdx: 0, isFieldCamp: true },
     { id: 'c2', name: '② B1F 기초 구역', req: 100, color: 0xf59e0b, hex: '#f59e0b', pos: [0, 2.2, 0], type: 'b1f', cap: 12, cols: 4, rows: 3, startIdx: 8 },
     { id: 'c3', name: '③ B2F 확장 구역', req: 500, color: 0x10b981, hex: '#10b981', pos: [0, -1.6, 0], type: 'b2f', cap: 20, cols: 5, rows: 4, startIdx: 20 },
     { id: 'c4', name: '④ B3F 심층 플랜트', req: 2000, color: 0x06b6d4, hex: '#06b6d4', pos: [0, -5.4, 0], type: 'b3f', cap: 25, cols: 5, rows: 5, startIdx: 40 },
@@ -143,8 +143,8 @@ let damageEffects = []; let gymAnimators = [];
         controls.target.set(0, 1.5, 0);
         controls.maxPolarAngle = Math.PI * 0.48;
       } else if (mode === 'civil') {
-        camera.position.set(9, 1, 27);
-        controls.target.set(0, -1, 0);
+        camera.position.set(10, 3, 30);
+        controls.target.set(1, 0.5, 0);
         controls.maxPolarAngle = Math.PI * 0.72;
       } else {
         camera.position.set(0, 34, 48);
@@ -496,6 +496,25 @@ let damageEffects = []; let gymAnimators = [];
       addPart(new THREE.CylinderGeometry(0.78, 0.78, 0.25, 12), redGlow, 0, 2.75, 0);
       addPart(new THREE.CylinderGeometry(0.08, 0.75, 1.5, 12), armorMat, 0, 3.7, 0);
       addPart(new THREE.CylinderGeometry(0.02, 0.22, 0.4, 10), goldTip, 0, 4.45, 0);
+    } else if (z.type === 'field') {
+      const oliveTent = new THREE.MeshStandardMaterial({ color: 0x3f4e3c, roughness: 0.85, metalness: 0.1 });
+      const darkSteel = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.55 });
+      const cyanGlow = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.25 });
+      const sandMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
+      // 야전 지휘 천막 + 경사 지붕
+      addPart(new THREE.BoxGeometry(4.4, 1.8, 3.2), oliveTent, 0, 1.35, -0.3);
+      addPart(new THREE.ConeGeometry(3.2, 1.15, 4), oliveTent, 0, 2.75, -0.3, 0, Math.PI / 4, 0);
+      addPart(new THREE.BoxGeometry(1.4, 1.2, 0.15), darkSteel, 0, 1.05, 1.32);
+      addPart(new THREE.BoxGeometry(3.8, 0.14, 0.16), cyanGlow, 0, 2.15, 1.32);
+      // 외곽 사낭/헤스코 방호벽
+      [[-3.6, 2.4, 0], [3.6, 2.4, 0], [-3.6, -2.8, 0], [3.6, -2.8, 0], [-4.8, 0, Math.PI / 2], [4.8, 0, Math.PI / 2]].forEach(([bx, bz, ry]) => {
+        addPart(new THREE.BoxGeometry(2.4, 0.85, 0.65), sandMat, bx, 0.85, bz, 0, ry, 0);
+      });
+      // 이동식 통신 안테나 + 보급 상자 + 서치라이트
+      addPart(new THREE.CylinderGeometry(0.08, 0.12, 3.6, 6), darkSteel, 2.6, 2.25, -1.5);
+      addPart(new THREE.SphereGeometry(0.16, 8, 8), cyanGlow, 2.6, 4.1, -1.5);
+      addPart(new THREE.BoxGeometry(1.1, 0.75, 0.9), darkSteel, -2.6, 0.82, 1.1);
+      addPart(new THREE.BoxGeometry(0.9, 0.6, 0.8), oliveTent, -2.3, 1.48, 1.0);
     }
 
     zg.traverse((obj) => {
@@ -514,8 +533,8 @@ let damageEffects = []; let gymAnimators = [];
         zg.add(hit);
         clickTargets.push(hit);
 
-        const cap = z.cap || 8; const filled = unlocked ? getZoneFilled(z, state.roster) : 0; const badge = unlocked ? (filled < cap ? `[모집중 · ${filled}/${cap}] 클릭 입장` : `[마감 · ${cap}/${cap}] 클릭 구경`) : `[🔒 ${z.req.toLocaleString()}명 해금]`;
-        const lblColor = unlocked ? (filled < cap ? '#facc15' : '#f97316') : '#94a3b8'; const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
+        const cap = z.cap || 8; const filled = unlocked ? getZoneFilled(z, state.roster) : 0; const badge = z.isFieldCamp ? `[긴급 증축 · ${filled}명 배치] 클릭 입장` : (unlocked ? (filled < cap ? `[모집중 · ${filled}/${cap}] 클릭 입장` : `[마감 · ${cap}/${cap}] 클릭 구경`) : `[🔒 ${z.req.toLocaleString()}명 해금]`);
+        const lblColor = z.isFieldCamp ? '#38bdf8' : (unlocked ? (filled < cap ? '#facc15' : '#f97316') : '#94a3b8'); const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
         lbl.position.y = 7.2;
         zg.add(lbl);
 
@@ -528,24 +547,24 @@ let damageEffects = []; let gymAnimators = [];
     function buildCivilExterior(state) {
       const zones = ZONES_BY_MODE.civil;
 
-      // 1. 지상부 (y = +9.8): 지표면 도로 + 야간 도시 빌딩 실루엣 + ⑤ 지상 강화 방호 돔
+      // 1. 지상부 (y = +9.8): 지표면 도로 + 야간 도시 빌딩 실루엣 + ⑤ 지상 강화 방호 돔 + 지상 임시 작업장
       const surfaceSlab = new THREE.Mesh(
-        new THREE.BoxGeometry(28, 0.4, 12),
+        new THREE.BoxGeometry(34, 0.4, 12),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
       );
-      surfaceSlab.position.set(0, 9.8, 0);
+      surfaceSlab.position.set(1.5, 9.8, 0);
       surfaceSlab.receiveShadow = true;
       worldGroup.add(surfaceSlab);
 
       const roadStrip = new THREE.Mesh(
-        new THREE.BoxGeometry(28, 0.05, 3.2),
+        new THREE.BoxGeometry(34, 0.05, 3.2),
         new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 })
       );
-      roadStrip.position.set(0, 10.02, 3.4);
+      roadStrip.position.set(1.5, 10.02, 3.4);
       worldGroup.add(roadStrip);
 
       const dashMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-      for (let x = -12; x <= 12; x += 2.6) {
+      for (let x = -13; x <= 16; x += 2.6) {
         const dash = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.16), dashMat);
         dash.position.set(x, 10.04, 3.4);
         worldGroup.add(dash);
@@ -585,7 +604,7 @@ let damageEffects = []; let gymAnimators = [];
       });
 
       // ⑤ 지상 강화 방호 돔 (5,000명 해금 시 반구형 콘크리트 돔, 미해금 시 와이어프레임)
-      const c5Zone = zones[4];
+      const c5Zone = zones.find((z) => z.id === 'c5') || zones[zones.length - 1];
       const domeUnlocked = state.members >= c5Zone.req;
       const domeBase = new THREE.Mesh(
         new THREE.CylinderGeometry(3.35, 3.6, 0.25, 24),
@@ -684,9 +703,92 @@ let damageEffects = []; let gymAnimators = [];
       worldGroup.add(cabin);
       elevators.push({ group: cabin, minY: -9.4, maxY: 7.4, speed: 0.45 });
 
-      // 4. 수직 적층 5대 구역 (Y축 배치, 모두 Raycaster 클릭 대상)
+      // 4. 지상 임시 작업장(c0, 지표면 y=+10.0) + 수직 적층 지하 5대 구역 (Y축 배치, 모두 Raycaster 클릭 대상)
       zones.forEach((z, idx) => {
         const unlocked = state.members >= z.req;
+
+        if (z.isFieldCamp) {
+          // 🚧 지상 임시 작업장: 실제 지표면(y = +10.0) 위에 야외 공사장·컨테이너·크레인으로 배치
+          const zg = new THREE.Group();
+          zg.position.set(z.pos[0], 10.0, z.pos[2]);
+
+          const pad = new THREE.Mesh(
+            new THREE.BoxGeometry(7.6, 0.16, 3.6),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+          );
+          pad.position.set(0, 0.08, 0);
+          pad.receiveShadow = true;
+          zg.add(pad);
+
+          const cyanMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5, metalness: 0.25 });
+          const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.4 });
+          const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45, metalness: 0.2 });
+          const glowWin = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+          const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.6 });
+
+          // 현장 컨테이너 사무실
+          const container = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.55, 2.0), cyanMat);
+          container.position.set(-1.5, 0.92, -0.35);
+          container.castShadow = true;
+          zg.add(container);
+          const contRoof = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.14, 2.15), roofMat);
+          contRoof.position.set(-1.5, 1.75, -0.35);
+          zg.add(contRoof);
+          [-2.3, -0.7].forEach((wx) => {
+            const win = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.52, 0.08), glowWin);
+            win.position.set(wx, 1.05, 0.68);
+            zg.add(win);
+          });
+
+          // 지상 타워 크레인 마스트 + 붐
+          const mast = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.8, 0.42), yellowMat);
+          mast.position.set(2.3, 2.0, -0.5);
+          mast.castShadow = true;
+          zg.add(mast);
+          const boom = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.28, 0.34), yellowMat);
+          boom.position.set(1.2, 3.75, -0.5);
+          zg.add(boom);
+          const hook = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 0.08), steelMat);
+          hook.position.set(-0.3, 3.1, -0.5);
+          zg.add(hook);
+
+          // 적재된 H-빔 자재 + 노랑 안전 펜스
+          [-0.4, 0.15, 0.7].forEach((bz) => {
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.22, 0.22), steelMat);
+            beam.position.set(1.3, 0.28, bz + 0.65);
+            zg.add(beam);
+          });
+          [-3.7, 3.7].forEach((fx) => {
+            const fence = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 3.4), yellowMat);
+            fence.position.set(fx, 0.42, 0);
+            zg.add(fence);
+          });
+          const frontFence = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.16, 0.14), yellowMat);
+          frontFence.position.set(0, 0.55, 1.72);
+          zg.add(frontFence);
+
+          const yardLight = new THREE.PointLight(0x38bdf8, 1.1, 12);
+          yardLight.position.set(0, 3.2, 1.2);
+          zg.add(yardLight);
+
+          const hit = new THREE.Mesh(
+            new THREE.BoxGeometry(8.2, 4.6, 4.4),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          hit.position.set(0, 2.1, 0);
+          hit.userData = { zone: z, unlocked: true };
+          zg.add(hit);
+          clickTargets.push(hit);
+
+          const filled = getZoneFilled(z, state.roster);
+          const lbl = makeSprite(`${z.name} · [긴급 증축 · ${filled}명 배치] 클릭 입장`, '#38bdf8', 'rgba(15,23,42,0.94)', 4.8);
+          lbl.position.set(0, 5.1, 0.8);
+          zg.add(lbl);
+
+          worldGroup.add(zg);
+          return;
+        }
+
         const fy = z.pos[1];
         const zg = new THREE.Group();
         zg.position.set(0, fy, 0);
@@ -803,14 +905,14 @@ let damageEffects = []; let gymAnimators = [];
         zg.add(hit);
         clickTargets.push(hit);
 
-        const cap = z.cap || 8; const filled = unlocked ? getZoneFilled(z, state.roster) : 0; const badge = unlocked ? (filled < cap ? `[모집중 · ${filled}/${cap}] 클릭 입장` : `[마감 · ${cap}/${cap}] 클릭 구경`) : `[🔒 ${z.req.toLocaleString()}명 해금]`;
-        const lblColor = unlocked ? (filled < cap ? '#facc15' : '#f97316') : '#94a3b8'; const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
+        const cap = z.cap || 8; const filled = unlocked ? getZoneFilled(z, state.roster) : 0; const badge = z.isFieldCamp ? `[긴급 증축 · ${filled}명 배치] 클릭 입장` : (unlocked ? (filled < cap ? `[모집중 · ${filled}/${cap}] 클릭 입장` : `[마감 · ${cap}/${cap}] 클릭 구경`) : `[🔒 ${z.req.toLocaleString()}명 해금]`);
+        const lblColor = z.isFieldCamp ? '#38bdf8' : (unlocked ? (filled < cap ? '#facc15' : '#f97316') : '#94a3b8'); const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
         lbl.position.set(-5.6, 0.85, 3.8);
         zg.add(lbl);
 
         if (!unlocked) { const isGiant = z.req >= 2000; const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -3.2 : 3.2) : 0; se.group.position.set(ox, -1.22, 0.2); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0.2, rangeX: isGiant ? 4.5 : 2.8, rangeZ: 1.5, speed: isGiant ? 0.22 : 0.48 + si * 0.12, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); } } worldGroup.add(zg);
       });
-  const approved = (state.roster || []).filter(isApproved); approved.forEach((it, idx) => { const targetZone = zones.find((z) => idx >= (z.startIdx || 0) && idx < (z.startIdx || 0) + (z.cap || 8)); if (!targetZone || targetZone.req > (state.members || 0)) return; const floorY = targetZone.pos[1] - 1.225; const handle = getHandle(it, idx); const ch = makeVoxelPerson(handle, 'civil', { tag: '@' + handle }); const px = -6.4 + (idx % 5) * 3.2; const pz = 0.6 + (idx % 2) * 1.1; ch.position.set(px, floorY, pz); worldGroup.add(ch); walkers.push({ group: ch, ox: px, oz: pz, range: 1.6, speed: 0.7 + (idx % 3) * 0.15, phase: idx * 1.1, horizontal: true }); });
+  const approved = (state.roster || []).filter(isApproved); const unlockedCap = getUnlockedBaseCap('civil', state.members || 0); const surfaceCamp = zones.find((z) => z.isFieldCamp); approved.forEach((it, idx) => { if (idx >= unlockedCap && surfaceCamp) { const handle = getHandle(it, idx); const ch = makeVoxelPerson(handle, 'civil', { tag: '@' + handle }); const oi = idx - unlockedCap; const px = surfaceCamp.pos[0] - 2.4 + (oi % 4) * 1.6; const pz = surfaceCamp.pos[2] + 0.9 + (oi % 2) * 0.45; ch.position.set(px, 10.16, pz); worldGroup.add(ch); walkers.push({ group: ch, ox: px, oz: pz, range: 1.1, speed: 0.75 + (oi % 3) * 0.15, phase: idx * 1.1, horizontal: true }); return; } const targetZone = zones.find((z) => !z.isFieldCamp && idx >= (z.startIdx || 0) && idx < (z.startIdx || 0) + (z.cap || 8)); if (!targetZone || targetZone.req > (state.members || 0)) return; const floorY = targetZone.pos[1] - 1.225; const handle = getHandle(it, idx); const ch = makeVoxelPerson(handle, 'civil', { tag: '@' + handle }); const px = -6.4 + (idx % 5) * 3.2; const pz = 0.6 + (idx % 2) * 1.1; ch.position.set(px, floorY, pz); worldGroup.add(ch); walkers.push({ group: ch, ox: px, oz: pz, range: 1.6, speed: 0.7 + (idx % 3) * 0.15, phase: idx * 1.1, horizontal: true }); });
     
     }
 
@@ -1788,7 +1890,78 @@ let damageEffects = []; let gymAnimators = [];
   }
 
 
-    function makeBunkerTextures() { const wallC = document.createElement('canvas'); wallC.width = 512; wallC.height = 512; const wctx = wallC.getContext('2d'); wctx.fillStyle = '#252b34'; wctx.fillRect(0, 0, 512, 512); for (let i = 0; i < 600; i++) { wctx.fillStyle = i % 2 ? '#1e242c' : '#2d343f'; wctx.fillRect((i * 73) % 512, (i * 137) % 512, 3, 3); } wctx.strokeStyle = '#14181e'; wctx.lineWidth = 4; for (let x = 0; x <= 512; x += 256) { wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, 512); wctx.stroke(); } for (let y = 0; y <= 512; y += 256) { wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(512, y); wctx.stroke(); } wctx.fillStyle = '#475569'; [16, 240, 272, 496].forEach((rx) => [16, 240, 272, 496].forEach((ry) => { wctx.beginPath(); wctx.arc(rx, ry, 3, 0, Math.PI * 2); wctx.fill(); })); const wallTex = new THREE.CanvasTexture(wallC); wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(4, 2); const hazC = document.createElement('canvas'); hazC.width = 256; hazC.height = 64; const hctx = hazC.getContext('2d'); hctx.fillStyle = '#181b20'; hctx.fillRect(0, 0, 256, 64); hctx.fillStyle = '#d9a406'; for (let x = -64; x < 320; x += 48) { hctx.beginPath(); hctx.moveTo(x, 64); hctx.lineTo(x + 24, 64); hctx.lineTo(x + 56, 0); hctx.lineTo(x + 32, 0); hctx.closePath(); hctx.fill(); } const hazardTex = new THREE.CanvasTexture(hazC); hazardTex.wrapS = hazardTex.wrapT = THREE.RepeatWrapping; hazardTex.repeat.set(16, 1); const flrC = document.createElement('canvas'); flrC.width = 512; flrC.height = 512; const fctx = flrC.getContext('2d'); fctx.fillStyle = '#1f252d'; fctx.fillRect(0, 0, 512, 512); for (let gx = 0; gx < 4; gx++) for (let gy = 0; gy < 4; gy++) { if ((gx + gy) % 2 === 0) { fctx.fillStyle = '#242b35'; fctx.fillRect(gx * 128 + 2, gy * 128 + 2, 124, 124); } fctx.fillStyle = '#3b4452'; fctx.fillRect(gx * 128 + 8, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 8, gy * 128 + 116, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 116, 4, 4); } fctx.strokeStyle = '#13171d'; fctx.lineWidth = 3; for (let i = 0; i <= 512; i += 128) { fctx.beginPath(); fctx.moveTo(i, 0); fctx.lineTo(i, 512); fctx.stroke(); fctx.beginPath(); fctx.moveTo(0, i); fctx.lineTo(512, i); fctx.stroke(); } const floorTex = new THREE.CanvasTexture(flrC); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(6, 5); return { wallTex, hazardTex, floorTex }; } function buildBunkerWalls(state, tex, zone, hallW, hallD) { const W = hallW || 24, D = hallD || 18, hw = W / 2, hd = D / 2; const wallMat = new THREE.MeshStandardMaterial({ map: tex.wallTex, roughness: 0.85, metalness: 0.15 }); [[0, 4.5, -hd, W, 9, 0.6], [-hw, 4.5, 0, 0.6, 9, D], [hw, 4.5, 0, 0.6, 9, D]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat); m.position.set(x, y, z); m.receiveShadow = true; worldGroup.add(m); }); const hazMat = new THREE.MeshStandardMaterial({ map: tex.hazardTex, roughness: 0.6, metalness: 0.2 }); [[0, 0.25, -hd + 0.34, W - 0.6, 0.5, 0.08], [-hw + 0.34, 0.25, 0, 0.08, 0.5, D - 0.6], [hw - 0.34, 0.25, 0, 0.08, 0.5, D - 0.6]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hazMat); m.position.set(x, y, z); worldGroup.add(m); }); const pipeMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.4, metalness: 0.75 }); [7.4, 7.8].forEach((py) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, W - 0.8, 10), pipeMat); p.rotation.z = Math.PI / 2; p.position.set(0, py, -hd + 0.45); worldGroup.add(p); }); [-hw + 0.45, hw - 0.45].forEach((px) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, D - 0.8, 10), pipeMat); p.rotation.x = Math.PI / 2; p.position.set(px, 7.4, 0); worldGroup.add(p); }); [-8, -4, 0, 4, 8].forEach((cx) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.75, 0.3), pipeMat); c.position.set(cx, 7.6, -hd + 0.45); worldGroup.add(c); }); const ductMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.6 }); [[0, 8.35, -hd + 0.65, W - 1.2, 0.65, 0.7], [-hw + 0.65, 8.35, 0, 0.7, 0.65, D - 1.2], [hw - 0.65, 8.35, 0, 0.7, 0.65, D - 1.2]].forEach(([x, y, z, w, h, d]) => { const dM = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ductMat); dM.position.set(x, y, z); worldGroup.add(dM); }); [[-hw * 0.7, 6.7, -hd + 0.45, 0], [hw * 0.7, 6.7, -hd + 0.45, 1.5], [-hw + 0.45, 6.7, -3.5, 0.8], [hw - 0.45, 6.7, -3.5, 2.3]].forEach(([wx, wy, wz, phase]) => { const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.26), new THREE.MeshStandardMaterial({ color: 0x1e293b })); base.position.set(wx, wy, wz); worldGroup.add(base); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9, roughness: 0.25 })); bulb.position.set(wx, wy - 0.12, wz); worldGroup.add(bulb); const lgt = new THREE.PointLight(0xef4444, 0.5, 5); lgt.position.set(wx, wy - 0.25, wz); worldGroup.add(lgt); gymAnimators.push({ type: 'bunkerWarning', mesh: bulb, light: lgt, phase }); }); const stC = document.createElement('canvas'); stC.width = 512; stC.height = 128; const sctx = stC.getContext('2d'); sctx.fillStyle = '#1e242c'; sctx.fillRect(0, 0, 512, 128); sctx.strokeStyle = '#64748b'; sctx.lineWidth = 4; sctx.strokeRect(8, 8, 496, 112); sctx.fillStyle = '#cbd5e1'; sctx.font = 'bold 42px monospace'; sctx.textAlign = 'center'; sctx.textBaseline = 'middle'; sctx.fillText((zone && zone.name) ? zone.name : (state && state.mode === 'civil' ? 'VIP CORE · B1' : 'FORTRESS-32 · HQ'), 256, 66); const stM = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(stC), roughness: 0.7 })); stM.position.set(0, 5.4, -hd + 0.33); worldGroup.add(stM); const bdFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 })); bdFrame.position.set(hw - 0.38, 2.2, 0); worldGroup.add(bdFrame); const bdLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.9, 2.8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 })); bdLeaf.position.set(hw - 0.46, 1.98, 0); worldGroup.add(bdLeaf); const bdWheel = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 8, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 })); bdWheel.rotation.y = Math.PI / 2; bdWheel.position.set(hw - 0.64, 2.0, 0.45); worldGroup.add(bdWheel); const bdLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.2), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.1 })); bdLight.position.set(hw - 0.52, 4.55, 0); worldGroup.add(bdLight); const stFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 })); stFrame.position.set(-hw + 0.38, 2.2, 0); worldGroup.add(stFrame); const stVoid = new THREE.Mesh(new THREE.BoxGeometry(0.15, 4.0, 2.6), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 })); stVoid.position.set(-hw + 0.34, 2.0, 0); worldGroup.add(stVoid); for (let si = 0; si < 6; si++) { const step = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })); step.position.set(-hw + 1.5 - si * 0.2, 0.125 + si * 0.28, 0); worldGroup.add(step); } } function buildBunkerStructure(hallW, hallD) { const W = hallW || 24, D = hallD || 18, hw = W / 2, hd = D / 2, pxEdge = hw - 0.65, pzEdge = hd - 0.65; const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 }); [[-pxEdge, -pzEdge], [pxEdge, -pzEdge], [-pxEdge, pzEdge], [pxEdge, pzEdge], [-pxEdge, -hd * 0.35], [-pxEdge, hd * 0.35], [pxEdge, -hd * 0.35], [pxEdge, hd * 0.35], [-hw * 0.46, -pzEdge], [hw * 0.46, -pzEdge]].forEach(([px, pz]) => { [-0.18, 0.18].forEach((dz) => { const fl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.6, 0.1), steelMat); fl.position.set(px, 4.3, pz + dz); worldGroup.add(fl); }); const wb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 8.6, 0.36), steelMat); wb.position.set(px, 4.3, pz); worldGroup.add(wb); }); [-pzEdge, -hd * 0.35, hd * 0.35, pzEdge].forEach((bz) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(W - 0.8, 0.35, 0.35), steelMat); bm.position.set(0, 8.6, bz); worldGroup.add(bm); }); [-pxEdge, -hw * 0.46, hw * 0.46, pxEdge].forEach((bx) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, D - 0.8), steelMat); bm.position.set(bx, 8.6, 0); worldGroup.add(bm); }); const ceil = new THREE.Mesh(new THREE.BoxGeometry(W, 0.35, D), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.2 })); ceil.position.set(0, 8.95, 0); worldGroup.add(ceil); [-hd * 0.35, hd * 0.35].forEach((lz) => { [-hw * 0.42, 0, hw * 0.42].forEach((lx) => { const led = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xe2e8f0, emissiveIntensity: 1.3 })); led.position.set(lx, 8.38, lz); worldGroup.add(led); }); const pl = new THREE.PointLight(0xdbeafe, 0.5, Math.max(16, W * 0.7)); pl.position.set(0, 8.0, lz); worldGroup.add(pl); }); } function buildBunkerFloor(tex, hallW, hallD, slotPositions) { const W = hallW || 24, D = hallD || 18; const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), new THREE.MeshStandardMaterial({ map: tex.floorTex, roughness: 0.85, metalness: 0.15 })); floor.position.y = -0.25; floor.receiveShadow = true; worldGroup.add(floor); const yMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 }); [-0.7, 0.1].forEach((yz) => { const l = new THREE.Mesh(new THREE.BoxGeometry(W - 4, 0.015, 0.08), yMat); l.position.set(0, 0.01, yz); worldGroup.add(l); }); [-0.45, 0.45].forEach((yx) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, Math.max(6, D - 7)), yMat); l.position.set(yx, 0.01, -1.2); worldGroup.add(l); }); [-5, 0, 5].forEach((dx) => { const pit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.5), new THREE.MeshStandardMaterial({ color: 0x090d16 })); pit.position.set(dx, 0.008, -0.3); worldGroup.add(pit); for (let gi = -2; gi <= 2; gi++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.46), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 })); bar.position.set(dx + gi * 0.26, 0.014, -0.3); worldGroup.add(bar); } }); const fMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }); const cMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }); const slots = (slotPositions && slotPositions.length) ? slotPositions : Array.from({ length: 8 }, (_, i) => [((i % 4) - 1.5) * 5, i < 4 ? -3.8 : 3.2]); slots.forEach(([sx, sz]) => { [[0, -1.5, 3.6, 0.06], [0, 1.5, 3.6, 0.06], [-1.8, 0, 0.06, 3.0], [1.8, 0, 0.06, 3.0]].forEach(([ox, oz, w, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.015, d), fMat); b.position.set(sx + ox, 0.012, sz + oz); worldGroup.add(b); }); [[-1.75, -1.45], [1.75, -1.45], [-1.75, 1.45], [1.75, 1.45]].forEach(([cx, cz]) => { const cm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.2), cMat); cm.position.set(sx + cx, 0.015, sz + cz); worldGroup.add(cm); }); }); } function buildBunkerShell(state, zone, hallW, hallD, slotPositions) { const tex = makeBunkerTextures(); buildBunkerWalls(state, tex, zone, hallW, hallD); buildBunkerStructure(hallW, hallD); buildBunkerFloor(tex, hallW, hallD, slotPositions); } function buildInterior(zone, state) {
+    function makeBunkerTextures() { const wallC = document.createElement('canvas'); wallC.width = 512; wallC.height = 512; const wctx = wallC.getContext('2d'); wctx.fillStyle = '#252b34'; wctx.fillRect(0, 0, 512, 512); for (let i = 0; i < 600; i++) { wctx.fillStyle = i % 2 ? '#1e242c' : '#2d343f'; wctx.fillRect((i * 73) % 512, (i * 137) % 512, 3, 3); } wctx.strokeStyle = '#14181e'; wctx.lineWidth = 4; for (let x = 0; x <= 512; x += 256) { wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, 512); wctx.stroke(); } for (let y = 0; y <= 512; y += 256) { wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(512, y); wctx.stroke(); } wctx.fillStyle = '#475569'; [16, 240, 272, 496].forEach((rx) => [16, 240, 272, 496].forEach((ry) => { wctx.beginPath(); wctx.arc(rx, ry, 3, 0, Math.PI * 2); wctx.fill(); })); const wallTex = new THREE.CanvasTexture(wallC); wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(4, 2); const hazC = document.createElement('canvas'); hazC.width = 256; hazC.height = 64; const hctx = hazC.getContext('2d'); hctx.fillStyle = '#181b20'; hctx.fillRect(0, 0, 256, 64); hctx.fillStyle = '#d9a406'; for (let x = -64; x < 320; x += 48) { hctx.beginPath(); hctx.moveTo(x, 64); hctx.lineTo(x + 24, 64); hctx.lineTo(x + 56, 0); hctx.lineTo(x + 32, 0); hctx.closePath(); hctx.fill(); } const hazardTex = new THREE.CanvasTexture(hazC); hazardTex.wrapS = hazardTex.wrapT = THREE.RepeatWrapping; hazardTex.repeat.set(16, 1); const flrC = document.createElement('canvas'); flrC.width = 512; flrC.height = 512; const fctx = flrC.getContext('2d'); fctx.fillStyle = '#1f252d'; fctx.fillRect(0, 0, 512, 512); for (let gx = 0; gx < 4; gx++) for (let gy = 0; gy < 4; gy++) { if ((gx + gy) % 2 === 0) { fctx.fillStyle = '#242b35'; fctx.fillRect(gx * 128 + 2, gy * 128 + 2, 124, 124); } fctx.fillStyle = '#3b4452'; fctx.fillRect(gx * 128 + 8, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 8, 4, 4); fctx.fillRect(gx * 128 + 8, gy * 128 + 116, 4, 4); fctx.fillRect(gx * 128 + 116, gy * 128 + 116, 4, 4); } fctx.strokeStyle = '#13171d'; fctx.lineWidth = 3; for (let i = 0; i <= 512; i += 128) { fctx.beginPath(); fctx.moveTo(i, 0); fctx.lineTo(i, 512); fctx.stroke(); fctx.beginPath(); fctx.moveTo(0, i); fctx.lineTo(512, i); fctx.stroke(); } const floorTex = new THREE.CanvasTexture(flrC); floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(6, 5); return { wallTex, hazardTex, floorTex }; } function buildBunkerWalls(state, tex, zone, hallW, hallD) { const W = hallW || 24, D = hallD || 18, hw = W / 2, hd = D / 2; const wallMat = new THREE.MeshStandardMaterial({ map: tex.wallTex, roughness: 0.85, metalness: 0.15 }); [[0, 4.5, -hd, W, 9, 0.6], [-hw, 4.5, 0, 0.6, 9, D], [hw, 4.5, 0, 0.6, 9, D]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat); m.position.set(x, y, z); m.receiveShadow = true; worldGroup.add(m); }); const hazMat = new THREE.MeshStandardMaterial({ map: tex.hazardTex, roughness: 0.6, metalness: 0.2 }); [[0, 0.25, -hd + 0.34, W - 0.6, 0.5, 0.08], [-hw + 0.34, 0.25, 0, 0.08, 0.5, D - 0.6], [hw - 0.34, 0.25, 0, 0.08, 0.5, D - 0.6]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hazMat); m.position.set(x, y, z); worldGroup.add(m); }); const pipeMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.4, metalness: 0.75 }); [7.4, 7.8].forEach((py) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, W - 0.8, 10), pipeMat); p.rotation.z = Math.PI / 2; p.position.set(0, py, -hd + 0.45); worldGroup.add(p); }); [-hw + 0.45, hw - 0.45].forEach((px) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, D - 0.8, 10), pipeMat); p.rotation.x = Math.PI / 2; p.position.set(px, 7.4, 0); worldGroup.add(p); }); [-8, -4, 0, 4, 8].forEach((cx) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.75, 0.3), pipeMat); c.position.set(cx, 7.6, -hd + 0.45); worldGroup.add(c); }); const ductMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.6 }); [[0, 8.35, -hd + 0.65, W - 1.2, 0.65, 0.7], [-hw + 0.65, 8.35, 0, 0.7, 0.65, D - 1.2], [hw - 0.65, 8.35, 0, 0.7, 0.65, D - 1.2]].forEach(([x, y, z, w, h, d]) => { const dM = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ductMat); dM.position.set(x, y, z); worldGroup.add(dM); }); [[-hw * 0.7, 6.7, -hd + 0.45, 0], [hw * 0.7, 6.7, -hd + 0.45, 1.5], [-hw + 0.45, 6.7, -3.5, 0.8], [hw - 0.45, 6.7, -3.5, 2.3]].forEach(([wx, wy, wz, phase]) => { const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.26), new THREE.MeshStandardMaterial({ color: 0x1e293b })); base.position.set(wx, wy, wz); worldGroup.add(base); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9, roughness: 0.25 })); bulb.position.set(wx, wy - 0.12, wz); worldGroup.add(bulb); const lgt = new THREE.PointLight(0xef4444, 0.5, 5); lgt.position.set(wx, wy - 0.25, wz); worldGroup.add(lgt); gymAnimators.push({ type: 'bunkerWarning', mesh: bulb, light: lgt, phase }); }); const stC = document.createElement('canvas'); stC.width = 512; stC.height = 128; const sctx = stC.getContext('2d'); sctx.fillStyle = '#1e242c'; sctx.fillRect(0, 0, 512, 128); sctx.strokeStyle = '#64748b'; sctx.lineWidth = 4; sctx.strokeRect(8, 8, 496, 112); sctx.fillStyle = '#cbd5e1'; sctx.font = 'bold 42px monospace'; sctx.textAlign = 'center'; sctx.textBaseline = 'middle'; sctx.fillText((zone && zone.name) ? zone.name : (state && state.mode === 'civil' ? 'VIP CORE · B1' : 'FORTRESS-32 · HQ'), 256, 66); const stM = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(stC), roughness: 0.7 })); stM.position.set(0, 5.4, -hd + 0.33); worldGroup.add(stM); const bdFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.4), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 })); bdFrame.position.set(hw - 0.38, 2.2, 0); worldGroup.add(bdFrame); const bdLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.9, 2.8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 })); bdLeaf.position.set(hw - 0.46, 1.98, 0); worldGroup.add(bdLeaf); const bdWheel = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 8, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 })); bdWheel.rotation.y = Math.PI / 2; bdWheel.position.set(hw - 0.64, 2.0, 0.45); worldGroup.add(bdWheel); const bdLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.2), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.1 })); bdLight.position.set(hw - 0.52, 4.55, 0); worldGroup.add(bdLight); const stFrame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 })); stFrame.position.set(-hw + 0.38, 2.2, 0); worldGroup.add(stFrame); const stVoid = new THREE.Mesh(new THREE.BoxGeometry(0.15, 4.0, 2.6), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 })); stVoid.position.set(-hw + 0.34, 2.0, 0); worldGroup.add(stVoid); for (let si = 0; si < 6; si++) { const step = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })); step.position.set(-hw + 1.5 - si * 0.2, 0.125 + si * 0.28, 0); worldGroup.add(step); } } function buildBunkerStructure(hallW, hallD) { const W = hallW || 24, D = hallD || 18, hw = W / 2, hd = D / 2, pxEdge = hw - 0.65, pzEdge = hd - 0.65; const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 }); [[-pxEdge, -pzEdge], [pxEdge, -pzEdge], [-pxEdge, pzEdge], [pxEdge, pzEdge], [-pxEdge, -hd * 0.35], [-pxEdge, hd * 0.35], [pxEdge, -hd * 0.35], [pxEdge, hd * 0.35], [-hw * 0.46, -pzEdge], [hw * 0.46, -pzEdge]].forEach(([px, pz]) => { [-0.18, 0.18].forEach((dz) => { const fl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.6, 0.1), steelMat); fl.position.set(px, 4.3, pz + dz); worldGroup.add(fl); }); const wb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 8.6, 0.36), steelMat); wb.position.set(px, 4.3, pz); worldGroup.add(wb); }); [-pzEdge, -hd * 0.35, hd * 0.35, pzEdge].forEach((bz) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(W - 0.8, 0.35, 0.35), steelMat); bm.position.set(0, 8.6, bz); worldGroup.add(bm); }); [-pxEdge, -hw * 0.46, hw * 0.46, pxEdge].forEach((bx) => { const bm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, D - 0.8), steelMat); bm.position.set(bx, 8.6, 0); worldGroup.add(bm); }); const ceil = new THREE.Mesh(new THREE.BoxGeometry(W, 0.35, D), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.2 })); ceil.position.set(0, 8.95, 0); worldGroup.add(ceil); [-hd * 0.35, hd * 0.35].forEach((lz) => { [-hw * 0.42, 0, hw * 0.42].forEach((lx) => { const led = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xe2e8f0, emissiveIntensity: 1.3 })); led.position.set(lx, 8.38, lz); worldGroup.add(led); }); const pl = new THREE.PointLight(0xdbeafe, 0.5, Math.max(16, W * 0.7)); pl.position.set(0, 8.0, lz); worldGroup.add(pl); }); } function buildBunkerFloor(tex, hallW, hallD, slotPositions) { const W = hallW || 24, D = hallD || 18; const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), new THREE.MeshStandardMaterial({ map: tex.floorTex, roughness: 0.85, metalness: 0.15 })); floor.position.y = -0.25; floor.receiveShadow = true; worldGroup.add(floor); const yMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 }); [-0.7, 0.1].forEach((yz) => { const l = new THREE.Mesh(new THREE.BoxGeometry(W - 4, 0.015, 0.08), yMat); l.position.set(0, 0.01, yz); worldGroup.add(l); }); [-0.45, 0.45].forEach((yx) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, Math.max(6, D - 7)), yMat); l.position.set(yx, 0.01, -1.2); worldGroup.add(l); }); [-5, 0, 5].forEach((dx) => { const pit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.5), new THREE.MeshStandardMaterial({ color: 0x090d16 })); pit.position.set(dx, 0.008, -0.3); worldGroup.add(pit); for (let gi = -2; gi <= 2; gi++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.46), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 })); bar.position.set(dx + gi * 0.26, 0.014, -0.3); worldGroup.add(bar); } }); const fMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }); const cMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }); const slots = (slotPositions && slotPositions.length) ? slotPositions : Array.from({ length: 8 }, (_, i) => [((i % 4) - 1.5) * 5, i < 4 ? -3.8 : 3.2]); slots.forEach(([sx, sz]) => { [[0, -1.5, 3.6, 0.06], [0, 1.5, 3.6, 0.06], [-1.8, 0, 0.06, 3.0], [1.8, 0, 0.06, 3.0]].forEach(([ox, oz, w, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.015, d), fMat); b.position.set(sx + ox, 0.012, sz + oz); worldGroup.add(b); }); [[-1.75, -1.45], [1.75, -1.45], [-1.75, 1.45], [1.75, 1.45]].forEach(([cx, cz]) => { const cm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.2), cMat); cm.position.set(sx + cx, 0.015, sz + cz); worldGroup.add(cm); }); }); } function buildSurfaceFieldShell(state, zone, hallW, hallD, slotPositions) {
+      const tex = makeBunkerTextures();
+      const W = hallW || 28, D = hallD || 18, hw = W / 2, hd = D / 2;
+      // 1. 야외 지상 광장 지반 (천장 없음 — 밤하늘 개방!)
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(W + 60, D + 60),
+        new THREE.MeshStandardMaterial({ color: state.mode === 'civil' ? 0x111827 : 0x0b1220, roughness: 0.95 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.3;
+      ground.receiveShadow = true;
+      worldGroup.add(ground);
+
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(W, 0.32, D),
+        new THREE.MeshStandardMaterial({ map: tex.floorTex, color: state.mode === 'civil' ? 0x64748b : 0x475569, roughness: 0.88 })
+      );
+      pad.position.y = -0.16;
+      pad.receiveShadow = true;
+      worldGroup.add(pad);
+
+      // 2. 야외 공사장 / 야전 기지 외곽 안전 펜스 & 바리케이드
+      const hazMat = new THREE.MeshStandardMaterial({ map: tex.hazardTex, roughness: 0.6 });
+      const barrierMat = new THREE.MeshStandardMaterial({ color: state.mode === 'civil' ? 0xfacc15 : 0x3f4e3c, roughness: 0.7 });
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.45 });
+      [[0, -hd, W, 0.95, 0.35], [-hw, 0, 0.35, 0.95, D], [hw, 0, 0.35, 0.95, D]].forEach(([x, z, w, h, d]) => {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), state.mode === 'civil' ? hazMat : barrierMat);
+        b.position.set(x, 0.48, z);
+        worldGroup.add(b);
+      });
+
+      // 3. 4모서리 지상 대형 투광등 타워 (야외 조명)
+      const lampGlow = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+      [[-hw + 0.6, -hd + 0.6], [hw - 0.6, -hd + 0.6], [-hw + 0.6, hd - 0.6], [hw - 0.6, hd - 0.6]].forEach(([tx, tz]) => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 8.2, 8), postMat);
+        pole.position.set(tx, 4.1, tz);
+        worldGroup.add(pole);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 0.55), lampGlow);
+        head.position.set(tx, 8.2, tz);
+        worldGroup.add(head);
+        const pl = new THREE.PointLight(0xdbeafe, 0.9, Math.max(22, W * 0.9));
+        pl.position.set(tx, 7.6, tz);
+        worldGroup.add(pl);
+      });
+
+      // 4. 후면 개방형 강철 아치 간판
+      [-4.2, 4.2].forEach((gx) => {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.35, 6.2, 0.35), postMat);
+        col.position.set(gx, 3.1, -hd + 0.4);
+        worldGroup.add(col);
+      });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.35, 0.35), postMat);
+      beam.position.set(0, 6.1, -hd + 0.4);
+      worldGroup.add(beam);
+
+      // 5. 슬롯 마킹 라인
+      const fMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+      const cMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65 });
+      (slotPositions || []).forEach(([sx, sz]) => {
+        [[0, -1.5, 3.6, 0.06], [0, 1.5, 3.6, 0.06], [-1.8, 0, 0.06, 3.0], [1.8, 0, 0.06, 3.0]].forEach(([ox, oz, w, d]) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), fMat);
+          b.position.set(sx + ox, 0.015, sz + oz);
+          worldGroup.add(b);
+        });
+        [[-1.75, -1.45], [1.75, -1.45], [-1.75, 1.45], [1.75, 1.45]].forEach(([cx, cz]) => {
+          const cm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.22), cMat);
+          cm.position.set(sx + cx, 0.018, sz + cz);
+          worldGroup.add(cm);
+        });
+      });
+    }
+    function buildBunkerShell(state, zone, hallW, hallD, slotPositions) { const tex = makeBunkerTextures(); buildBunkerWalls(state, tex, zone, hallW, hallD); buildBunkerStructure(hallW, hallD); buildBunkerFloor(tex, hallW, hallD, slotPositions); } function buildInterior(zone, state) {
       const zoneApproved = getZoneItems(zone, state);
       const clusters = clusterRoster(zoneApproved, state.mode, FACILITY_REGISTRY);
       const cols = zone.cols || 4;
@@ -1805,9 +1978,13 @@ let damageEffects = []; let gymAnimators = [];
           slotPositions.push(p);
         }
       }
-      buildBunkerShell(state, zone, hallW, hallD, slotPositions);
-      const title = makeSprite(`${zone.name} 내부 · ${zoneApproved.length}명 배치 (${clusters.length}동)`, zone.hex, 'rgba(15,23,42,0.95)', 6);
-      title.position.set(0, 7.2, -hallD / 2 + 0.7);
+      if (zone.isFieldCamp) {
+        buildSurfaceFieldShell(state, zone, hallW, hallD, slotPositions);
+      } else {
+        buildBunkerShell(state, zone, hallW, hallD, slotPositions);
+      }
+      const title = makeSprite(`${zone.name}${zone.isFieldCamp ? ' (야외 지상)' : ' 내부'} · ${zoneApproved.length}명 배치 (${clusters.length}동)`, zone.hex, 'rgba(15,23,42,0.95)', 6);
+      title.position.set(0, zone.isFieldCamp ? 6.8 : 7.2, -hallD / 2 + 0.7);
       worldGroup.add(title);
 
       clusters.forEach((grp, i) => {
