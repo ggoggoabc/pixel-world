@@ -2531,9 +2531,13 @@ let damageEffects = []; let gymAnimators = [];
       badge.style.display = 'inline-flex';
     }
 
-    function clearFollowTarget() {
+    function clearFollowTarget(removeBeacon = true) {
       activeFollowTarget = null;
       _hasPrevFollowPos = false;
+      if (removeBeacon && focusBeacon) {
+        if (focusBeacon.parent) focusBeacon.parent.remove(focusBeacon);
+        focusBeacon = null;
+      }
       const badge = document.getElementById('btnFollowBadge3D');
       if (badge) badge.style.display = 'none';
     }
@@ -2751,7 +2755,7 @@ let damageEffects = []; let gymAnimators = [];
             _hasPrevFollowPos = true;
             showFollowBadge(activeFollowTarget.handle);
           } else {
-            clearFollowTarget();
+            clearFollowTarget(false);
           }
           if (hit.isCluster && typeof window.showGridToast === 'function') {
             window.showGridToast(`★ [합동 ${hit.coDesigners.length}명] ${hit.facility}: ${hit.coDesigners.join(', ')}`);
