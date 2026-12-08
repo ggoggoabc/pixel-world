@@ -2283,6 +2283,9 @@ let damageEffects = []; let gymAnimators = [];
         const ctx = { x, z, mode: state.mode, isBroken: _isBroken, status: _status, handle: _handle, role: _role, slotName, it, i, zone, state, isCluster, memberCount: grp.members.length };
         if (entry) {
           entry.build(slotGroup, ctx);
+          if (entry.build === buildGundamHangar) {
+            slotFocusMap['yoon_kkon99'] = { x, z, zone, handle: '@yoon_kkon99', facility: '건담 격납고 · 건담 제작가', isCluster: false };
+          }
         } else {
           buildDefaultFacility(slotGroup, ctx);
         }
@@ -2459,6 +2462,15 @@ let damageEffects = []; let gymAnimators = [];
         ventCat.position.set(4.5, 0.02, -0.2);
         ventCat.userData = { headGroup: cHeadGroup, tailPivot: cTailPivot, paws: catPaws };
         worldGroup.add(ventCat);
+        slotFocusMap['kimhyunseo185'] = {
+          x: ventCat.position.x,
+          z: ventCat.position.z,
+          zone,
+          handle: '@kimhyunseo185',
+          facility: '환기구 고양이',
+          getPos: () => ({ x: ventCat.position.x, z: ventCat.position.z }),
+          isCluster: false
+        };
 
         // VIP 코어 전역을 자유롭게 탐색·우다다·휴식·점프하는 자율 고양이 AI
         const catWaypoints = [
@@ -2476,6 +2488,14 @@ let damageEffects = []; let gymAnimators = [];
           speed: 2.0,
           hopT: 0,
           lastT: null
+        });
+      }
+      if (zone.id === 'c1' || zone.id === 'm1') {
+        (state.roster || []).filter((r) => r && r.isException).forEach((r, ei) => {
+          const nk = String(getHandle(r, ei)).replace(/^@+/, '').toLowerCase();
+          if (nk && !slotFocusMap[nk]) {
+            slotFocusMap[nk] = { x: 0, z: 0, zone, handle: '@' + nk, facility: getSlotLabel(r, state.mode), isCluster: false };
+          }
         });
       }
     }
@@ -2673,10 +2693,12 @@ let damageEffects = []; let gymAnimators = [];
       const focusSlotInZone = () => {
         const hit = slotFocusMap[norm];
         if (hit) {
-          spawnFocusBeacon(hit.x, hit.z, 0xfacc15);
+          const pos = typeof hit.getPos === 'function' ? hit.getPos() : hit;
+          const fx = pos.x, fz = pos.z;
+          spawnFocusBeacon(fx, fz, 0xfacc15);
           camAnim = {
-            targetPos: new THREE.Vector3(hit.x + 2.8, 5.8, hit.z + 7.2),
-            targetLook: new THREE.Vector3(hit.x, 1.4, hit.z),
+            targetPos: new THREE.Vector3(fx + 2.8, 5.8, fz + 7.2),
+            targetLook: new THREE.Vector3(fx, 1.4, fz),
             onDone: null
           };
           if (hit.isCluster && typeof window.showGridToast === 'function') {
