@@ -2368,7 +2368,195 @@ let damageEffects = []; let gymAnimators = [];
     slotGroup.add(sign);
   }
 
-  const FACILITY_REGISTRY = [ { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearReactor }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
+  // 원자력 발전소 (@eintergen · 쌍곡면 냉각탑 + 체렌코프 원자로 격납돔 + 제어봉 + 터빈·변압기 + ☢ 표지판)
+  function buildNuclearPowerPlant(slotGroup) {
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.82, metalness: 0.2 });
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78, metalness: 0.12 });
+    const domeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.68, metalness: 0.18 });
+    const darkSteel = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.75 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.85 });
+    const hazardYlw = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+    const cherenkovMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x06b6d4, emissiveIntensity: 1.5, transparent: true, opacity: 0.92 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.28, roughness: 0.1, metalness: 0.15 });
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+
+    // ☢ 방사능 트레포일 캔버스 텍스처
+    const mkTrefoil = () => {
+      const c = document.createElement('canvas');
+      c.width = 192; c.height = 192;
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#facc15'; cx.fillRect(0, 0, 192, 192);
+      cx.strokeStyle = '#0f172a'; cx.lineWidth = 10; cx.strokeRect(5, 5, 182, 182);
+      cx.fillStyle = '#0f172a';
+      [0, 120, 240].forEach((deg) => {
+        const a0 = (deg - 30) * Math.PI / 180;
+        const a1 = (deg + 30) * Math.PI / 180;
+        cx.beginPath();
+        cx.arc(96, 96, 58, a0, a1);
+        cx.arc(96, 96, 18, a1, a0, true);
+        cx.closePath(); cx.fill();
+      });
+      cx.beginPath(); cx.arc(96, 96, 12, 0, Math.PI * 2); cx.fill();
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    };
+
+    // 원자로 제어반 텔레메트리 화면
+    const mkConsoleTex = () => {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#020617'; cx.fillRect(0, 0, 256, 128);
+      cx.strokeStyle = '#38bdf8'; cx.lineWidth = 4; cx.strokeRect(3, 3, 250, 122);
+      cx.fillStyle = '#38bdf8'; cx.font = 'bold 18px monospace';
+      cx.fillText('PWR CORE · 1,200 MW', 14, 30);
+      cx.fillStyle = '#4ade80'; cx.font = 'bold 16px monospace';
+      cx.fillText('TEMP: 315 C   155 bar', 14, 58);
+      cx.fillStyle = '#fde047'; cx.font = 'bold 15px monospace';
+      cx.fillText('RODS: 100%  [STABLE]', 14, 84);
+      [0, 1, 2, 3, 4, 5, 6].forEach((bi) => {
+        cx.fillStyle = bi < 5 ? '#22d3ee' : '#facc15';
+        cx.fillRect(14 + bi * 32, 96, 24, 18);
+      });
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    };
+
+    // 1. 내진 방호 콘크리트 기초 패드 + 황색 위험 경계선
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.20, 2.95), padMat);
+    pad.position.set(0, 0.10, 0);
+    pad.receiveShadow = true;
+    slotGroup.add(pad);
+    [-1.42, 1.42].forEach((hz) => {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(3.80, 0.03, 0.09), hazardYlw);
+      line.position.set(0, 0.215, hz);
+      slotGroup.add(line);
+    });
+
+    // 2. 좌측 원자로 격납 건물(Containment Dome) + 투명 투시창 + 체렌코프 푸른 노심 + 제어봉 5개
+    const rx = -0.92, rz = -0.22;
+    const shieldWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.84, 0.88, 1.35, 22, 1, false, Math.PI * 0.22, Math.PI * 1.56),
+      concreteMat
+    );
+    shieldWall.position.set(rx, 0.88, rz);
+    shieldWall.castShadow = true;
+    slotGroup.add(shieldWall);
+    // 격납 건물 반구형 돔 지붕
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.84, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), domeMat);
+    dome.position.set(rx, 1.55, rz);
+    dome.castShadow = true;
+    slotGroup.add(dome);
+    // 상단 압력 릴리프 밸브 & 피뢰침
+    const domeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.16, 12), darkSteel);
+    domeCap.position.set(rx, 2.40, rz);
+    slotGroup.add(domeCap);
+    // 전면 투시 강화유리 창
+    const windowGlass = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.82, 0.82, 1.18, 16, 1, true, -Math.PI * 0.22, Math.PI * 0.44),
+      glassMat
+    );
+    windowGlass.position.set(rx, 0.88, rz);
+    slotGroup.add(windowGlass);
+    // 내부 푸른 체렌코프 노심 (Cherenkov Core) + 연료봉 5개
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.05, 18), cherenkovMat);
+    core.position.set(rx, 0.82, rz);
+    slotGroup.add(core);
+    [[0, 0], [-0.20, -0.14], [0.20, -0.14], [-0.20, 0.14], [0.20, 0.14]].forEach(([cx, cz]) => {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.32, 8), darkSteel);
+      rod.position.set(rx + cx, 1.02, rz + cz);
+      slotGroup.add(rod);
+    });
+    const coreLight = new THREE.PointLight(0x22d3ee, 1.7, 6.8);
+    coreLight.position.set(rx, 1.05, rz + 0.45);
+    slotGroup.add(coreLight);
+    gymAnimators.push({ type: 'cherenkovPulse', mesh: core, light: coreLight, phase: 0.4 });
+    // 격납 건물 전면 ☢ 방사능 표지판
+    const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.48), new THREE.MeshBasicMaterial({ map: mkTrefoil() }));
+    signMesh.position.set(rx - 0.56, 1.18, rz + 0.66);
+    signMesh.rotation.y = -0.65;
+    slotGroup.add(signMesh);
+
+    // 3. 우측 후방: 원전 상징 쌍곡면 콘크리트 냉각탑 (Hyperbolic Cooling Tower) + 피어오르는 수증기!
+    const tx = 0.96, tz = -0.45;
+    // 하부 지지 기둥 링
+    const ctBase = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 0.95, 22), concreteMat);
+    ctBase.position.set(tx, 0.68, tz);
+    ctBase.castShadow = true;
+    slotGroup.add(ctBase);
+    // 중단 잘록한 허리 (쌍곡면)
+    const ctMid = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.62, 0.78, 22), domeMat);
+    ctMid.position.set(tx, 1.54, tz);
+    ctMid.castShadow = true;
+    slotGroup.add(ctMid);
+    // 상단 벌어지는 립 (Flare) + 빨강 항공 경고 띠
+    const ctTop = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.48, 0.52, 22), concreteMat);
+    ctTop.position.set(tx, 2.18, tz);
+    ctTop.castShadow = true;
+    slotGroup.add(ctTop);
+    const ctRim = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.045, 8, 22), redMat);
+    ctRim.rotation.x = Math.PI / 2;
+    ctRim.position.set(tx, 2.40, tz);
+    slotGroup.add(ctRim);
+    // 냉각탑 내부 어두운 개구부
+    const ctHole = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.49, 0.04, 18), darkSteel);
+    ctHole.position.set(tx, 2.42, tz);
+    slotGroup.add(ctHole);
+    // 냉각탑 상공 피어오르는 흰 수증기 구름 4개 (애니메이션!)
+    const steamMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.72, roughness: 0.9 });
+    for (let si = 0; si < 4; si++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.24 + (si % 2) * 0.08, 10, 10), steamMat);
+      puff.position.set(tx + (si - 1.5) * 0.10, 2.65 + si * 0.25, tz);
+      slotGroup.add(puff);
+      gymAnimators.push({ type: 'waterBubble', mesh: puff, baseX: tx + (si - 1.5) * 0.12, minY: 2.50, span: 1.05, speed: 0.36 + si * 0.05, phase: si * 0.26 });
+    }
+
+    // 4. 격납돔 <-> 냉각탑 연결 고압 냉각수 배관 + 붉은 핸드휠 밸브
+    [0.72, 1.18].forEach((py) => {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.35, 10), steelMat);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(0.05, py, -0.32);
+      slotGroup.add(pipe);
+    });
+    const valve = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.032, 8, 14), redMat);
+    valve.position.set(0.05, 1.34, -0.32);
+    slotGroup.add(valve);
+
+    // 5. 우측 전방: 증기 터빈 발전기 + 고압 변압기 (애자 3개)
+    const turb = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.82, 14), steelMat);
+    turb.rotation.z = Math.PI / 2;
+    turb.position.set(0.86, 0.48, 0.56);
+    slotGroup.add(turb);
+    const trans = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.52, 0.48), darkSteel);
+    trans.position.set(1.48, 0.46, 0.58);
+    slotGroup.add(trans);
+    [-0.16, 0, 0.16].forEach((ix) => {
+      const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.28, 8), hazardYlw);
+      ins.position.set(1.48 + ix, 0.84, 0.58);
+      slotGroup.add(ins);
+    });
+
+    // 6. 중앙 전방: 원자로 주 제어반 (텔레메트리 모니터 + 비상 SCRAM 버튼)
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.72, 0.48), darkSteel);
+    desk.position.set(-0.22, 0.56, 0.96);
+    slotGroup.add(desk);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.46), new THREE.MeshBasicMaterial({ map: mkConsoleTex() }));
+    scr.position.set(-0.22, 0.98, 0.88);
+    scr.rotation.x = -0.25;
+    slotGroup.add(scr);
+    const scram = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 10), redMat);
+    scram.position.set(0.22, 0.95, 1.08);
+    slotGroup.add(scram);
+
+    // 7. 원자력 발전소 네온 간판
+    const sign = makeSprite('☢ NUCLEAR POWER PLANT · 원자력 발전소', '#38bdf8', 'rgba(15,23,42,0.95)', 2.7);
+    sign.position.set(0, 2.95, -1.05);
+    slotGroup.add(sign);
+  }
+
+  const FACILITY_REGISTRY = [ { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearPowerPlant }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
     {
       name: '정수장',
       match: /정수|물|수조|펌프|수력/i,
