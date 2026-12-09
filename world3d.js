@@ -104,7 +104,7 @@ async function bootWorld3D() {
       ({ OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm'));
     }
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth || 960, container.clientHeight || 560);
     renderer.shadowMap.enabled = true;
@@ -127,7 +127,8 @@ renderer.domElement.style.zIndex = '1';
     controls.minDistance = 8;
     controls.maxDistance = 95;
 
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
+    scene.add(ambientLight);
     const sun = new THREE.DirectionalLight(0xfffbeb, 1.35);
     sun.position.set(28, 46, 26);
     sun.castShadow = true;
@@ -146,6 +147,113 @@ renderer.domElement.style.zIndex = '1';
     scene.add(worldGroup);
 
     let clickTargets = [];
+    let interiorClickTargets = [];
+    let speechBubbles = [];
+    let jumpReactions = [];
+    let atmosphereMode = 'night';
+    let defenseDrill = null;
+    const drillGroup = new THREE.Group();
+    scene.add(drillGroup);
+    let drillTargets = [];
+    let drillBeams = [];
+    let drillParticles = [];
+
+    let audioCtx = null;
+    function playSfx(type) {
+      if (window.__pwSfxEnabled === false) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const beep = (freq, startOff, dur, wave = 'square', vol = 0.08, endFreq = null) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, now + startOff);
+          if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + startOff + dur);
+          gain.gain.setValueAtTime(vol, now + startOff);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + startOff + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + startOff);
+          osc.stop(now + startOff + dur + 0.01);
+        };
+        if (type === 'enter') {
+          beep(440, 0, 0.07, 'square', 0.07);
+          beep(660, 0.06, 0.07, 'square', 0.07);
+          beep(880, 0.12, 0.12, 'square', 0.08);
+        } else if (type === 'lock') {
+          beep(150, 0, 0.09, 'sawtooth', 0.08, 105);
+          beep(115, 0.10, 0.11, 'sawtooth', 0.08, 85);
+        } else if (type === 'blip') {
+          beep(560, 0, 0.05, 'square', 0.06, 780);
+          beep(820, 0.05, 0.06, 'triangle', 0.06);
+        } else if (type === 'laser') {
+          beep(1250, 0, 0.14, 'sawtooth', 0.07, 220);
+        } else if (type === 'explosion') {
+          beep(140, 0, 0.22, 'sawtooth', 0.10, 38);
+          beep(95, 0.04, 0.18, 'square', 0.07, 32);
+        } else if (type === 'alert') {
+          beep(880, 0, 0.11, 'square', 0.07);
+          beep(640, 0.12, 0.14, 'square', 0.07);
+        }
+      } catch {}
+    }
+
+    function getResidentDialogue(info) {
+      const txt = `${info.role || ''} ${info.facility || ''} ${info.kind || ''}`;
+      let pool;
+      if (/고양이|cat/i.test(txt)) {
+        pool = ['🐱 야옹~ 환기구가 제일 따뜻해!', '🐾 츄르 가져왔냥? 우다다!', '😺 여긴 내 구역이다냥!'];
+      } else if (/pc방|피시방|피씨방|게이밍|e스포츠|오락실/i.test(txt)) {
+        pool = ['🎮 랭크 승급전 중! 말 걸지 마!', '⚡ RTX 풀옵션 + 360Hz 쾌적~', '🍜 짜파게티에 계란 추가요!'];
+      } else if (/원자력|원자로|핵/i.test(txt)) {
+        pool = ['☢️ 노심 온도 312°C 정상 유지!', '⚡ 체렌코프 블루 출력 100%!', '🔧 냉각수 펌프 점검 완료!'];
+      } else if (/농부|농장|농원|텃밭|스마트팜|온실|farm/i.test(txt)) {
+        pool = ['🌾 오늘 수확량 대풍년이야!', '🍅 유기농 토마토 먹어볼래?', '💧 지하 스마트팜 습도 완벽!'];
+      } else if (/수영장|워터|풀|수영/i.test(txt)) {
+        pool = ['🏊 물 온도 27°C 최고야!', '💦 자유형 100m 기록 갱신 중!', '🛟 안전요원 상시 대기 중!'];
+      } else if (/스파이더|거미|spider/i.test(txt)) {
+        pool = ['🕷️ 거미줄 보안망 이상 무!', '🕸️ 벙커 천장 순찰 완료!', '⚡ 친절한 이웃 스파이더맨!'];
+      } else if (/건담|격납고|메카|로봇|gundam/i.test(txt)) {
+        pool = ['🤖 건담 장갑 용접 98% 완료!', '🔧 빔 라이플 출력 체크 중!', '⚡ 출격 준비 완료, 파일럿 대기!'];
+      } else if (/편의점|마트|점장|24시|cvs/i.test(txt)) {
+        pool = ['🏪 24시간 편의점 어서오세요!', '🍙 삼각김밥 방금 입고됐어요!'];
+      } else if (/양봉|꿀벌|벌통|벌집|꿀|honey|bee/i.test(txt)) {
+        pool = ['🐝 천연 지하 꿀 수확 중!', '🍯 달콤한 프로폴리스 한 스푼!'];
+      } else if (/헬스|체육|피트니스|짐|코치|gym/i.test(txt)) {
+        pool = ['💪 3대 500 가즈아! 득근!', '🏋️ 오늘 하체 데이, 포기 없다!'];
+      } else if (/vvip|스위트|호텔|펜트하우스/i.test(txt)) {
+        pool = ['🥂 VVIP 라운지 전망 최고네~', '✨ 역시 창립 멤버 클래스!'];
+      } else if (getState().mode === 'military') {
+        pool = ['🫡 전방 이상 무! 경계 태세 유지!', '🎯 방어선 화력 점검 완료!', '🛡️ 요새 사수! 언제든 출격 가능!'];
+      } else {
+        pool = ['👷 오늘도 안전한 벙커 건설 중!', '🏗️ 팔로워 늘면 더 넓어지겠지?', '✨ 내 시설 구경하고 가세요!'];
+      }
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function showResidentSpeechBubble(mesh, text, yOffset = 3.25) {
+      speechBubbles = speechBubbles.filter((b) => {
+        if (b.mesh === mesh) {
+          if (b.sprite.parent) b.sprite.parent.remove(b.sprite);
+          return false;
+        }
+        return true;
+      });
+      const sp = makeSprite(text, '#fef08a', 'rgba(15,23,42,0.95)', 3.8);
+      sp.position.set(0, yOffset, 0);
+      mesh.add(sp);
+      speechBubbles.push({ mesh, sprite: sp, bornAt: clock.getElapsedTime(), duration: 3.0 });
+    }
+
+    function triggerJumpReaction(mesh) {
+      jumpReactions = jumpReactions.filter((j) => j.mesh !== mesh);
+      jumpReactions.push({ mesh, baseY: mesh.position.y, bornAt: clock.getElapsedTime(), duration: 0.38, height: 0.55 });
+    }
+
     let walkers = [];
     let spinners = [];
     let elevators = []; let shadowEntities = []; function makeShadowEntity(isGiant, eyeColor) { const g = new THREE.Group(); const sMat = new THREE.MeshStandardMaterial({ color: 0x05050a, roughness: 0.95, metalness: 0.1, transparent: true, opacity: 0.72, depthWrite: false }); const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.45, 6), sMat); skirt.position.y = 0.225; g.add(skirt); const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.24), sMat); torso.position.y = 0.65; g.add(torso); const shd = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 0.26), sMat); shd.position.y = 0.88; g.add(shd); const head = new THREE.Group(); head.position.set(0, 1.15, 0); const hMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), sMat); head.add(hMesh); const eMat = new THREE.MeshStandardMaterial({ color: eyeColor, emissive: eyeColor, emissiveIntensity: 3.5, roughness: 0.2 }); const lEye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.04), eMat); lEye.position.set(-0.07, 0.02, 0.16); const rEye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.04), eMat); rEye.position.set(0.07, 0.02, 0.16); head.add(lEye, rEye); g.add(head); const ringMat = new THREE.MeshBasicMaterial({ color: isGiant ? 0xef4444 : 0xdc2626, transparent: true, opacity: isGiant ? 0.3 : 0.2, side: THREE.DoubleSide }); const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.52, 16), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring); const smokeParticles = []; for (let i = 0; i < 4; i++) { const pMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x09090b : 0x7f1d1d, transparent: true, opacity: 0.38 }); const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), pMat); p.userData = { angle: (i / 4) * Math.PI * 2, radius: 0.42 + (i % 2) * 0.14, yBase: 0.3 + i * 0.22, speed: 0.6 + i * 0.15 }; g.add(p); smokeParticles.push(p); } g.scale.setScalar(isGiant ? 2.2 : 1.0); return { group: g, head, eyes: [lEye, rEye], ring, ringMat, smokeParticles, isGiant }; }
@@ -2509,10 +2617,16 @@ let damageEffects = []; let gymAnimators = [];
           entry.build(slotGroup, ctx);
           if (entry.build === buildGundamHangar) {
             slotFocusMap['yoon_kkon99'] = { x, z, zone, handle: '@yoon_kkon99', facility: '건담 격납고 · 건담 제작가', targetMesh: slotGroup.userData.gundamBuilder || slotGroup, isCluster: false };
+            if (slotGroup.userData.gundamBuilder) {
+              slotGroup.userData.gundamBuilder.userData.interiorTarget = { mesh: slotGroup.userData.gundamBuilder, handle: '@yoon_kkon99', role: '건담 제작가', facility: '건담 격납고', kind: 'gundam' };
+              interiorClickTargets.push(slotGroup.userData.gundamBuilder);
+            }
           }
         } else {
           buildDefaultFacility(slotGroup, ctx);
         }
+        slotGroup.userData.interiorTarget = { mesh: slotGroup, handle: '@' + String(_handle).replace(/^@/, ''), role: _role, facility: slotName, kind: 'facility' };
+        interiorClickTargets.push(slotGroup);
         worldGroup.add(slotGroup);
 
         const status = String(it?.status || '').trim();
@@ -2571,6 +2685,8 @@ let damageEffects = []; let gymAnimators = [];
           if (/원자력|원자로|핵/i.test(String(rRole) + ' ' + String(facilityLabel))) { gymAnimators.push({ type: 'nuclearInspect', mesh: ch, phase: (i + ri) * 1.1 }); }
           ch.position.set(ox, 0, oz);
           ch.rotation.y = Math.PI;
+          ch.userData.interiorTarget = { mesh: ch, handle: rTag, role: rRole, facility: facilityLabel, kind: 'resident' };
+          interiorClickTargets.push(ch);
           worldGroup.add(ch);
           const rNorm = String(rHandle).replace(/^@+/, '').toLowerCase();
           if (slotFocusMap[rNorm]) slotFocusMap[rNorm].targetMesh = ch;
@@ -2686,7 +2802,8 @@ let damageEffects = []; let gymAnimators = [];
         ventCat.add(catTag);
 
         ventCat.position.set(4.5, 0.02, -0.2);
-        ventCat.userData = { headGroup: cHeadGroup, tailPivot: cTailPivot, paws: catPaws };
+        ventCat.userData = { headGroup: cHeadGroup, tailPivot: cTailPivot, paws: catPaws, interiorTarget: { mesh: ventCat, handle: '@kimhyunseo185', role: '고양이', facility: '환기구 고양이', kind: 'cat' } };
+        interiorClickTargets.push(ventCat);
         worldGroup.add(ventCat);
         slotFocusMap['kimhyunseo185'] = {
           x: ventCat.position.x,
@@ -2768,7 +2885,8 @@ let damageEffects = []; let gymAnimators = [];
     function rebuildScene() {
       const state = getState();
       while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
-      clickTargets = []; shadowEntities = [];
+      clickTargets = []; interiorClickTargets = []; speechBubbles = []; jumpReactions = []; shadowEntities = [];
+      clearDefenseDrill();
       slotFocusMap = {}; focusBeacon = null;
       clearFollowTarget();
       walkers = [];
@@ -2801,26 +2919,98 @@ let damageEffects = []; let gymAnimators = [];
       downPos = { x: e.clientX, y: e.clientY };
     });
 
+    function findInteriorTarget(obj) {
+      let cur = obj;
+      while (cur && cur !== worldGroup && cur !== scene) {
+        if (cur.userData && cur.userData.interiorTarget) return cur.userData.interiorTarget;
+        cur = cur.parent;
+      }
+      return null;
+    }
+
+    function findDrillTarget(obj) {
+      let cur = obj;
+      while (cur && cur !== drillGroup && cur !== scene) {
+        if (cur.userData && cur.userData.drillProjectile) return cur.userData.drillProjectile;
+        cur = cur.parent;
+      }
+      return null;
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      let hoverHit = false;
+      if (drillTargets.length) {
+        hoverHit = raycaster.intersectObjects(drillTargets, true).length > 0;
+      }
+      if (!hoverHit) {
+        if (currentZone) {
+          hoverHit = raycaster.intersectObjects(interiorClickTargets, true).length > 0;
+        } else {
+          hoverHit = raycaster.intersectObjects(clickTargets, false).length > 0;
+        }
+      }
+      renderer.domElement.style.cursor = hoverHit ? 'pointer' : '';
+    });
+
     renderer.domElement.addEventListener('pointerup', (e) => {
       if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
-      if (currentZone) return;
 
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
+      if (drillTargets.length) {
+        const dHits = raycaster.intersectObjects(drillTargets, true);
+        if (dHits.length) {
+          const proj = findDrillTarget(dHits[0].object);
+          if (proj && !proj.intercepted) {
+            interceptDrillProjectile(proj, true);
+            return;
+          }
+        }
+      }
+
+      if (currentZone) {
+        const iHits = raycaster.intersectObjects(interiorClickTargets, true);
+        if (!iHits.length) return;
+        const info = findInteriorTarget(iHits[0].object);
+        if (!info || !info.mesh) return;
+        playSfx('blip');
+        const msg = getResidentDialogue(info);
+        showResidentSpeechBubble(info.mesh, msg, info.kind === 'cat' ? 1.65 : (info.kind === 'facility' ? 3.55 : 3.25));
+        if (info.kind !== 'facility') triggerJumpReaction(info.mesh);
+        info.mesh.getWorldPosition(_followPos);
+        spawnFocusBeacon(_followPos.x, _followPos.z, 0x38bdf8);
+        activeFollowTarget = { mesh: info.mesh, handle: info.handle || info.facility || '주민', zoneId: currentZone.id };
+        _prevFollowPos.copy(_followPos);
+        _hasPrevFollowPos = true;
+        showFollowBadge(activeFollowTarget.handle);
+        camAnim = {
+          targetPos: new THREE.Vector3(_followPos.x + 2.6, 5.4, _followPos.z + 6.8),
+          targetLook: new THREE.Vector3(_followPos.x, 1.35, _followPos.z),
+          onDone: null
+        };
+        return;
+      }
+
       const hits = raycaster.intersectObjects(clickTargets, false);
       if (!hits.length) return;
 
       const { zone, unlocked } = hits[0].object.userData;
       if (!unlocked) {
+        playSfx('lock');
         if (typeof window.showToast === 'function') {
           const _m = getState().members || 0; window.showToast('🔒 팔로워 ' + zone.req.toLocaleString() + '명 달성 시 해금됩니다 (현재 ' + _m.toLocaleString() + ' / ' + zone.req.toLocaleString() + '명) · ⚠️ 내부 미확인 그림자 신호 감지');
         }
         return;
       }
 
+      playSfx('enter');
       const st = getState();
       camAnim = {
         targetPos: st.mode === 'civil'
@@ -2902,6 +3092,18 @@ let damageEffects = []; let gymAnimators = [];
       el.parentElement.style.zIndex = '50';
     }
   });
+
+  const btnAutoRotate = document.getElementById('btnAutoRotate3D');
+  if (btnAutoRotate && !btnAutoRotate.dataset.rotateBound) {
+    btnAutoRotate.dataset.rotateBound = '1';
+    controls.autoRotateSpeed = 1.6;
+    btnAutoRotate.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnAutoRotate.setAttribute('aria-pressed', controls.autoRotate ? 'true' : 'false');
+      btnAutoRotate.classList.toggle('active', controls.autoRotate);
+      playSfx('blip');
+    });
+  }
 
   getOrCreateExitBtn();
 
@@ -2998,8 +3200,197 @@ let damageEffects = []; let gymAnimators = [];
       return focusSlotInZone();
     }
 
+    function setWorld3DAtmosphere(mode) {
+      const m = mode === 'day' || mode === 'alert' ? mode : 'night';
+      atmosphereMode = m;
+      if (m === 'day') {
+        scene.background.setHex(0x38bdf8);
+        scene.fog.color.setHex(0x7dd3fc);
+        scene.fog.density = 0.0055;
+        ambientLight.color.setHex(0xffffff);
+        ambientLight.intensity = 1.35;
+        sun.color.setHex(0xfff7ed);
+        sun.intensity = 2.0;
+        rim.color.setHex(0xfde047);
+        rim.intensity = 0.9;
+      } else if (m === 'alert') {
+        scene.background.setHex(0x1a0505);
+        scene.fog.color.setHex(0x2a0606);
+        scene.fog.density = 0.011;
+        ambientLight.color.setHex(0xfca5a5);
+        ambientLight.intensity = 0.65;
+        sun.color.setHex(0xef4444);
+        sun.intensity = 1.1;
+        rim.color.setHex(0xff1111);
+        rim.intensity = 3.2;
+        playSfx('alert');
+      } else {
+        scene.background.setHex(0x070b14);
+        scene.fog.color.setHex(0x070b14);
+        scene.fog.density = 0.0085;
+        ambientLight.color.setHex(0xdbeafe);
+        ambientLight.intensity = 0.85;
+        sun.color.setHex(0xfffbeb);
+        sun.intensity = 1.35;
+        rim.color.setHex(0x38bdf8);
+        rim.intensity = 1.2;
+      }
+      return m;
+    }
+
+    function clearDefenseDrill() {
+      defenseDrill = null;
+      drillTargets = [];
+      drillBeams = [];
+      drillParticles = [];
+      while (drillGroup.children.length) drillGroup.remove(drillGroup.children[0]);
+    }
+
+    function makeDrillProjectileMesh(mode) {
+      const g = new THREE.Group();
+      if (mode === 'military') {
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 });
+        const eyeMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff2222, emissiveIntensity: 2.2 });
+        const rotorMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.8 });
+        const core = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.45, 1.1), bodyMat);
+        g.add(core);
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.2), eyeMat);
+        eye.position.set(0, 0, 0.56);
+        g.add(eye);
+        [[-0.75, -0.75], [0.75, -0.75], [-0.75, 0.75], [0.75, 0.75]].forEach(([rx, rz]) => {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.18), bodyMat);
+          arm.position.set(rx, 0.15, rz);
+          g.add(arm);
+          const prop = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.12), rotorMat);
+          prop.position.set(rx, 0.24, rz);
+          g.add(prop);
+        });
+      } else {
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x451a03, emissive: 0xea580c, emissiveIntensity: 1.4, roughness: 0.85 });
+        const glowMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf97316, emissiveIntensity: 2.0 });
+        const core = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), rockMat);
+        g.add(core);
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.4, 0.65), glowMat);
+        tail.position.set(0, 0.95, 0);
+        g.add(tail);
+      }
+      return g;
+    }
+
+    function interceptDrillProjectile(proj, manual = false) {
+      if (!proj || proj.intercepted) return;
+      proj.intercepted = true;
+      const hitPos = proj.mesh.position.clone();
+      if (proj.mesh.parent) proj.mesh.parent.remove(proj.mesh);
+      drillTargets = drillTargets.filter((m) => m !== proj.mesh);
+
+      const origin = new THREE.Vector3((Math.random() - 0.5) * 6, 1.6, (Math.random() - 0.5) * 6);
+      const dist = origin.distanceTo(hitPos);
+      const beamColor = manual ? 0xfacc15 : 0x38bdf8;
+      const beamGeo = new THREE.CylinderGeometry(0.12, 0.12, dist, 6);
+      const beamMat = new THREE.MeshBasicMaterial({ color: beamColor, transparent: true, opacity: 0.95 });
+      const beam = new THREE.Mesh(beamGeo, beamMat);
+      beam.position.copy(origin).add(hitPos).multiplyScalar(0.5);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hitPos.clone().sub(origin).normalize());
+      drillGroup.add(beam);
+      drillBeams.push({ mesh: beam, bornAt: clock.getElapsedTime(), duration: 0.32 });
+
+      const colors = manual ? [0xfacc15, 0x38bdf8, 0xffffff] : [0xf97316, 0xef4444, 0xfde047];
+      for (let i = 0; i < 12; i++) {
+        const pMat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 1.0 });
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), pMat);
+        p.position.copy(hitPos);
+        drillGroup.add(p);
+        drillParticles.push({
+          mesh: p,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 11, (Math.random() - 0.2) * 9, (Math.random() - 0.5) * 11),
+          bornAt: clock.getElapsedTime(),
+          duration: 0.65
+        });
+      }
+
+      if (manual) {
+        const tag = makeSprite('⚡ 요격 성공!', '#fde047', 'rgba(15,23,42,0.92)', 3.2);
+        tag.position.copy(hitPos);
+        drillGroup.add(tag);
+        drillBeams.push({ mesh: tag, bornAt: clock.getElapsedTime(), duration: 0.85, floatUp: true });
+      }
+
+      playSfx('laser');
+      playSfx('explosion');
+    }
+
+    function triggerWorld3DDefenseDrill() {
+      clearDefenseDrill();
+      const st = getState();
+      const now = clock.getElapsedTime();
+      const total = 7;
+      const queue = [];
+      for (let i = 0; i < total; i++) {
+        const ang = (i / total) * Math.PI * 2 + Math.random() * 0.6;
+        const rad = 10 + Math.random() * 14;
+        queue.push({
+          spawnAt: now + i * 0.85,
+          spawned: false,
+          intercepted: false,
+          startX: Math.cos(ang) * rad,
+          startY: 26 + Math.random() * 7,
+          startZ: Math.sin(ang) * rad,
+          targetX: (Math.random() - 0.5) * 8,
+          targetZ: (Math.random() - 0.5) * 8,
+          speed: 4.8 + Math.random() * 1.8,
+          mesh: null
+        });
+      }
+      defenseDrill = { startedAt: now, endAt: now + 10.0, mode: st.mode, items: queue };
+      playSfx('alert');
+      if (typeof window.showToast === 'function') {
+        window.showToast(st.mode === 'military'
+          ? '🚨 방공 모의 훈련 개시! (10초) 적 드론을 클릭해 직접 요격하세요!'
+          : '☄️ 운석 방호 훈련 개시! (10초) 낙하 운석을 클릭해 직접 요격하세요!');
+      }
+      return true;
+    }
+
+    function jumpWorld3DZone(zoneId) {
+      if (!zoneId || zoneId === 'overview') {
+        exitInterior();
+        playSfx('enter');
+        return true;
+      }
+      const st = getState();
+      const zones = ZONES_BY_MODE[st.mode] || [];
+      const target = zones.find((z) => z.id === zoneId);
+      if (!target) return false;
+      const unlocked = (st.members || 0) >= (target.req || 0);
+      if (!unlocked) {
+        playSfx('lock');
+        if (typeof window.showToast === 'function') {
+          window.showToast('🔒 팔로워 ' + target.req.toLocaleString() + '명 달성 시 해금됩니다 (현재 ' + (st.members || 0).toLocaleString() + ' / ' + target.req.toLocaleString() + '명)');
+        }
+        return false;
+      }
+      clearFollowTarget();
+      currentZone = target;
+      showExitInteriorBtn(st.mode);
+      rebuildScene();
+      resetCam();
+      playSfx('enter');
+      return true;
+    }
+
+    function captureWorld3DSnapshot() {
+      renderer.render(scene, camera);
+      return renderer.domElement.toDataURL('image/png');
+    }
+
     window.syncWorld3D = rebuildScene;
     window.focusWorld3DByHandle = focusWorld3DByHandle;
+    window.setWorld3DAtmosphere = setWorld3DAtmosphere;
+    window.triggerWorld3DDefenseDrill = triggerWorld3DDefenseDrill;
+    window.jumpWorld3DZone = jumpWorld3DZone;
+    window.captureWorld3DSnapshot = captureWorld3DSnapshot;
+    window.playWorld3DSfx = playSfx;
     rebuildScene();
 
     window.addEventListener('resize', () => {
@@ -3105,8 +3496,109 @@ let damageEffects = []; let gymAnimators = [];
           });
         }
       });
+      if (speechBubbles.length) {
+        speechBubbles = speechBubbles.filter((b) => {
+          const age = t - b.bornAt;
+          if (age >= b.duration) {
+            if (b.sprite.parent) b.sprite.parent.remove(b.sprite);
+            return false;
+          }
+          b.sprite.position.y += 0.002;
+          return true;
+        });
+      }
+
+      if (jumpReactions.length) {
+        jumpReactions = jumpReactions.filter((j) => {
+          const p = (t - j.bornAt) / j.duration;
+          if (p >= 1) {
+            j.mesh.position.y = j.baseY;
+            return false;
+          }
+          j.mesh.position.y = j.baseY + Math.sin(p * Math.PI) * j.height;
+          return true;
+        });
+      }
+
+      if (atmosphereMode === 'alert') {
+        rim.intensity = 1.6 + Math.abs(Math.sin(t * 7.5)) * 3.4;
+      }
+
+      if (defenseDrill) {
+        const dt = 0.016;
+        defenseDrill.items.forEach((item) => {
+          if (!item.spawned && t >= item.spawnAt) {
+            item.spawned = true;
+            const m = makeDrillProjectileMesh(defenseDrill.mode);
+            m.position.set(item.startX, item.startY, item.startZ);
+            m.userData.drillProjectile = item;
+            drillGroup.add(m);
+            drillTargets.push(m);
+            item.mesh = m;
+          }
+          if (item.spawned && !item.intercepted && item.mesh) {
+            const dx = item.targetX - item.mesh.position.x;
+            const dy = 1.5 - item.mesh.position.y;
+            const dz = item.targetZ - item.mesh.position.z;
+            const d = Math.hypot(dx, dy, dz) || 1;
+            const step = item.speed * dt;
+            item.mesh.position.x += (dx / d) * step;
+            item.mesh.position.y += (dy / d) * step;
+            item.mesh.position.z += (dz / d) * step;
+            item.mesh.rotation.y += 0.08;
+            if (defenseDrill.mode === 'civil') item.mesh.rotation.x += 0.06;
+            if (item.mesh.position.y <= 7.2) {
+              interceptDrillProjectile(item, false);
+            }
+          }
+        });
+        if (t >= defenseDrill.endAt) {
+          clearDefenseDrill();
+        }
+      }
+
+      if (drillBeams.length) {
+        drillBeams = drillBeams.filter((b) => {
+          const p = (t - b.bornAt) / b.duration;
+          if (p >= 1) {
+            if (b.mesh.parent) b.mesh.parent.remove(b.mesh);
+            return false;
+          }
+          if (b.floatUp) b.mesh.position.y += 0.04;
+          if (b.mesh.material && b.mesh.material.opacity !== undefined) {
+            b.mesh.material.opacity = Math.max(0, 1 - p);
+          }
+          return true;
+        });
+      }
+
+      if (drillParticles.length) {
+        drillParticles = drillParticles.filter((pt) => {
+          const p = (t - pt.bornAt) / pt.duration;
+          if (p >= 1) {
+            if (pt.mesh.parent) pt.mesh.parent.remove(pt.mesh);
+            return false;
+          }
+          pt.mesh.position.addScaledVector(pt.vel, 0.016);
+          pt.vel.y -= 0.22;
+          pt.mesh.scale.setScalar(Math.max(0.1, 1 - p * 0.85));
+          if (pt.mesh.material) pt.mesh.material.opacity = Math.max(0, 1 - p);
+          return true;
+        });
+      }
+
       controls.update();
-      renderer.render(scene, camera);
+      if (atmosphereMode === 'alert') {
+        const sx = Math.sin(t * 47.0) * 0.07;
+        const sy = Math.cos(t * 53.0) * 0.05;
+        camera.position.x += sx;
+        camera.position.y += sy;
+        renderer.render(scene, camera);
+        camera.position.x -= sx;
+        camera.position.y -= sy;
+      } else {
+        renderer.render(scene, camera);
+      }
     }
 
     animate();
