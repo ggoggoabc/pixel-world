@@ -2937,6 +2937,7 @@ let damageEffects = []; let gymAnimators = [];
       clickTargets = []; interiorClickTargets = []; speechBubbles = []; jumpReactions = []; shadowEntities = [];
       clearDefenseDrill();
       slotFocusMap = {}; focusBeacon = null;
+      socialVisit = null;
       clearFollowTarget();
       walkers = [];
       spinners = [];
@@ -3549,6 +3550,117 @@ let damageEffects = []; let gymAnimators = [];
       if (cinemaTour) stopCinematicTour();
     });
 
+    let socialVisit = null;
+    let nextSocialVisitAt = 5.0;
+    let nextCatReactAt = 4.0;
+
+    function getSocialChatPair(vInfo, hInfo) {
+      const vf = String((vInfo && (vInfo.facility + ' ' + vInfo.role)) || '');
+      if (/편의점|마트|점장/i.test(vf)) return ['삼각김밥 하나 드실래요? 🍙', '오 감사합니다! 최고예요 👍'];
+      if (/농장|농부|텃밭/i.test(vf)) return ['방금 수확한 상추 좀 드려요 🥬', '우와 지하 농장 퀄리티 대박!'];
+      if (/건담|격납고/i.test(vf)) return ['건담 정비 잠깐 쉬러 왔어요 🤖', '완성되면 구경 갈게요!'];
+      if (/스파이더|이나경/i.test(vf)) return ['거미줄 순찰 돌다 들렀어요 🕸️', '덕분에 벙커가 안전하네요!'];
+      if (/양봉|꿀벌/i.test(vf)) return ['신선한 꿀 한 스푼 하실래요? 🍯', '달달하니 힘 나네요!'];
+      if (/PC방|게이밍/i.test(vf)) return ['잠깐 한 판 하러 오실래요? 🎮', '일 끝나고 바로 갈게요 ㅋㅋ'];
+      if (/원자력|원자로/i.test(vf)) return ['전력 공급 이상 없으시죠? ⚡', '네! 아주 빵빵합니다!'];
+      if (/수영장/i.test(vf)) return ['수영장 물 온도 딱 좋아요 🏊', '이따 수영하러 갈게요!'];
+      const pairs = [
+        ['옆집 마실 왔어요~ 잘 지내시죠? 👋', '어서 오세요! 놀다 가세요 😊'],
+        ['오늘 벙커 분위기 좋네요! ✨', '맞아요, 다들 열심히네요!'],
+        ['다음 구역 언제 열릴까요? 👀', '곧 팔로워 달성하면 열릴 듯!'],
+        ['잠깐 쉬었다 가세요~ ☕', '고마워요! 잠깐 수다 떨죠!']
+      ];
+      return pairs[Math.floor(Math.random() * pairs.length)];
+    }
+
+    function updateSocialSystem(t, dt) {
+      if (!currentZone) { socialVisit = null; return; }
+      const residents = walkers.filter((w) => w && w.group && w.group.userData && w.group.userData.interiorTarget && w.group.userData.interiorTarget.kind === 'resident');
+
+      // 1. 환기구 고양이 조우 리액션
+      if (t >= nextCatReactAt && residents.length) {
+        const catObj = interiorClickTargets.find((o) => o && o.userData && o.userData.interiorTarget && o.userData.interiorTarget.kind === 'cat');
+        if (catObj && catObj.parent) {
+          const near = residents.find((r) => !r.group.userData.socialBusy && r.group.position.distanceTo(catObj.position) < 2.5);
+          if (near) {
+            const catLines = ['어? 환기구 고양이 또 탈출했네! 🐱', '야옹아 여기 간식 있어~ 🐟', '고양이 너무 귀엽다 ㅋㅋ', '환기구 순찰 중이구나! 🐾'];
+            showResidentSpeechBubble(near.group, catLines[Math.floor(Math.random() * catLines.length)], 3.25);
+            showResidentSpeechBubble(catObj, '야옹~ 🐱', 1.65);
+            nextCatReactAt = t + 9.5 + Math.random() * 5.0;
+          }
+        }
+      }
+
+      // 2. 1명씩 이웃 마실 & 3초 대화 (80% 자기 자리 + 20% 마실)
+      if (!socialVisit && t >= nextSocialVisitAt && residents.length >= 2) {
+        const vi = Math.floor(Math.random() * residents.length);
+        const visitor = residents[vi];
+        const others = residents.filter((_, idx) => idx !== vi);
+        others.sort((a, b) => a.group.position.distanceTo(visitor.group.position) - b.group.position.distanceTo(visitor.group.position));
+        const host = others[Math.floor(Math.random() * Math.min(3, others.length))];
+        if (visitor && host) {
+          visitor.group.userData.socialBusy = true;
+          const [line1, line2] = getSocialChatPair(visitor.group.userData.interiorTarget, host.group.userData.interiorTarget);
+          socialVisit = { visitor, host, phase: 'toHost', phaseAt: t, line1, line2, replied: false };
+        }
+      }
+      if (!socialVisit) return;
+      const sv = socialVisit;
+      const vg = sv.visitor.group;
+      const hg = sv.host.group;
+      if (!vg || !vg.parent || !hg || !hg.parent) {
+        if (vg && vg.userData) vg.userData.socialBusy = false;
+        socialVisit = null;
+        return;
+      }
+      if (sv.phase === 'toHost') {
+        const dx = hg.position.x - vg.position.x;
+        const dz = hg.position.z - vg.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= 1.35) {
+          vg.position.y = 0;
+          vg.rotation.y = Math.atan2(dx, dz);
+          sv.phase = 'chat';
+          sv.phaseAt = t;
+          showResidentSpeechBubble(vg, sv.line1, 3.25);
+        } else {
+          const step = Math.min(dist - 1.25, 2.5 * dt);
+          vg.position.x += (dx / dist) * step;
+          vg.position.z += (dz / dist) * step;
+          vg.position.y = Math.abs(Math.sin(t * 10)) * 0.08;
+          vg.rotation.y = Math.atan2(dx, dz);
+        }
+      } else if (sv.phase === 'chat') {
+        const dx = hg.position.x - vg.position.x;
+        const dz = hg.position.z - vg.position.z;
+        vg.rotation.y = Math.atan2(dx, dz);
+        if (!sv.replied && t - sv.phaseAt >= 1.7) {
+          sv.replied = true;
+          showResidentSpeechBubble(hg, sv.line2, 3.25);
+        }
+        if (t - sv.phaseAt >= 4.2) {
+          sv.phase = 'toHome';
+          sv.phaseAt = t;
+        }
+      } else if (sv.phase === 'toHome') {
+        const dx = sv.visitor.ox - vg.position.x;
+        const dz = sv.visitor.oz - vg.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= 0.15) {
+          vg.position.set(sv.visitor.ox, 0, sv.visitor.oz);
+          vg.userData.socialBusy = false;
+          socialVisit = null;
+          nextSocialVisitAt = t + 7.5 + Math.random() * 5.0;
+        } else {
+          const step = Math.min(dist, 2.6 * dt);
+          vg.position.x += (dx / dist) * step;
+          vg.position.z += (dz / dist) * step;
+          vg.position.y = Math.abs(Math.sin(t * 10)) * 0.08;
+          vg.rotation.y = Math.atan2(dx, dz);
+        }
+      }
+    }
+
     function captureWorld3DSnapshot() {
       renderer.render(scene, camera);
       return renderer.domElement.toDataURL('image/png');
@@ -3594,6 +3706,7 @@ let damageEffects = []; let gymAnimators = [];
       });
 
       shadowEntities.forEach((se) => { const ang = t * se.speed + se.phase; const nx = se.baseX + Math.sin(ang) * se.rangeX; const nz = se.baseZ + Math.cos(ang * 0.7) * se.rangeZ; const dx = nx - se.group.position.x; const dz = nz - se.group.position.z; se.group.position.x = nx; se.group.position.z = nz; if (Math.abs(dx) + Math.abs(dz) > 0.0005) se.group.rotation.y = Math.atan2(dx, dz); se.blinkTimer -= 0.016; if (se.blinkTimer <= 0) { se.eyes.forEach((e) => (e.scale.y = 0.1)); if (se.blinkTimer <= -0.12) { se.eyes.forEach((e) => (e.scale.y = 1)); se.blinkTimer = 2.0 + Math.random() * 3.5; } } se.glanceTimer -= 0.016; if (se.glanceTimer <= 0 && se.glanceTimer > -1.2) { const wp = new THREE.Vector3(); se.group.getWorldPosition(wp); const targetYaw = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z) - se.group.rotation.y; se.head.rotation.y += (Math.max(-0.9, Math.min(0.9, targetYaw)) - se.head.rotation.y) * 0.08; } else { if (se.glanceTimer <= -1.2) se.glanceTimer = 2.5 + Math.random() * 4.5; se.head.rotation.y += (0 - se.head.rotation.y) * 0.08; } const pulse = 0.5 + 0.5 * Math.sin(t * (se.isGiant ? 2.4 : 3.2) + se.phase); se.ringMat.opacity = (se.isGiant ? 0.2 : 0.14) + pulse * 0.22; se.ring.scale.setScalar(0.92 + pulse * 0.16); se.smokeParticles.forEach((p) => { const pa = t * p.userData.speed + p.userData.angle; p.position.set(Math.cos(pa) * p.userData.radius, p.userData.yBase + Math.sin(t * 2 + p.userData.angle) * 0.12, Math.sin(pa) * p.userData.radius); }); }); walkers.forEach((w) => {
+        if (w.group && w.group.userData && w.group.userData.socialBusy) return;
         const a = t * w.speed + w.phase;
       if (w.isCat) {
         if (w.range > 0) w.group.position.y = (w.baseY || 0) + Math.abs(Math.sin(t * 9 + w.phase)) * 0.08;
@@ -3614,6 +3727,8 @@ let damageEffects = []; let gymAnimators = [];
           w.group.rotation.y = -a;
         }
       });
+
+      updateSocialSystem(t, 0.016);
 
       elevators.forEach((el) => {
         const mid = (el.minY + el.maxY) * 0.5;
