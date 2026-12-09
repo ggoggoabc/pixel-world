@@ -109,8 +109,8 @@ async function bootWorld3D() {
     renderer.setSize(container.clientWidth || 960, container.clientHeight || 560);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    container.querySelectorAll('canvas').forEach((c) => c.remove());
+    container.insertBefore(renderer.domElement, container.firstChild);
 if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
 renderer.domElement.style.position = 'relative';
 renderer.domElement.style.zIndex = '1';
