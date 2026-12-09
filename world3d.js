@@ -2940,65 +2940,272 @@ let damageEffects = []; let gymAnimators = [];
       });
       for (let i = clusters.length; i < cap && i < slotPositions.length; i++) { const x = slotPositions[i].x; const z = slotPositions[i].z; const emptyMat = new THREE.MeshBasicMaterial({ color: zone.color, wireframe: true, transparent: true, opacity: 0.35 }); const emptyBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 2.8), emptyMat); emptyBox.position.set(x, 0.75, z); worldGroup.add(emptyBox); const emptyText = state.mode === 'military' ? '[빈 무기 거치대 · 댓글 모집중]' : '[빈 시설 슬롯 · 댓글 모집중]'; const emptyLbl = makeSprite(emptyText, zone.hex, 'rgba(15,23,42,0.85)', 3.2); emptyLbl.position.set(x, 2.1, z); worldGroup.add(emptyLbl); }
 
-      // 벙커 각층 벽면 가이거 계수기 / 방사능 계측 장비 (@eintergen 예외 요청)
+      // 벙커 각층 벽면 방사능 종합 계측·경보 스테이션 (@eintergen 예외 요청 — 고디테일 3D)
       if (state.mode === 'civil' && !zone.isFieldCamp) {
+        const makeTrefoilTexture = () => {
+          const c = document.createElement('canvas');
+          c.width = 256; c.height = 256;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(0, 0, 256, 256);
+          // 외곽 사선 경고 띠
+          ctx.fillStyle = '#0f172a';
+          for (let i = -256; i < 512; i += 28) {
+            ctx.beginPath();
+            ctx.moveTo(i, 0); ctx.lineTo(i + 14, 0); ctx.lineTo(i - 8, 22); ctx.lineTo(i - 22, 22); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(i, 234); ctx.lineTo(i + 14, 234); ctx.lineTo(i - 8, 256); ctx.lineTo(i - 22, 256); ctx.fill();
+          }
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6;
+          ctx.strokeRect(10, 26, 236, 204);
+          // 국제 표준 방사능 트레포일(☢) 심볼
+          const cx = 128, cy = 114;
+          ctx.fillStyle = '#0f172a';
+          [0, 120, 240].forEach((deg) => {
+            const a0 = (deg - 30) * Math.PI / 180;
+            const a1 = (deg + 30) * Math.PI / 180;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 62, a0, a1);
+            ctx.arc(cx, cy, 20, a1, a0, true);
+            ctx.closePath();
+            ctx.fill();
+          });
+          ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
+          // 하단 경고 텍스트
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 21px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('CAUTION · 방사능 계측', 128, 214);
+          const tex = new THREE.CanvasTexture(c);
+          tex.needsUpdate = true;
+          return tex;
+        };
+
+        const makeAnalogMeterTexture = () => {
+          const c = document.createElement('canvas');
+          c.width = 160; c.height = 120;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 0, 160, 120);
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 5;
+          ctx.strokeRect(4, 4, 152, 112);
+          // 녹/황/적 아크
+          const arcs = [
+            ['#22c55e', Math.PI * 1.05, Math.PI * 1.48],
+            ['#f59e0b', Math.PI * 1.48, Math.PI * 1.75],
+            ['#ef4444', Math.PI * 1.75, Math.PI * 1.95]
+          ];
+          arcs.forEach(([col, a0, a1]) => {
+            ctx.strokeStyle = col; ctx.lineWidth = 12;
+            ctx.beginPath(); ctx.arc(80, 96, 56, a0, a1); ctx.stroke();
+          });
+          // 눈금 & 바늘
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(80, 96); ctx.lineTo(44, 54); ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(80, 96, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('μSv/h', 80, 78);
+          const tex = new THREE.CanvasTexture(c);
+          tex.needsUpdate = true;
+          return tex;
+        };
+
+        const trefoilTex = makeTrefoilTexture();
+        const analogTex = makeAnalogMeterTexture();
+
         const makeGeigerUnit = (gx, gy, gz, rotY, isHero) => {
           const g = new THREE.Group();
-          const caseMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.25 });
-          const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.5 });
-          const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.8 });
-          const ledOkMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.3 });
-          const barMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 1.0 });
-          const warnMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9 });
+          const caseMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.32, metalness: 0.28 });
+          const panelDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.55 });
+          const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.85 });
+          const darkSteel = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.75 });
+          const redBtnMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xb91c1c, emissiveIntensity: 0.85 });
+          const beaconMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.4, transparent: true, opacity: 0.88 });
 
-          // 메인 황색 방호 하우징
-          const housing = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.15, 0.22), caseMat);
+          // 1. 벽면 고정 강철 마운팅 플레이트 + 4코너 육각 볼트 + 상/하부 배관 전선관
+          const backPlate = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.62, 0.06), darkSteel);
+          backPlate.position.set(0, 0, -0.02);
+          g.add(backPlate);
+          [[-0.64, 0.72], [0.64, 0.72], [-0.64, -0.72], [0.64, -0.72]].forEach(([bx, by]) => {
+            const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.08, 6), steelMat);
+            bolt.rotation.x = Math.PI / 2;
+            bolt.position.set(bx, by, 0.03);
+            g.add(bolt);
+          });
+          [-0.22, 0.22].forEach((px) => {
+            const topPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.35, 10), steelMat);
+            topPipe.position.set(px, 1.42, 0.02);
+            g.add(topPipe);
+            const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.12), caseMat);
+            clamp.position.set(px, 1.25, 0.02);
+            g.add(clamp);
+          });
+          const botConduit = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.55, 10), darkSteel);
+          botConduit.position.set(0, -1.52, 0.02);
+          g.add(botConduit);
+
+          // 2. 메인 황색 방호 계측 캐비닛
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.38, 0.28), caseMat);
+          housing.position.set(0, 0, 0.14);
           housing.castShadow = true;
           g.add(housing);
-          // 검정 베젤 & LCD 디지털 화면
-          const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.44, 0.05), darkMat);
-          bezel.position.set(0, 0.22, 0.11);
-          g.add(bezel);
-          // 디지털 방사선량 바 그래프 (0.12 μSv/h 정상)
-          [-0.22, -0.11, 0.0, 0.11].forEach((bx, bi) => {
-            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.10 + bi * 0.04, 0.03), barMat);
-            bar.position.set(bx, 0.18 + bi * 0.02, 0.14);
-            g.add(bar);
-          });
-          // 상태 LED + 경보 램프
-          const okLed = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), ledOkMat);
-          okLed.position.set(-0.24, -0.16, 0.13);
-          g.add(okLed);
-          const warnLed = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), warnMat);
-          warnLed.position.set(-0.08, -0.16, 0.13);
-          g.add(warnLed);
-          // 검정 방사능 마크 플레이트 & 조작 다이얼
-          const plate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.04), darkMat);
-          plate.position.set(0.18, -0.22, 0.12);
-          g.add(plate);
-          const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 10), metalMat);
-          dial.rotation.x = Math.PI / 2;
-          dial.position.set(-0.18, -0.38, 0.13);
-          g.add(dial);
-          // 우측 가이거-뮐러 탐침봉 (Probe) & 홀스터
-          const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.62, 10), metalMat);
-          probe.position.set(0.54, -0.05, 0.04);
-          g.add(probe);
-          const probeTip = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.12, 10), darkMat);
-          probeTip.position.set(0.54, 0.28, 0.04);
-          g.add(probeTip);
-          // 상단 계측기 라벨
-          const lbl = makeSprite(
-            isHero ? '☢ @eintergen · 가이거 계수기 (0.12 μSv/h)' : '☢ RADIATION · 0.12 μSv/h',
-            '#fde047', 'rgba(15,23,42,0.92)', isHero ? 2.55 : 1.75
+          // 전면 계기판 리세스
+          const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.24, 0.05), panelDark);
+          frontPanel.position.set(0, 0, 0.27);
+          g.add(frontPanel);
+
+          // 3. 실시간 업데이트되는 디지털 OLED 방사선량 디스플레이 (CanvasTexture)
+          const scrCanvas = document.createElement('canvas');
+          scrCanvas.width = 256; scrCanvas.height = 140;
+          const scrCtx = scrCanvas.getContext('2d');
+          const scrTex = new THREE.CanvasTexture(scrCanvas);
+          const drawScreen = (val, cpm, phase) => {
+            scrCtx.fillStyle = '#03120c';
+            scrCtx.fillRect(0, 0, 256, 140);
+            scrCtx.strokeStyle = '#16a34a'; scrCtx.lineWidth = 3;
+            scrCtx.strokeRect(3, 3, 250, 134);
+            scrCtx.fillStyle = '#86efac'; scrCtx.font = 'bold 14px monospace';
+            scrCtx.fillText('RAD-SAFE GM-3000 · ' + zone.id.toUpperCase(), 12, 22);
+            scrCtx.fillStyle = '#4ade80'; scrCtx.font = 'bold 34px monospace';
+            scrCtx.fillText(val.toFixed(2) + ' μSv/h', 14, 62);
+            scrCtx.fillStyle = '#fde047'; scrCtx.font = 'bold 15px monospace';
+            scrCtx.fillText('CPM: ' + String(cpm).padStart(2, '0') + '  [STATUS: NORMAL]', 14, 86);
+            // 실시간 가이거 파형
+            scrCtx.strokeStyle = '#22c55e'; scrCtx.lineWidth = 2;
+            scrCtx.beginPath();
+            for (let x = 12; x <= 244; x += 6) {
+              const s = Math.sin(x * 0.14 + phase * 5.0);
+              const spike = (Math.sin(x * 0.43 + phase * 8.0) > 0.86) ? -18 : 0;
+              const y = 118 + s * 6 + spike;
+              if (x === 12) scrCtx.moveTo(x, y); else scrCtx.lineTo(x, y);
+            }
+            scrCtx.stroke();
+            scrTex.needsUpdate = true;
+          };
+          drawScreen(0.12, 18, 0);
+          const oledMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.92, 0.48),
+            new THREE.MeshBasicMaterial({ map: scrTex })
           );
-          lbl.position.set(0, 0.88, 0.14);
-          g.add(lbl);
+          oledMesh.position.set(0, 0.30, 0.302);
+          g.add(oledMesh);
+
+          // 4. 좌하단: 아날로그 바늘 계기판 + 비상 경보 버튼 (투명 커버)
+          const analogMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.42, 0.30),
+            new THREE.MeshBasicMaterial({ map: analogTex })
+          );
+          analogMesh.position.set(-0.26, -0.16, 0.302);
+          g.add(analogMesh);
+          const emgBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.06), caseMat);
+          emgBase.position.set(-0.28, -0.46, 0.30);
+          g.add(emgBase);
+          const emgBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.06, 12), redBtnMat);
+          emgBtn.rotation.x = Math.PI / 2;
+          emgBtn.position.set(-0.28, -0.46, 0.34);
+          g.add(emgBtn);
+
+          // 5. 우하단: 국제 표준 방사능 트레포일(☢) 경고 명판 + 공기 채집 팬
+          const trefoilMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.44, 0.44),
+            new THREE.MeshBasicMaterial({ map: trefoilTex })
+          );
+          trefoilMesh.position.set(0.24, -0.22, 0.302);
+          g.add(trefoilMesh);
+          const fanRim = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 8, 14), steelMat);
+          fanRim.position.set(0.24, -0.51, 0.30);
+          g.add(fanRim);
+          const fanBlade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.02), steelMat);
+          fanBlade.position.set(0.24, -0.51, 0.30);
+          g.add(fanBlade);
+
+          // 6. 상단 보호 철망 경광등 (Beacon Dome)
+          const beaconBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.10, 12), darkSteel);
+          beaconBase.position.set(0, 0.74, 0.14);
+          g.add(beaconBase);
+          const beaconDome = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.22, 12), beaconMat);
+          beaconDome.position.set(0, 0.89, 0.14);
+          g.add(beaconDome);
+          const cageTop = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.015, 6, 12), steelMat);
+          cageTop.rotation.x = Math.PI / 2;
+          cageTop.position.set(0, 0.99, 0.14);
+          g.add(cageTop);
+
+          // 7. 우측 핸드헬드 가이거-뮐러 탐침봉 (GM Wand) + 나선형 케이블 + 거치대
+          const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.18), darkSteel);
+          cradle.position.set(0.67, -0.02, 0.14);
+          g.add(cradle);
+          const wandGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.28, 10), caseMat);
+          wandGrip.position.set(0.68, -0.20, 0.18);
+          g.add(wandGrip);
+          const wandTube = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.44, 12), steelMat);
+          wandTube.position.set(0.68, 0.16, 0.18);
+          g.add(wandTube);
+          const wandCap = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.10, 12), panelDark);
+          wandCap.position.set(0.68, 0.40, 0.18);
+          g.add(wandCap);
+          // 나선형 케이블 고리 4단
+          for (let ci = 0; ci < 4; ci++) {
+            const loop = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.016, 6, 10), panelDark);
+            loop.position.set(0.62, -0.38 - ci * 0.07, 0.16);
+            loop.rotation.y = Math.PI / 3;
+            g.add(loop);
+          }
+
+          // 8. VIP 코어 메인 스테이션 전용 추가 디테일 (좌측 개인 선량계 충전독 3개 + 하단 방호장비함)
           if (isHero) {
-            const glow = new THREE.PointLight(0x22c55e, 1.15, 5.5);
-            glow.position.set(0, 0.2, 0.65);
+            // 좌측 개인용 포켓 선량계(Dosimeter) 3구 충전 스테이션
+            const dock = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.56, 0.14), darkSteel);
+            dock.position.set(-0.96, 0.06, 0.10);
+            g.add(dock);
+            [-0.14, 0.0, 0.14].forEach((dx) => {
+              const badge = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, 0.06), caseMat);
+              badge.position.set(-0.96 + dx, 0.12, 0.18);
+              g.add(badge);
+              const bLed = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.03), beaconMat);
+              bLed.position.set(-0.96 + dx, 0.20, 0.21);
+              g.add(bLed);
+            });
+            // 대형 보조 방사능 표지판 (좌측 상단 벽면)
+            const bigSign = new THREE.Mesh(
+              new THREE.PlaneGeometry(0.62, 0.62),
+              new THREE.MeshBasicMaterial({ map: trefoilTex })
+            );
+            bigSign.position.set(-0.96, 0.72, 0.05);
+            g.add(bigSign);
+            // 하단 비상 요오드·방호 키트 박스
+            const kitBox = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.42, 0.24), caseMat);
+            kitBox.position.set(0, -1.04, 0.12);
+            g.add(kitBox);
+            const kitStripe = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.08, 0.26), panelDark);
+            kitStripe.position.set(0, -1.04, 0.12);
+            g.add(kitStripe);
+          }
+
+          // 상단 네온 계측기 라벨
+          const lbl = makeSprite(
+            isHero ? '☢ @eintergen · 방사능 종합 계측 스테이션 (0.12 μSv/h)' : '☢ RADIATION MONITOR · 0.12 μSv/h',
+            '#fde047', 'rgba(15,23,42,0.94)', isHero ? 2.9 : 1.9
+          );
+          lbl.position.set(0, 1.32, 0.18);
+          g.add(lbl);
+
+          const glow = isHero ? new THREE.PointLight(0x22c55e, 1.35, 6.2) : null;
+          if (glow) {
+            glow.position.set(0, 0.85, 0.75);
             g.add(glow);
           }
+
+          gymAnimators.push({
+            type: 'geigerPulse',
+            beaconMat,
+            glow,
+            fanBlade,
+            drawScreen: isHero ? drawScreen : null,
+            phase: gx * 0.7 + gz * 0.3,
+            lastTick: -1
+          });
 
           g.position.set(gx, gy, gz);
           g.rotation.y = rotY;
@@ -3006,7 +3213,7 @@ let damageEffects = []; let gymAnimators = [];
             mesh: g,
             handle: '@eintergen',
             role: '방사능 안전관리관',
-            facility: '벽면 가이거 계수기 (방사능 계측 장비)',
+            facility: '☢ 벽면 방사능 종합 계측 스테이션 (가이거 계수기)',
             kind: 'geiger'
           };
           interiorClickTargets.push(g);
@@ -3014,22 +3221,22 @@ let damageEffects = []; let gymAnimators = [];
           return g;
         };
 
-        const backZ = -hallD / 2 + 0.26;
-        const heroGeiger = makeGeigerUnit(-5.4, 2.75, backZ, 0, zone.id === 'c1');
-        makeGeigerUnit(-hallW / 2 + 0.26, 2.75, 0, Math.PI / 2, false);
-        makeGeigerUnit(hallW / 2 - 0.26, 2.75, 0, -Math.PI / 2, false);
+        const backZ = -hallD / 2 + 0.24;
+        const heroGeiger = makeGeigerUnit(-5.2, 2.85, backZ, 0, zone.id === 'c1');
+        makeGeigerUnit(-hallW / 2 + 0.24, 2.85, 0, Math.PI / 2, false);
+        makeGeigerUnit(hallW / 2 - 0.24, 2.85, 0, -Math.PI / 2, false);
 
         // VIP 코어(c1) 벽면 계측기 -> @eintergen '3D 시점' 클릭 시 바로 벽면 계측기로 이동!
         if (zone.id === 'c1') {
           slotFocusMap['eintergen'] = {
-            x: -5.4,
+            x: -5.2,
             z: backZ,
             zone,
             handle: '@eintergen',
-            facility: '벽면 가이거 계수기 (방사능 계측 장비)',
+            facility: '☢ 벽면 방사능 종합 계측 스테이션 (가이거 계수기)',
             targetMesh: heroGeiger,
-            camPos: new THREE.Vector3(-5.4, 3.15, backZ + 4.4),
-            camLook: new THREE.Vector3(-5.4, 2.75, backZ),
+            camPos: new THREE.Vector3(-5.2, 3.05, backZ + 3.85),
+            camLook: new THREE.Vector3(-5.2, 2.75, backZ),
             isCluster: false
           };
         }
@@ -4019,7 +4226,7 @@ let damageEffects = []; let gymAnimators = [];
         }
       }
 
-      gymAnimators.forEach((g) => { if (g.type === 'gundamBuild') { const ud = g.builder && g.builder.userData; const ph = t * 5.2 + (g.phase || 0); if (ud) { if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = -1.15 + Math.sin(ph) * 0.38; if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -0.65 + Math.cos(ph * 0.7) * 0.14; if (ud.headGroup) ud.headGroup.rotation.x = 0.08 + Math.sin(ph * 0.5) * 0.08; } const burst = (Math.sin(t * 2.4 + (g.phase || 0)) > 0.35) && (Math.sin(t * 28.0) > 0); if (g.sparkLight) g.sparkLight.intensity = burst ? 2.6 : 0; if (g.sparks) g.sparks.forEach((sp, idx) => { sp.mesh.visible = burst; if (burst) { const r = 0.12 + ((t * 4.5 + idx * 0.37) % 0.28); sp.mesh.position.set(sp.ox + Math.cos(sp.ang + t * 6) * r, sp.oy + Math.sin(t * 9 + idx) * 0.18, sp.oz + Math.sin(sp.ang + t * 6) * r); } }); return; } if (g.type === 'idolWave') { const ph = t * 3.8 + (g.phase || 0); if (g.rightArm) { g.rightArm.rotation.z = 2.45 + Math.sin(ph) * 0.35; g.rightArm.rotation.x = -0.25; } if (g.head) { g.head.rotation.z = Math.sin(t * 2.0 + (g.phase || 0)) * 0.09; g.head.rotation.y = Math.sin(t * 1.4) * 0.16; } if (g.hearts) g.hearts.forEach((h) => { h.mesh.position.y = h.baseY + Math.sin(t * 2.6 + h.phase) * 0.14; h.mesh.rotation.y = t * 1.4 + h.phase; }); return; } if (g.type === 'beeOrbit') { const m = g.mesh; if (!m) return; const a = t * (g.speed || 2.5) + (g.phase || 0); m.position.x = g.baseX + Math.cos(a) * (g.radius || 0.35); m.position.z = g.baseZ + Math.sin(a) * (g.radius || 0.35); m.position.y = g.baseY + Math.sin(a * 2.3) * 0.12; m.rotation.y = -a; return; } if (g.type === 'ventCatRoam') { const m = g.mesh; if (!m) return; const dt = g.lastT === null ? 0.016 : Math.min(0.05, Math.max(0.001, t - g.lastT)); g.lastT = t; const ud = m.userData || {}; if (ud.tailPivot) { ud.tailPivot.rotation.x = Math.sin(t * (g.mode === 'sprint' ? 11 : 4.5)) * 0.42; } if (g.mode === 'idle') { g.timer -= dt; m.position.y = 0.02; if (ud.headGroup) { ud.headGroup.rotation.y = Math.sin(t * 2.2) * 0.55; ud.headGroup.rotation.z = Math.sin(t * 1.4) * 0.10; } if (ud.paws) ud.paws.forEach((p) => { p.rotation.z *= 0.85; }); if (g.timer <= 0) { const wp = g.waypoints[Math.floor(Math.random() * g.waypoints.length)]; g.tx = wp[0] + (Math.random() - 0.5) * 1.6; g.tz = wp[1] + (Math.random() - 0.5) * 1.2; g.mode = Math.random() < 0.32 ? 'sprint' : 'walk'; g.speed = g.mode === 'sprint' ? 4.4 : (1.7 + Math.random() * 1.0); g.hopT = Math.random() < 0.35 ? 0.35 : 0; } } else { const dx = g.tx - m.position.x; const dz = g.tz - m.position.z; const dist = Math.hypot(dx, dz); if (dist < 0.25) { g.mode = 'idle'; g.timer = 1.2 + Math.random() * 2.4; } else { const step = Math.min(dist, g.speed * dt); m.position.x += (dx / dist) * step; m.position.z += (dz / dist) * step; const targetYaw = Math.atan2(-dz, dx); let diff = targetYaw - m.rotation.y; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2; m.rotation.y += diff * Math.min(1, dt * 8.0); const freq = g.mode === 'sprint' ? 16 : 9; const amp = g.mode === 'sprint' ? 0.65 : 0.42; if (ud.paws && ud.paws.length === 4) { ud.paws[0].rotation.z = Math.sin(t * freq) * amp; ud.paws[3].rotation.z = Math.sin(t * freq) * amp; ud.paws[1].rotation.z = -Math.sin(t * freq) * amp; ud.paws[2].rotation.z = -Math.sin(t * freq) * amp; } if (ud.headGroup) { ud.headGroup.rotation.y *= 0.88; ud.headGroup.rotation.z = Math.sin(t * freq * 0.5) * 0.06; } let hopY = 0; if (g.hopT > 0) { g.hopT = Math.max(0, g.hopT - dt); hopY = Math.sin((g.hopT / 0.35) * Math.PI) * 0.45; } m.position.y = 0.02 + Math.abs(Math.sin(t * freq)) * (g.mode === 'sprint' ? 0.12 : 0.05) + hopY; } } return; } if (g.type === 'pcBangRgb') { const hue = (t * 0.14 + (g.phase || 0)) % 1; if (g.light) { g.light.color.setHSL(0.55 + 0.30 * Math.sin(t * 0.8), 0.9, 0.58); g.light.intensity = 1.05 + 0.35 * Math.sin(t * 2.2); } if (g.strips) g.strips.forEach((st, idx) => { if (st && st.material && st.material.emissive) { const h = (hue + idx * 0.09) % 1; st.material.color.setHSL(h, 0.95, 0.62); st.material.emissive.setHSL(h, 0.95, 0.52); st.material.emissiveIntensity = 1.05 + 0.45 * Math.sin(t * 3.5 + idx); } }); return; } if (g.type === 'pcGamer') { const ud = g.mesh && g.mesh.userData; if (!ud) return; const ph = t * 9.0 + (g.phase || 0); if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -1.05 + Math.sin(ph) * 0.16; if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = -1.05 + Math.cos(ph * 1.15) * 0.14; if (ud.headGroup) { ud.headGroup.rotation.y = Math.sin(t * 1.6 + (g.phase || 0)) * 0.14; ud.headGroup.rotation.x = 0.08 + Math.sin(t * 3.2 + (g.phase || 0)) * 0.04; } return; } if (g.type === 'cherenkovPulse') { const p = 0.5 + 0.5 * Math.sin(t * 2.4 + (g.phase || 0)); if (g.mesh && g.mesh.material) g.mesh.material.emissiveIntensity = 0.9 + p * 0.95; if (g.light) g.light.intensity = 0.8 + p * 0.85; if (g.leds) g.leds.forEach((ld, idx) => { if (ld.material) ld.material.emissiveIntensity = 0.4 + 0.8 * (0.5 + 0.5 * Math.sin(t * 4.0 + idx * 1.3)); }); return; } if (g.type === 'nuclearInspect') { const ud = g.mesh && g.mesh.userData; if (!ud) return; const ph = t * 2.0 + (g.phase || 0); if (ud.rightArm) ud.rightArm.rotation.x = -0.75 + Math.sin(ph * 1.4) * 0.14; if (ud.leftArm) ud.leftArm.rotation.x = -0.55 + Math.cos(ph) * 0.08; if (ud.head) { ud.head.rotation.y = Math.sin(ph * 0.6) * 0.18; ud.head.rotation.x = 0.12; } return; } if (g.type === 'bunkerWarning') { const b = 0.5 + 0.5 * Math.sin(t * 2.2 + (g.phase || 0)); if (g.mesh && g.mesh.material) g.mesh.material.emissiveIntensity = 0.2 + b * 1.3; if (g.light) g.light.intensity = 0.15 + b * 0.9; return; } if (g.type === 'waterBubble') { g.mesh.position.y = g.minY + ((t * g.speed + g.phase) % g.span); g.mesh.position.x = g.baseX + Math.sin(t * 2.5 + g.phase) * 0.05; return; } if (g.type === 'swimmerLap') { const a = t * (g.speed || 0.6) + (g.phase || 0); const dir = Math.cos(a); g.mesh.position.x = g.centerX + Math.sin(a) * g.rangeX; g.mesh.position.y = g.baseY + Math.sin(t * 4.5 + (g.phase || 0)) * 0.018; g.mesh.rotation.y = dir >= 0 ? 0 : Math.PI; const st = t * 6.5 + (g.phase || 0); if (g.leftArm) g.leftArm.rotation.z = st; if (g.rightArm) g.rightArm.rotation.z = st + Math.PI; const kick = Math.sin(t * 14.0 + (g.phase || 0)) * 0.35; if (g.leftLeg) g.leftLeg.rotation.z = kick; if (g.rightLeg) g.rightLeg.rotation.z = -kick; if (g.splashes) g.splashes.forEach((sp, idx) => { sp.position.y = 0.03 + Math.abs(Math.sin(t * 12 + idx * 1.4 + (g.phase || 0))) * 0.09; sp.scale.setScalar(0.75 + Math.abs(Math.cos(t * 10 + idx)) * 0.5); }); return; } if (g.type === 'holoScan') { const s = (Math.sin(t * 1.8 + (g.phase || 0)) + 1) * 0.5; g.mesh.position.y = g.minY + (g.maxY - g.minY) * s; if (g.core) g.core.rotation.y = t * 0.55; return; } if (g.type === 'waterWave') { g.mesh.position.y = g.baseY + Math.sin(t * 2.2 + g.phase) * 0.025; return; } const ud = g.mesh && g.mesh.userData; if (!ud) return; if (g.type === 'coach') { ud.rightArmPivot.rotation.x = -Math.PI * 0.65 + Math.sin(t * 4.2 + g.phase) * 0.45; ud.leftArmPivot.rotation.x = Math.sin(t * 2.1 + g.phase) * 0.15; ud.headGroup.rotation.y = Math.sin(t * 1.8 + g.phase) * 0.25; } else if (g.type === 'squat') { const sq = (Math.sin(t * 3.0 + g.phase) + 1) * 0.5; g.mesh.position.y = g.baseY - sq * 0.22; ud.leftLegPivot.rotation.x = -sq * 0.55; ud.rightLegPivot.rotation.x = -sq * 0.55; ud.leftArmPivot.rotation.x = -0.7 - sq * 0.4; ud.rightArmPivot.rotation.x = -0.7 - sq * 0.4; if (g.barbell) g.barbell.position.y = 0.86 + sq * 0.32; } else if (g.type === 'curl') { ud.leftArmPivot.rotation.x = -0.4 - Math.max(0, Math.sin(t * 3.4 + g.phase)) * 1.15; ud.rightArmPivot.rotation.x = -0.4 - Math.max(0, Math.sin(t * 3.4 + g.phase + Math.PI)) * 1.15; } }); spinners.forEach((s) => {
+      gymAnimators.forEach((g) => { if (g.type === 'geigerPulse') { const p = 0.5 + 0.5 * Math.sin(t * 3.8 + (g.phase || 0)); if (g.beaconMat) g.beaconMat.emissiveIntensity = 0.65 + p * 1.15; if (g.glow) g.glow.intensity = 0.8 + p * 0.9; if (g.fanBlade) g.fanBlade.rotation.z = t * 8.5; if (g.drawScreen && Math.floor(t * 4) !== g.lastTick) { g.lastTick = Math.floor(t * 4); const val = 0.11 + (Math.sin(t * 1.7) * 0.5 + 0.5) * 0.03; const cpm = 16 + Math.floor((Math.sin(t * 2.9) * 0.5 + 0.5) * 6); g.drawScreen(val, cpm, t); } return; } if (g.type === 'gundamBuild') { const ud = g.builder && g.builder.userData; const ph = t * 5.2 + (g.phase || 0); if (ud) { if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = -1.15 + Math.sin(ph) * 0.38; if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -0.65 + Math.cos(ph * 0.7) * 0.14; if (ud.headGroup) ud.headGroup.rotation.x = 0.08 + Math.sin(ph * 0.5) * 0.08; } const burst = (Math.sin(t * 2.4 + (g.phase || 0)) > 0.35) && (Math.sin(t * 28.0) > 0); if (g.sparkLight) g.sparkLight.intensity = burst ? 2.6 : 0; if (g.sparks) g.sparks.forEach((sp, idx) => { sp.mesh.visible = burst; if (burst) { const r = 0.12 + ((t * 4.5 + idx * 0.37) % 0.28); sp.mesh.position.set(sp.ox + Math.cos(sp.ang + t * 6) * r, sp.oy + Math.sin(t * 9 + idx) * 0.18, sp.oz + Math.sin(sp.ang + t * 6) * r); } }); return; } if (g.type === 'idolWave') { const ph = t * 3.8 + (g.phase || 0); if (g.rightArm) { g.rightArm.rotation.z = 2.45 + Math.sin(ph) * 0.35; g.rightArm.rotation.x = -0.25; } if (g.head) { g.head.rotation.z = Math.sin(t * 2.0 + (g.phase || 0)) * 0.09; g.head.rotation.y = Math.sin(t * 1.4) * 0.16; } if (g.hearts) g.hearts.forEach((h) => { h.mesh.position.y = h.baseY + Math.sin(t * 2.6 + h.phase) * 0.14; h.mesh.rotation.y = t * 1.4 + h.phase; }); return; } if (g.type === 'beeOrbit') { const m = g.mesh; if (!m) return; const a = t * (g.speed || 2.5) + (g.phase || 0); m.position.x = g.baseX + Math.cos(a) * (g.radius || 0.35); m.position.z = g.baseZ + Math.sin(a) * (g.radius || 0.35); m.position.y = g.baseY + Math.sin(a * 2.3) * 0.12; m.rotation.y = -a; return; } if (g.type === 'ventCatRoam') { const m = g.mesh; if (!m) return; const dt = g.lastT === null ? 0.016 : Math.min(0.05, Math.max(0.001, t - g.lastT)); g.lastT = t; const ud = m.userData || {}; if (ud.tailPivot) { ud.tailPivot.rotation.x = Math.sin(t * (g.mode === 'sprint' ? 11 : 4.5)) * 0.42; } if (g.mode === 'idle') { g.timer -= dt; m.position.y = 0.02; if (ud.headGroup) { ud.headGroup.rotation.y = Math.sin(t * 2.2) * 0.55; ud.headGroup.rotation.z = Math.sin(t * 1.4) * 0.10; } if (ud.paws) ud.paws.forEach((p) => { p.rotation.z *= 0.85; }); if (g.timer <= 0) { const wp = g.waypoints[Math.floor(Math.random() * g.waypoints.length)]; g.tx = wp[0] + (Math.random() - 0.5) * 1.6; g.tz = wp[1] + (Math.random() - 0.5) * 1.2; g.mode = Math.random() < 0.32 ? 'sprint' : 'walk'; g.speed = g.mode === 'sprint' ? 4.4 : (1.7 + Math.random() * 1.0); g.hopT = Math.random() < 0.35 ? 0.35 : 0; } } else { const dx = g.tx - m.position.x; const dz = g.tz - m.position.z; const dist = Math.hypot(dx, dz); if (dist < 0.25) { g.mode = 'idle'; g.timer = 1.2 + Math.random() * 2.4; } else { const step = Math.min(dist, g.speed * dt); m.position.x += (dx / dist) * step; m.position.z += (dz / dist) * step; const targetYaw = Math.atan2(-dz, dx); let diff = targetYaw - m.rotation.y; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2; m.rotation.y += diff * Math.min(1, dt * 8.0); const freq = g.mode === 'sprint' ? 16 : 9; const amp = g.mode === 'sprint' ? 0.65 : 0.42; if (ud.paws && ud.paws.length === 4) { ud.paws[0].rotation.z = Math.sin(t * freq) * amp; ud.paws[3].rotation.z = Math.sin(t * freq) * amp; ud.paws[1].rotation.z = -Math.sin(t * freq) * amp; ud.paws[2].rotation.z = -Math.sin(t * freq) * amp; } if (ud.headGroup) { ud.headGroup.rotation.y *= 0.88; ud.headGroup.rotation.z = Math.sin(t * freq * 0.5) * 0.06; } let hopY = 0; if (g.hopT > 0) { g.hopT = Math.max(0, g.hopT - dt); hopY = Math.sin((g.hopT / 0.35) * Math.PI) * 0.45; } m.position.y = 0.02 + Math.abs(Math.sin(t * freq)) * (g.mode === 'sprint' ? 0.12 : 0.05) + hopY; } } return; } if (g.type === 'pcBangRgb') { const hue = (t * 0.14 + (g.phase || 0)) % 1; if (g.light) { g.light.color.setHSL(0.55 + 0.30 * Math.sin(t * 0.8), 0.9, 0.58); g.light.intensity = 1.05 + 0.35 * Math.sin(t * 2.2); } if (g.strips) g.strips.forEach((st, idx) => { if (st && st.material && st.material.emissive) { const h = (hue + idx * 0.09) % 1; st.material.color.setHSL(h, 0.95, 0.62); st.material.emissive.setHSL(h, 0.95, 0.52); st.material.emissiveIntensity = 1.05 + 0.45 * Math.sin(t * 3.5 + idx); } }); return; } if (g.type === 'pcGamer') { const ud = g.mesh && g.mesh.userData; if (!ud) return; const ph = t * 9.0 + (g.phase || 0); if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -1.05 + Math.sin(ph) * 0.16; if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = -1.05 + Math.cos(ph * 1.15) * 0.14; if (ud.headGroup) { ud.headGroup.rotation.y = Math.sin(t * 1.6 + (g.phase || 0)) * 0.14; ud.headGroup.rotation.x = 0.08 + Math.sin(t * 3.2 + (g.phase || 0)) * 0.04; } return; } if (g.type === 'cherenkovPulse') { const p = 0.5 + 0.5 * Math.sin(t * 2.4 + (g.phase || 0)); if (g.mesh && g.mesh.material) g.mesh.material.emissiveIntensity = 0.9 + p * 0.95; if (g.light) g.light.intensity = 0.8 + p * 0.85; if (g.leds) g.leds.forEach((ld, idx) => { if (ld.material) ld.material.emissiveIntensity = 0.4 + 0.8 * (0.5 + 0.5 * Math.sin(t * 4.0 + idx * 1.3)); }); return; } if (g.type === 'nuclearInspect') { const ud = g.mesh && g.mesh.userData; if (!ud) return; const ph = t * 2.0 + (g.phase || 0); if (ud.rightArm) ud.rightArm.rotation.x = -0.75 + Math.sin(ph * 1.4) * 0.14; if (ud.leftArm) ud.leftArm.rotation.x = -0.55 + Math.cos(ph) * 0.08; if (ud.head) { ud.head.rotation.y = Math.sin(ph * 0.6) * 0.18; ud.head.rotation.x = 0.12; } return; } if (g.type === 'bunkerWarning') { const b = 0.5 + 0.5 * Math.sin(t * 2.2 + (g.phase || 0)); if (g.mesh && g.mesh.material) g.mesh.material.emissiveIntensity = 0.2 + b * 1.3; if (g.light) g.light.intensity = 0.15 + b * 0.9; return; } if (g.type === 'waterBubble') { g.mesh.position.y = g.minY + ((t * g.speed + g.phase) % g.span); g.mesh.position.x = g.baseX + Math.sin(t * 2.5 + g.phase) * 0.05; return; } if (g.type === 'swimmerLap') { const a = t * (g.speed || 0.6) + (g.phase || 0); const dir = Math.cos(a); g.mesh.position.x = g.centerX + Math.sin(a) * g.rangeX; g.mesh.position.y = g.baseY + Math.sin(t * 4.5 + (g.phase || 0)) * 0.018; g.mesh.rotation.y = dir >= 0 ? 0 : Math.PI; const st = t * 6.5 + (g.phase || 0); if (g.leftArm) g.leftArm.rotation.z = st; if (g.rightArm) g.rightArm.rotation.z = st + Math.PI; const kick = Math.sin(t * 14.0 + (g.phase || 0)) * 0.35; if (g.leftLeg) g.leftLeg.rotation.z = kick; if (g.rightLeg) g.rightLeg.rotation.z = -kick; if (g.splashes) g.splashes.forEach((sp, idx) => { sp.position.y = 0.03 + Math.abs(Math.sin(t * 12 + idx * 1.4 + (g.phase || 0))) * 0.09; sp.scale.setScalar(0.75 + Math.abs(Math.cos(t * 10 + idx)) * 0.5); }); return; } if (g.type === 'holoScan') { const s = (Math.sin(t * 1.8 + (g.phase || 0)) + 1) * 0.5; g.mesh.position.y = g.minY + (g.maxY - g.minY) * s; if (g.core) g.core.rotation.y = t * 0.55; return; } if (g.type === 'waterWave') { g.mesh.position.y = g.baseY + Math.sin(t * 2.2 + g.phase) * 0.025; return; } const ud = g.mesh && g.mesh.userData; if (!ud) return; if (g.type === 'coach') { ud.rightArmPivot.rotation.x = -Math.PI * 0.65 + Math.sin(t * 4.2 + g.phase) * 0.45; ud.leftArmPivot.rotation.x = Math.sin(t * 2.1 + g.phase) * 0.15; ud.headGroup.rotation.y = Math.sin(t * 1.8 + g.phase) * 0.25; } else if (g.type === 'squat') { const sq = (Math.sin(t * 3.0 + g.phase) + 1) * 0.5; g.mesh.position.y = g.baseY - sq * 0.22; ud.leftLegPivot.rotation.x = -sq * 0.55; ud.rightLegPivot.rotation.x = -sq * 0.55; ud.leftArmPivot.rotation.x = -0.7 - sq * 0.4; ud.rightArmPivot.rotation.x = -0.7 - sq * 0.4; if (g.barbell) g.barbell.position.y = 0.86 + sq * 0.32; } else if (g.type === 'curl') { ud.leftArmPivot.rotation.x = -0.4 - Math.max(0, Math.sin(t * 3.4 + g.phase)) * 1.15; ud.rightArmPivot.rotation.x = -0.4 - Math.max(0, Math.sin(t * 3.4 + g.phase + Math.PI)) * 1.15; } }); spinners.forEach((s) => {
         s.rotation.y = t * 0.9;
       if (s.userData && s.userData.beacon) s.userData.beacon.visible = Math.floor(t * 2.5) % 2 === 0;
       });
