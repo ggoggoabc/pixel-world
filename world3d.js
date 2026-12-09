@@ -2963,9 +2963,21 @@ let damageEffects = []; let gymAnimators = [];
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPos = { x: 0, y: 0 };
+    const activePointerIds = new Set();
+    let multiTouchUsed = false;
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
+      activePointerIds.add(e.pointerId);
+      if (activePointerIds.size > 1) multiTouchUsed = true;
       downPos = { x: e.clientX, y: e.clientY };
+      if (camAnim && !camAnim.onDone) camAnim = null;
+      if (cinemaTour) stopCinematicTour();
+      if (touchPanMode && activeFollowTarget) clearFollowTarget(false);
+    });
+
+    renderer.domElement.addEventListener('pointercancel', (e) => {
+      activePointerIds.delete(e.pointerId);
+      if (activePointerIds.size === 0) multiTouchUsed = false;
     });
 
     function findInteriorTarget(obj) {
@@ -2987,6 +2999,7 @@ let damageEffects = []; let gymAnimators = [];
     }
 
     renderer.domElement.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || e.buttons > 0) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -3006,7 +3019,11 @@ let damageEffects = []; let gymAnimators = [];
     });
 
     renderer.domElement.addEventListener('pointerup', (e) => {
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      activePointerIds.delete(e.pointerId);
+      const wasMulti = multiTouchUsed;
+      if (activePointerIds.size === 0) multiTouchUsed = false;
+      if (wasMulti) return;
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
 
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -3035,10 +3052,14 @@ let damageEffects = []; let gymAnimators = [];
         if (info.kind !== 'facility') triggerJumpReaction(info.mesh);
         info.mesh.getWorldPosition(_followPos);
         spawnFocusBeacon(_followPos.x, _followPos.z, 0x38bdf8);
-        activeFollowTarget = { mesh: info.mesh, handle: info.handle || info.facility || '주민', zoneId: currentZone.id };
-        _prevFollowPos.copy(_followPos);
-        _hasPrevFollowPos = true;
-        showFollowBadge(activeFollowTarget.handle);
+        if (info.kind !== 'facility') {
+          activeFollowTarget = { mesh: info.mesh, handle: info.handle || info.facility || '주민', zoneId: currentZone.id };
+          _prevFollowPos.copy(_followPos);
+          _hasPrevFollowPos = true;
+          showFollowBadge(activeFollowTarget.handle);
+        } else {
+          clearFollowTarget(false);
+        }
         camAnim = {
           targetPos: new THREE.Vector3(_followPos.x + 2.6, 5.4, _followPos.z + 6.8),
           targetLook: new THREE.Vector3(_followPos.x, 1.35, _followPos.z),
