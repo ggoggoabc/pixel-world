@@ -1792,7 +1792,126 @@ let damageEffects = []; let gymAnimators = [];
     gymAnimators.push({ type: 'idolWave', rightArm: ngRightArm, head: ngHead, hearts: ngHearts, phase: 0.4 });
   }
 
-  const FACILITY_REGISTRY = [ { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearReactor }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
+  // 지하 수영장 (수영장 안전요원 망루 · 레인 부표 · 다이빙대 · 튜브 · 수면 파동)
+  function buildSwimmingPool(slotGroup) {
+    const deckMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
+    const tileRimMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.4 });
+    const basinWallMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 });
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.45,
+      roughness: 0.15,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.88
+    });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 });
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
+    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.45 });
+
+    // 1. 타일 데크 바닥 & 외곽 테두리
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.22, 2.7), deckMat);
+    deck.position.set(0, 0.11, 0);
+    deck.receiveShadow = true;
+    slotGroup.add(deck);
+
+    // 풀장 외벽(4면) + 파란 타일 바닥
+    const poolFloor = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.75), basinWallMat);
+    poolFloor.position.set(-0.2, 0.24, 0.05);
+    slotGroup.add(poolFloor);
+
+    [
+      [2.72, 0.22, 0.12, -0.2, 0.33, -0.84],
+      [2.72, 0.22, 0.12, -0.2, 0.33, 0.94],
+      [0.12, 0.22, 1.90, -1.50, 0.33, 0.05],
+      [0.12, 0.22, 1.90, 1.10, 0.33, 0.05]
+    ].forEach(([w, h, d, x, y, z]) => {
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), tileRimMat);
+      rim.position.set(x, y, z);
+      rim.castShadow = true;
+      slotGroup.add(rim);
+    });
+
+    // 2. 반짝이는 수면 + 수중 조명
+    const water = new THREE.Mesh(new THREE.BoxGeometry(2.50, 0.14, 1.66), waterMat);
+    water.position.set(-0.2, 0.36, 0.05);
+    slotGroup.add(water);
+    gymAnimators.push({ type: 'waterWave', mesh: water, baseY: 0.36, phase: 0.3 });
+
+    const poolLight = new THREE.PointLight(0x38bdf8, 1.1, 6.5);
+    poolLight.position.set(-0.2, 0.9, 0.05);
+    slotGroup.add(poolLight);
+
+    // 3. 수영장 레인 부표 라인 2줄
+    [-0.22, 0.32].forEach((lz) => {
+      for (let i = 0; i < 9; i++) {
+        const bx = -1.28 + i * 0.27;
+        const bead = new THREE.Mesh(
+          new THREE.BoxGeometry(0.14, 0.07, 0.07),
+          i % 3 === 0 ? redMat : (i % 3 === 1 ? whiteMat : yellowMat)
+        );
+        bead.position.set(bx, 0.44, lz);
+        slotGroup.add(bead);
+      }
+    });
+
+    // 4. 좌측 다이빙대
+    const diveBase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.55, 0.26), metalMat);
+    diveBase.position.set(-1.55, 0.50, -0.45);
+    diveBase.castShadow = true;
+    slotGroup.add(diveBase);
+    const diveBoard = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.07, 0.28), whiteMat);
+    diveBoard.position.set(-1.28, 0.79, -0.45);
+    diveBoard.castShadow = true;
+    slotGroup.add(diveBoard);
+
+    // 5. 전면 스테인리스 사다리
+    [-0.72, -0.42].forEach((lx) => {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.62, 8), metalMat);
+      rail.position.set(lx, 0.55, 0.92);
+      slotGroup.add(rail);
+    });
+    const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.04), metalMat);
+    railTop.position.set(-0.57, 0.86, 0.92);
+    slotGroup.add(railTop);
+
+    // 6. 물 위 둥둥 뜨는 핑크 튜브
+    const tube = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.075, 8, 16), pinkMat);
+    tube.rotation.x = Math.PI / 2;
+    tube.position.set(0.42, 0.46, 0.05);
+    slotGroup.add(tube);
+    gymAnimators.push({ type: 'waterWave', mesh: tube, baseY: 0.46, phase: 1.8 });
+
+    // 7. 우측 안전요원 망루 의자 & 구명튜브
+    const chairG = new THREE.Group();
+    chairG.position.set(1.42, 0.22, -0.32);
+    [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]].forEach(([cx, cz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.06), whiteMat);
+      leg.position.set(cx, 0.475, cz);
+      chairG.add(leg);
+    });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.42), redMat);
+    seat.position.set(0, 0.96, 0);
+    chairG.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.42, 0.07), redMat);
+    back.position.set(0, 1.18, -0.18);
+    chairG.add(back);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 8, 14), redMat);
+    ring.position.set(-0.24, 0.65, 0.05);
+    ring.rotation.y = Math.PI / 2;
+    chairG.add(ring);
+    slotGroup.add(chairG);
+
+    // 8. 수영장 네온 간판
+    const sign = makeSprite('SWIMMING POOL · 지하 수영장', '#38bdf8', 'rgba(12,74,110,0.92)', 2.4);
+    sign.position.set(0, 2.35, -1.05);
+    slotGroup.add(sign);
+  }
+
+  const FACILITY_REGISTRY = [ { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearReactor }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
     {
       name: '정수장',
       match: /정수|물|수조|펌프|수력/i,
