@@ -2820,7 +2820,7 @@ let damageEffects = []; let gymAnimators = [];
           const ox = x + (repCount > 1 ? (ri - (repCount - 1) / 2) * 1.15 : 0);
           const oz = z + (isCluster ? 1.55 : 1.15);
           const ch = makeVoxelPerson(rHandle, state.mode, { colorHex: zone.color, tag: rTag, index: i + ri, role: rRole, slotName: facilityLabel });
-          if (/원자력|원자로|핵/i.test(String(rRole) + ' ' + String(facilityLabel))) { gymAnimators.push({ type: 'nuclearInspect', mesh: ch, phase: (i + ri) * 1.1 }); }
+          if (/원자력|원자로|핵/i.test(String(rRole) + ' ' + String(facilityLabel))) { ch.userData.nuclearInspect = true; gymAnimators.push({ type: 'nuclearInspect', mesh: ch, phase: (i + ri) * 1.1 }); }
           ch.position.set(ox, 0, oz);
           ch.rotation.y = Math.PI;
           ch.userData.interiorTarget = { mesh: ch, handle: rTag, role: rRole, facility: facilityLabel, kind: 'resident' };
@@ -3702,6 +3702,28 @@ let damageEffects = []; let gymAnimators = [];
         socialVisit = null;
         return;
       }
+      const resetLimbs = (grp, lerpAmt) => {
+        const ud = grp && grp.userData;
+        if (!ud) return;
+        const k = lerpAmt === undefined ? 1 : lerpAmt;
+        if (ud.leftLegPivot) ud.leftLegPivot.rotation.x *= (1 - k);
+        if (ud.rightLegPivot) ud.rightLegPivot.rotation.x *= (1 - k);
+        if (!ud.nuclearInspect) {
+          if (ud.leftArmPivot) ud.leftArmPivot.rotation.x *= (1 - k);
+          if (ud.rightArmPivot) ud.rightArmPivot.rotation.x *= (1 - k);
+        }
+      };
+      const swingWalkLimbs = (grp, phaseVal) => {
+        const ud = grp && grp.userData;
+        if (!ud) return;
+        const s = Math.sin(phaseVal);
+        if (ud.leftLegPivot) ud.leftLegPivot.rotation.x = s * 0.58;
+        if (ud.rightLegPivot) ud.rightLegPivot.rotation.x = -s * 0.58;
+        if (!ud.nuclearInspect) {
+          if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -s * 0.46;
+          if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = s * 0.46;
+        }
+      };
       if (sv.phase === 'toHost') {
         const dx = hg.position.x - vg.position.x;
         const dz = hg.position.z - vg.position.z;
@@ -3709,6 +3731,7 @@ let damageEffects = []; let gymAnimators = [];
         if (dist <= 1.35) {
           vg.position.y = 0;
           vg.rotation.y = Math.atan2(dx, dz);
+          resetLimbs(vg, 1);
           sv.phase = 'chat';
           sv.phaseAt = t;
           showResidentSpeechBubble(vg, sv.line1, 3.25);
@@ -3718,11 +3741,13 @@ let damageEffects = []; let gymAnimators = [];
           vg.position.z += (dz / dist) * step;
           vg.position.y = Math.abs(Math.sin(t * 10)) * 0.08;
           vg.rotation.y = Math.atan2(dx, dz);
+          swingWalkLimbs(vg, t * 10);
         }
       } else if (sv.phase === 'chat') {
         const dx = hg.position.x - vg.position.x;
         const dz = hg.position.z - vg.position.z;
         vg.rotation.y = Math.atan2(dx, dz);
+        resetLimbs(vg, 0.25);
         if (!sv.replied && t - sv.phaseAt >= 1.7) {
           sv.replied = true;
           showResidentSpeechBubble(hg, sv.line2, 3.25);
@@ -3737,6 +3762,7 @@ let damageEffects = []; let gymAnimators = [];
         const dist = Math.hypot(dx, dz);
         if (dist <= 0.15) {
           vg.position.set(sv.visitor.ox, 0, sv.visitor.oz);
+          resetLimbs(vg, 1);
           vg.userData.socialBusy = false;
           socialVisit = null;
           nextSocialVisitAt = t + 7.5 + Math.random() * 5.0;
@@ -3746,6 +3772,7 @@ let damageEffects = []; let gymAnimators = [];
           vg.position.z += (dz / dist) * step;
           vg.position.y = Math.abs(Math.sin(t * 10)) * 0.08;
           vg.rotation.y = Math.atan2(dx, dz);
+          swingWalkLimbs(vg, t * 10);
         }
       }
     }
@@ -3797,6 +3824,7 @@ let damageEffects = []; let gymAnimators = [];
       shadowEntities.forEach((se) => { const ang = t * se.speed + se.phase; const nx = se.baseX + Math.sin(ang) * se.rangeX; const nz = se.baseZ + Math.cos(ang * 0.7) * se.rangeZ; const dx = nx - se.group.position.x; const dz = nz - se.group.position.z; se.group.position.x = nx; se.group.position.z = nz; if (Math.abs(dx) + Math.abs(dz) > 0.0005) se.group.rotation.y = Math.atan2(dx, dz); se.blinkTimer -= 0.016; if (se.blinkTimer <= 0) { se.eyes.forEach((e) => (e.scale.y = 0.1)); if (se.blinkTimer <= -0.12) { se.eyes.forEach((e) => (e.scale.y = 1)); se.blinkTimer = 2.0 + Math.random() * 3.5; } } se.glanceTimer -= 0.016; if (se.glanceTimer <= 0 && se.glanceTimer > -1.2) { const wp = new THREE.Vector3(); se.group.getWorldPosition(wp); const targetYaw = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z) - se.group.rotation.y; se.head.rotation.y += (Math.max(-0.9, Math.min(0.9, targetYaw)) - se.head.rotation.y) * 0.08; } else { if (se.glanceTimer <= -1.2) se.glanceTimer = 2.5 + Math.random() * 4.5; se.head.rotation.y += (0 - se.head.rotation.y) * 0.08; } const pulse = 0.5 + 0.5 * Math.sin(t * (se.isGiant ? 2.4 : 3.2) + se.phase); se.ringMat.opacity = (se.isGiant ? 0.2 : 0.14) + pulse * 0.22; se.ring.scale.setScalar(0.92 + pulse * 0.16); se.smokeParticles.forEach((p) => { const pa = t * p.userData.speed + p.userData.angle; p.position.set(Math.cos(pa) * p.userData.radius, p.userData.yBase + Math.sin(t * 2 + p.userData.angle) * 0.12, Math.sin(pa) * p.userData.radius); }); }); walkers.forEach((w) => {
         if (w.group && w.group.userData && w.group.userData.socialBusy) return;
         const a = t * w.speed + w.phase;
+        if (w.baseY === undefined && w.group) w.baseY = w.group.position.y;
       if (w.isCat) {
         if (w.range > 0) w.group.position.y = (w.baseY || 0) + Math.abs(Math.sin(t * 9 + w.phase)) * 0.08;
         if (w.group.userData && w.group.userData.catTail) {
@@ -3814,6 +3842,19 @@ let damageEffects = []; let gymAnimators = [];
           w.group.position.x = w.ox + Math.cos(a) * w.range;
           w.group.position.z = w.oz + Math.sin(a) * w.range;
           w.group.rotation.y = -a;
+        }
+        if (!w.isCat && w.range > 0 && w.group && w.group.userData) {
+          const ud = w.group.userData;
+          const strideFreq = Math.max(4.5, (w.speed || 0.75) * 8.0);
+          const stride = Math.sin(t * strideFreq + w.phase);
+          const moveAmp = w.horizontal ? Math.min(1, Math.abs(Math.cos(a)) * 1.35 + 0.15) : 1;
+          if (ud.leftLegPivot) ud.leftLegPivot.rotation.x = stride * 0.52 * moveAmp;
+          if (ud.rightLegPivot) ud.rightLegPivot.rotation.x = -stride * 0.52 * moveAmp;
+          if (!ud.nuclearInspect) {
+            if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -stride * 0.42 * moveAmp;
+            if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = stride * 0.42 * moveAmp;
+          }
+          w.group.position.y = (w.baseY || 0) + Math.abs(stride) * 0.055 * moveAmp;
         }
       });
 
