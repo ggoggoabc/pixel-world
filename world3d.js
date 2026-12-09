@@ -277,35 +277,6 @@ let damageEffects = []; let gymAnimators = [];
         controls.target.set(0, 2, 0);
         controls.maxPolarAngle = Math.PI * 0.48;
       }
-      if (arrivalBeams.length) {
-        arrivalBeams = arrivalBeams.filter((b) => {
-          const p = (t - b.bornAt) / b.duration;
-          if (p >= 1) {
-            if (b.mesh.parent) b.mesh.parent.remove(b.mesh);
-            return false;
-          }
-          b.mesh.rotation.y = t * 1.6;
-          if (b.mesh.material) b.mesh.material.opacity = 0.36 * (1 - p);
-          return true;
-        });
-      }
-
-      if (cinemaTour) {
-        const stop = cinemaTour.stops[cinemaTour.idx];
-        camera.position.lerp(stop.pos, 0.045);
-        controls.target.lerp(stop.look, 0.055);
-        if (t - cinemaTour.segStart >= cinemaTour.segDur) {
-          cinemaTour.idx++;
-          if (cinemaTour.idx >= cinemaTour.stops.length) {
-            stopCinematicTour();
-          } else {
-            cinemaTour.segStart = t;
-            const bot = document.getElementById('w3dCinemaBot');
-            if (bot) bot.textContent = cinemaTour.stops[cinemaTour.idx].label;
-          }
-        }
-      }
-
       controls.update();
     }
 
