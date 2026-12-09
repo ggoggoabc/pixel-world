@@ -2261,7 +2261,114 @@ let damageEffects = []; let gymAnimators = [];
     slotGroup.add(sign);
   }
 
-  const FACILITY_REGISTRY = [ { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearReactor }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
+  // 벙커 제철소 (@kimjinw_14 요청 · 용광로 + 쇳물 출선구 + 압연기 + H-빔/철근 적재대)
+  function buildSteelMill(slotGroup) {
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.2 });
+    const darkIron = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.72 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.32, metalness: 0.85 });
+    const brickMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.85 });
+    const hazardYlw = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
+    const moltenMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 1.35, roughness: 0.25 });
+    const emberMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.5 });
+
+    // 1. 내화 콘크리트 기초 패드 + 안전 경계선
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.20, 2.6), baseMat);
+    pad.position.set(0, 0.10, 0);
+    pad.receiveShadow = true;
+    slotGroup.add(pad);
+    [-1.26, 1.26].forEach((hz) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(3.56, 0.03, 0.08), hazardYlw);
+      strip.position.set(0, 0.215, hz);
+      slotGroup.add(strip);
+    });
+
+    // 2. 좌측 대형 용광로 (Blast Furnace) + 적열 노구 + 쌍둥이 굴뚝
+    const furnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 0.55, 14), brickMat);
+    furnBase.position.set(-0.98, 0.475, -0.25);
+    furnBase.castShadow = true;
+    slotGroup.add(furnBase);
+    const furnBody = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.68, 1.35, 14), darkIron);
+    furnBody.position.set(-0.98, 1.42, -0.25);
+    furnBody.castShadow = true;
+    slotGroup.add(furnBody);
+    [0.95, 1.45, 1.95].forEach((ry) => {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.045, 8, 16), steelMat);
+      band.rotation.x = Math.PI / 2;
+      band.position.set(-0.98, ry, -0.25);
+      slotGroup.add(band);
+    });
+    // 쌍둥이 배기 굴뚝
+    [-1.25, -0.72].forEach((cx) => {
+      const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.85, 10), darkIron);
+      chim.position.set(cx, 2.45, -0.45);
+      slotGroup.add(chim);
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.10, 10), moltenMat);
+      ring.position.set(cx, 2.75, -0.45);
+      slotGroup.add(ring);
+    });
+    // 적열 용광로 출선구 + 쇳물 도가니(Ladle)
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.16), moltenMat);
+    mouth.position.set(-0.98, 0.56, 0.42);
+    slotGroup.add(mouth);
+    const stream = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.45), moltenMat);
+    stream.position.set(-0.98, 0.36, 0.68);
+    slotGroup.add(stream);
+    const ladle = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.36, 12), darkIron);
+    ladle.position.set(-0.98, 0.38, 0.88);
+    slotGroup.add(ladle);
+    const moltenPool = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 12), emberMat);
+    moltenPool.position.set(-0.98, 0.55, 0.88);
+    slotGroup.add(moltenPool);
+    const furnaceLight = new THREE.PointLight(0xf97316, 1.35, 6.0);
+    furnaceLight.position.set(-0.92, 0.95, 0.72);
+    slotGroup.add(furnaceLight);
+
+    // 3. 중앙 압연기 (Steel Rolling Mill) + 적열 강판
+    const millG = new THREE.Group();
+    millG.position.set(0.22, 0.20, -0.10);
+    const conv = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 0.62), darkIron);
+    conv.position.set(0, 0.14, 0);
+    millG.add(conv);
+    [-0.36, 0.36].forEach((rx) => {
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.88, 0.68), steelMat);
+      stand.position.set(rx, 0.44, 0);
+      millG.add(stand);
+    });
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.76, 12), steelMat);
+    roller.rotation.z = Math.PI / 2;
+    roller.position.set(0, 0.56, 0);
+    millG.add(roller);
+    const hotSlab = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.34), moltenMat);
+    hotSlab.position.set(0, 0.32, 0);
+    millG.add(hotSlab);
+    slotGroup.add(millG);
+
+    // 4. 우측 H-빔 & 철근 적재대 (벙커 보강용 자재 생산)
+    const rackG = new THREE.Group();
+    rackG.position.set(1.22, 0.20, 0.15);
+    [[-0.35, -0.45], [0.35, -0.45], [-0.35, 0.45], [0.35, 0.45]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 0.08), hazardYlw);
+      post.position.set(px, 0.46, pz);
+      rackG.add(post);
+    });
+    [0.25, 0.62].forEach((by) => {
+      const hbeam = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.16, 0.22), steelMat);
+      hbeam.position.set(0, by, -0.18);
+      rackG.add(hbeam);
+      const rebar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.82, 8), darkIron);
+      rebar.rotation.z = Math.PI / 2;
+      rebar.position.set(0, by, 0.22);
+      rackG.add(rebar);
+    });
+    slotGroup.add(rackG);
+
+    // 5. 제철소 네온 간판
+    const sign = makeSprite('STEEL MILL · 벙커 제철소', '#fb923c', 'rgba(67,20,7,0.94)', 2.4);
+    sign.position.set(0, 2.55, -1.05);
+    slotGroup.add(sign);
+  }
+
+  const FACILITY_REGISTRY = [ { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearReactor }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
     {
       name: '정수장',
       match: /정수|물|수조|펌프|수력/i,
@@ -2833,6 +2940,101 @@ let damageEffects = []; let gymAnimators = [];
       });
       for (let i = clusters.length; i < cap && i < slotPositions.length; i++) { const x = slotPositions[i].x; const z = slotPositions[i].z; const emptyMat = new THREE.MeshBasicMaterial({ color: zone.color, wireframe: true, transparent: true, opacity: 0.35 }); const emptyBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 2.8), emptyMat); emptyBox.position.set(x, 0.75, z); worldGroup.add(emptyBox); const emptyText = state.mode === 'military' ? '[빈 무기 거치대 · 댓글 모집중]' : '[빈 시설 슬롯 · 댓글 모집중]'; const emptyLbl = makeSprite(emptyText, zone.hex, 'rgba(15,23,42,0.85)', 3.2); emptyLbl.position.set(x, 2.1, z); worldGroup.add(emptyLbl); }
 
+      // 벙커 각층 벽면 가이거 계수기 / 방사능 계측 장비 (@eintergen 예외 요청)
+      if (state.mode === 'civil' && !zone.isFieldCamp) {
+        const makeGeigerUnit = (gx, gy, gz, rotY, isHero) => {
+          const g = new THREE.Group();
+          const caseMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.25 });
+          const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.5 });
+          const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.8 });
+          const ledOkMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.3 });
+          const barMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 1.0 });
+          const warnMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9 });
+
+          // 메인 황색 방호 하우징
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.15, 0.22), caseMat);
+          housing.castShadow = true;
+          g.add(housing);
+          // 검정 베젤 & LCD 디지털 화면
+          const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.44, 0.05), darkMat);
+          bezel.position.set(0, 0.22, 0.11);
+          g.add(bezel);
+          // 디지털 방사선량 바 그래프 (0.12 μSv/h 정상)
+          [-0.22, -0.11, 0.0, 0.11].forEach((bx, bi) => {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.10 + bi * 0.04, 0.03), barMat);
+            bar.position.set(bx, 0.18 + bi * 0.02, 0.14);
+            g.add(bar);
+          });
+          // 상태 LED + 경보 램프
+          const okLed = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), ledOkMat);
+          okLed.position.set(-0.24, -0.16, 0.13);
+          g.add(okLed);
+          const warnLed = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), warnMat);
+          warnLed.position.set(-0.08, -0.16, 0.13);
+          g.add(warnLed);
+          // 검정 방사능 마크 플레이트 & 조작 다이얼
+          const plate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.04), darkMat);
+          plate.position.set(0.18, -0.22, 0.12);
+          g.add(plate);
+          const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 10), metalMat);
+          dial.rotation.x = Math.PI / 2;
+          dial.position.set(-0.18, -0.38, 0.13);
+          g.add(dial);
+          // 우측 가이거-뮐러 탐침봉 (Probe) & 홀스터
+          const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.62, 10), metalMat);
+          probe.position.set(0.54, -0.05, 0.04);
+          g.add(probe);
+          const probeTip = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.12, 10), darkMat);
+          probeTip.position.set(0.54, 0.28, 0.04);
+          g.add(probeTip);
+          // 상단 계측기 라벨
+          const lbl = makeSprite(
+            isHero ? '☢ @eintergen · 가이거 계수기 (0.12 μSv/h)' : '☢ RADIATION · 0.12 μSv/h',
+            '#fde047', 'rgba(15,23,42,0.92)', isHero ? 2.55 : 1.75
+          );
+          lbl.position.set(0, 0.88, 0.14);
+          g.add(lbl);
+          if (isHero) {
+            const glow = new THREE.PointLight(0x22c55e, 1.15, 5.5);
+            glow.position.set(0, 0.2, 0.65);
+            g.add(glow);
+          }
+
+          g.position.set(gx, gy, gz);
+          g.rotation.y = rotY;
+          g.userData.interiorTarget = {
+            mesh: g,
+            handle: '@eintergen',
+            role: '방사능 안전관리관',
+            facility: '벽면 가이거 계수기 (방사능 계측 장비)',
+            kind: 'geiger'
+          };
+          interiorClickTargets.push(g);
+          worldGroup.add(g);
+          return g;
+        };
+
+        const backZ = -hallD / 2 + 0.26;
+        const heroGeiger = makeGeigerUnit(-5.4, 2.75, backZ, 0, zone.id === 'c1');
+        makeGeigerUnit(-hallW / 2 + 0.26, 2.75, 0, Math.PI / 2, false);
+        makeGeigerUnit(hallW / 2 - 0.26, 2.75, 0, -Math.PI / 2, false);
+
+        // VIP 코어(c1) 벽면 계측기 -> @eintergen '3D 시점' 클릭 시 바로 벽면 계측기로 이동!
+        if (zone.id === 'c1') {
+          slotFocusMap['eintergen'] = {
+            x: -5.4,
+            z: backZ,
+            zone,
+            handle: '@eintergen',
+            facility: '벽면 가이거 계수기 (방사능 계측 장비)',
+            targetMesh: heroGeiger,
+            camPos: new THREE.Vector3(-5.4, 3.15, backZ + 4.4),
+            camLook: new THREE.Vector3(-5.4, 2.75, backZ),
+            isCluster: false
+          };
+        }
+      }
+
       if (state.mode === 'civil' && zone.id === 'c1') {
         // 1. VIP 코어 후면 벽 환기구 (고양이가 들어온 통로)
         const ventZ = -hallD / 2 + 0.28;
@@ -3331,8 +3533,8 @@ let damageEffects = []; let gymAnimators = [];
           spawnFocusBeacon(fx, fz, 0xfacc15);
           spawnArrivalCelebration(fx, fz);
           camAnim = {
-            targetPos: new THREE.Vector3(fx + 2.8, 5.8, fz + 7.2),
-            targetLook: new THREE.Vector3(fx, 1.35, fz),
+            targetPos: hit.camPos ? hit.camPos.clone() : new THREE.Vector3(fx + 2.8, 5.8, fz + 7.2),
+            targetLook: hit.camLook ? hit.camLook.clone() : new THREE.Vector3(fx, 1.35, fz),
             onDone: null
           };
           if (hit.targetMesh) {
@@ -3652,6 +3854,7 @@ let damageEffects = []; let gymAnimators = [];
       if (/양봉|꿀벌/i.test(vf)) return ['신선한 꿀 한 스푼 하실래요? 🍯', '달달하니 힘 나네요!'];
       if (/PC방|게이밍/i.test(vf)) return ['잠깐 한 판 하러 오실래요? 🎮', '일 끝나고 바로 갈게요 ㅋㅋ'];
       if (/원자력|원자로/i.test(vf)) return ['전력 공급 이상 없으시죠? ⚡', '네! 아주 빵빵합니다!'];
+      if (/제철|용광로|철강/i.test(vf)) return ['용광로 1500도 풀가동 중 🔥', '벙커 보강용 H-빔 뽑아놨습니다!'];
       if (/수영장/i.test(vf)) return ['수영장 물 온도 딱 좋아요 🏊', '이따 수영하러 갈게요!'];
       const pairs = [
         ['옆집 마실 왔어요~ 잘 지내시죠? 👋', '어서 오세요! 놀다 가세요 😊'],
