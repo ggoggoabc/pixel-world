@@ -121,11 +121,35 @@ renderer.domElement.style.zIndex = '1';
 
     const camera = new THREE.PerspectiveCamera(45, (container.clientWidth || 960) / (container.clientHeight || 560), 0.1, 300);
 
+    const isMobileTouch = window.innerWidth <= 640 || ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    renderer.domElement.style.touchAction = 'none';
+    container.style.touchAction = 'none';
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
-    controls.minDistance = 8;
+    controls.dampingFactor = 0.08;
+    controls.screenSpacePanning = true;
+    controls.minDistance = 4.5;
     controls.maxDistance = 95;
+    controls.rotateSpeed = isMobileTouch ? 1.35 : 1.0;
+    controls.panSpeed = isMobileTouch ? 1.55 : 1.05;
+    controls.zoomSpeed = isMobileTouch ? 1.25 : 1.0;
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+    let touchPanMode = false;
+    function toggleWorld3DTouchMode() {
+      touchPanMode = !touchPanMode;
+      controls.touches.ONE = touchPanMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+      controls.mouseButtons.LEFT = touchPanMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+      const btn = document.getElementById('btnTouchMode3D');
+      if (btn) {
+        btn.textContent = touchPanMode ? '✋ 이동' : '🔄 회전';
+        btn.style.borderColor = touchPanMode ? '#34d399' : '#475569';
+        btn.style.color = touchPanMode ? '#a7f3d0' : '#f8fafc';
+      }
+      playSfx('blip');
+      return touchPanMode;
+    }
 
     const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
     scene.add(ambientLight);
@@ -3516,6 +3540,7 @@ let damageEffects = []; let gymAnimators = [];
     window.jumpWorld3DZone = jumpWorld3DZone;
     window.captureWorld3DSnapshot = captureWorld3DSnapshot;
     window.toggleWorld3DCinematicTour = toggleWorld3DCinematicTour;
+    window.toggleWorld3DTouchMode = toggleWorld3DTouchMode;
     window.playWorld3DSfx = playSfx;
     rebuildScene();
 
