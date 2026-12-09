@@ -277,6 +277,35 @@ let damageEffects = []; let gymAnimators = [];
         controls.target.set(0, 2, 0);
         controls.maxPolarAngle = Math.PI * 0.48;
       }
+      if (arrivalBeams.length) {
+        arrivalBeams = arrivalBeams.filter((b) => {
+          const p = (t - b.bornAt) / b.duration;
+          if (p >= 1) {
+            if (b.mesh.parent) b.mesh.parent.remove(b.mesh);
+            return false;
+          }
+          b.mesh.rotation.y = t * 1.6;
+          if (b.mesh.material) b.mesh.material.opacity = 0.36 * (1 - p);
+          return true;
+        });
+      }
+
+      if (cinemaTour) {
+        const stop = cinemaTour.stops[cinemaTour.idx];
+        camera.position.lerp(stop.pos, 0.045);
+        controls.target.lerp(stop.look, 0.055);
+        if (t - cinemaTour.segStart >= cinemaTour.segDur) {
+          cinemaTour.idx++;
+          if (cinemaTour.idx >= cinemaTour.stops.length) {
+            stopCinematicTour();
+          } else {
+            cinemaTour.segStart = t;
+            const bot = document.getElementById('w3dCinemaBot');
+            if (bot) bot.textContent = cinemaTour.stops[cinemaTour.idx].label;
+          }
+        }
+      }
+
       controls.update();
     }
 
@@ -436,9 +465,34 @@ let damageEffects = []; let gymAnimators = [];
       parent.add(m);
       return m;
     };
+    function addLockedHologram(parent, w, h, d, yBase, isGiant) {
+      const hex = isGiant ? 0xf59e0b : 0x22d3ee;
+      const holoWire = new THREE.MeshBasicMaterial({ color: hex, wireframe: true, transparent: true, opacity: 0.34 });
+      const holoFill = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false });
+      const holoRingMat = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false });
+      const hg = new THREE.Group();
+      hg.position.set(0, yBase, 0);
+      const outer = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), holoWire);
+      outer.position.y = h * 0.5;
+      hg.add(outer);
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w, d) * 0.28, Math.min(w, d) * 0.34, h * 0.72, 8), holoWire);
+      inner.position.y = h * 0.42;
+      hg.add(inner);
+      const fill = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, h * 0.96, d * 0.96), holoFill);
+      fill.position.y = h * 0.5;
+      hg.add(fill);
+      const scanRing = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, d * 0.98), holoRingMat);
+      scanRing.rotation.x = -Math.PI * 0.5;
+      scanRing.position.y = 0.2;
+      hg.add(scanRing);
+      parent.add(hg);
+      gymAnimators.push({ type: 'holoScan', mesh: scanRing, core: inner, minY: 0.15, maxY: h - 0.15, phase: Math.random() * Math.PI * 2 });
+    }
     const structMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, wireframe: true, transparent: true, opacity: 0.45 });
     if (!unlocked) {
-      addPart(new THREE.BoxGeometry(5.2, 3.8, 5.2), structMat, 0, 1.9, 0); const isGiant = z.req >= 2000; const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -0.9 : 0.9) : 0; se.group.position.set(ox, 0.46, 0); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0, rangeX: 1.4, rangeZ: 1.4, speed: isGiant ? 0.25 : 0.55 + si * 0.15, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); }
+      const isGiant = z.req >= 2000;
+      addLockedHologram(zg, 5.4, 3.9, 5.4, 0.05, isGiant);
+      const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -0.9 : 0.9) : 0; se.group.position.set(ox, 0.46, 0); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0, rangeX: 1.4, rangeZ: 1.4, speed: isGiant ? 0.25 : 0.55 + si * 0.15, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); }
     } else if (z.type === 'bunker') {
       const oliveMat = new THREE.MeshStandardMaterial({ color: 0x364234, roughness: 0.78, metalness: 0.18 });
       const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.55 });
@@ -1036,7 +1090,7 @@ let damageEffects = []; let gymAnimators = [];
         lbl.position.set(-5.6, 0.85, 3.8);
         zg.add(lbl);
 
-        if (!unlocked) { const isGiant = z.req >= 2000; const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -3.2 : 3.2) : 0; se.group.position.set(ox, -1.22, 0.2); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0.2, rangeX: isGiant ? 4.5 : 2.8, rangeZ: 1.5, speed: isGiant ? 0.22 : 0.48 + si * 0.12, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); } } worldGroup.add(zg);
+        if (!unlocked) { const isGiant = z.req >= 2000; const holoHex = isGiant ? 0xf59e0b : 0x22d3ee; const holoW = new THREE.MeshBasicMaterial({ color: holoHex, wireframe: true, transparent: true, opacity: 0.32 }); const holoS = new THREE.MeshBasicMaterial({ color: holoHex, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }); const hBox = new THREE.Mesh(new THREE.BoxGeometry(11.6, 2.2, 4.4), holoW); hBox.position.set(0, -0.05, 0); zg.add(hBox); const hCore = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 1.9, 8), holoW); hCore.position.set(0, -0.1, 0); zg.add(hCore); const hScan = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 4.2), holoS); hScan.rotation.x = -Math.PI * 0.5; hScan.position.set(0, -1.0, 0); zg.add(hScan); gymAnimators.push({ type: 'holoScan', mesh: hScan, core: hCore, minY: -1.1, maxY: 1.0, phase: Math.random() * Math.PI * 2 }); const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -3.2 : 3.2) : 0; se.group.position.set(ox, -1.22, 0.2); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0.2, rangeX: isGiant ? 4.5 : 2.8, rangeZ: 1.5, speed: isGiant ? 0.22 : 0.48 + si * 0.12, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); } } worldGroup.add(zg);
       });
   const approved = (state.roster || []).filter(isApproved); const unlockedCap = getUnlockedBaseCap('civil', state.members || 0); const surfaceCamp = zones.find((z) => z.isFieldCamp); approved.forEach((it, idx) => { if (idx >= unlockedCap && surfaceCamp) { const handle = getHandle(it, idx); const ch = makeVoxelPerson(handle, 'civil', { tag: '@' + handle }); const oi = idx - unlockedCap; const px = surfaceCamp.pos[0] - 2.4 + (oi % 4) * 1.6; const pz = surfaceCamp.pos[2] + 0.9 + (oi % 2) * 0.45; ch.position.set(px, 10.16, pz); worldGroup.add(ch); walkers.push({ group: ch, ox: px, oz: pz, range: 1.1, speed: 0.75 + (oi % 3) * 0.15, phase: idx * 1.1, horizontal: true }); return; } const targetZone = zones.find((z) => !z.isFieldCamp && idx >= (z.startIdx || 0) && idx < (z.startIdx || 0) + (z.cap || 8)); if (!targetZone || targetZone.req > (state.members || 0)) return; const floorY = targetZone.pos[1] - 1.225; const handle = getHandle(it, idx); const ch = makeVoxelPerson(handle, 'civil', { tag: '@' + handle }); const px = -6.4 + (idx % 5) * 3.2; const pz = 0.6 + (idx % 2) * 1.1; ch.position.set(px, floorY, pz); worldGroup.add(ch); walkers.push({ group: ch, ox: px, oz: pz, range: 1.6, speed: 0.7 + (idx % 3) * 0.15, phase: idx * 1.1, horizontal: true }); });
     
@@ -3169,6 +3223,7 @@ let damageEffects = []; let gymAnimators = [];
             fx = pos.x; fz = pos.z;
           }
           spawnFocusBeacon(fx, fz, 0xfacc15);
+          spawnArrivalCelebration(fx, fz);
           camAnim = {
             targetPos: new THREE.Vector3(fx + 2.8, 5.8, fz + 7.2),
             targetLook: new THREE.Vector3(fx, 1.35, fz),
@@ -3379,6 +3434,105 @@ let damageEffects = []; let gymAnimators = [];
       return true;
     }
 
+    let arrivalBeams = [];
+    function spawnArrivalCelebration(x, z) {
+      const nowT = clock ? clock.getElapsedTime() : 0;
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 1.45, 9.5, 14, 1, true), beamMat);
+      beam.position.set(x, 4.75, z);
+      worldGroup.add(beam);
+      arrivalBeams.push({ mesh: beam, bornAt: nowT, duration: 2.2 });
+      const colors = [0xfacc15, 0x38bdf8, 0x34d399, 0xf472b6, 0xffffff];
+      for (let i = 0; i < 18; i++) {
+        const cMat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 1 });
+        const pt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), cMat);
+        pt.position.set(x, 1.35, z);
+        worldGroup.add(pt);
+        const ang = (i / 18) * Math.PI * 2 + Math.random() * 0.3;
+        const spd = 2.2 + Math.random() * 2.8;
+        drillParticles.push({
+          mesh: pt,
+          vel: new THREE.Vector3(Math.cos(ang) * spd, 4.2 + Math.random() * 3.4, Math.sin(ang) * spd),
+          bornAt: nowT,
+          duration: 1.35 + Math.random() * 0.45
+        });
+      }
+      playSfx('enter');
+    }
+
+    let cinemaTour = null;
+    function getOrCreateCinemaOverlay() {
+      let top = document.getElementById('w3dCinemaTop');
+      let bot = document.getElementById('w3dCinemaBot');
+      if (!top) {
+        top = document.createElement('div');
+        top.id = 'w3dCinemaTop';
+        top.style.cssText = 'position:absolute;top:0;left:0;right:0;height:0;background:rgba(2,6,23,0.92);z-index:25;transition:height 0.35s ease;pointer-events:none;display:flex;align-items:center;padding:0 12px;overflow:hidden;';
+        top.innerHTML = '<span style="font-size:10px;font-weight:900;color:#ef4444;letter-spacing:0.08em;">● REC</span><span style="margin-left:8px;font-size:10px;font-weight:800;color:#94a3b8;">32-BIT CINEMATIC DRONE TOUR</span>';
+        container.appendChild(top);
+      }
+      if (!bot) {
+        bot = document.createElement('div');
+        bot.id = 'w3dCinemaBot';
+        bot.style.cssText = 'position:absolute;bottom:0;left:0;right:0;height:0;background:rgba(2,6,23,0.92);z-index:25;transition:height 0.35s ease;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;font-weight:900;color:#f8fafc;letter-spacing:0.04em;';
+        container.appendChild(bot);
+      }
+      return { top, bot };
+    }
+
+    function stopCinematicTour() {
+      cinemaTour = null;
+      const top = document.getElementById('w3dCinemaTop');
+      const bot = document.getElementById('w3dCinemaBot');
+      if (top) top.style.height = '0';
+      if (bot) bot.style.height = '0';
+      const btn = document.getElementById('btnCinemaTour3D');
+      if (btn) btn.style.borderColor = '#475569';
+    }
+
+    function toggleWorld3DCinematicTour() {
+      if (cinemaTour) {
+        stopCinematicTour();
+        return false;
+      }
+      clearFollowTarget();
+      const st = getState();
+      const isCivil = st.mode === 'civil';
+      const stops = currentZone
+        ? [
+            { pos: new THREE.Vector3(0, 12, 20), look: new THREE.Vector3(0, 1, 0), label: `🎬 ${currentZone.name} 전경 스캔` },
+            { pos: new THREE.Vector3(-10, 6.5, 11), look: new THREE.Vector3(-3, 1.2, -1), label: '🎬 좌측 시설 구역 근접 비행' },
+            { pos: new THREE.Vector3(10, 6.5, 11), look: new THREE.Vector3(3, 1.2, -1), label: '🎬 우측 시설 구역 근접 비행' },
+            { pos: new THREE.Vector3(0, 14, 22), look: new THREE.Vector3(0, 1, 0), label: '🎬 투어 완료 · 자유 탐색 가능' }
+          ]
+        : (isCivil
+            ? [
+                { pos: new THREE.Vector3(18, 18, 22), look: new THREE.Vector3(0, 9.5, 0), label: '🎬 지상 임시 작업장 상공' },
+                { pos: new THREE.Vector3(-14, 11, 18), look: new THREE.Vector3(0, 5.2, 0), label: '🎬 VIP 코어 지하 벙커 진입' },
+                { pos: new THREE.Vector3(15, 2, 20), look: new THREE.Vector3(0, -2.5, 0), label: '🎬 미해금 심층 구역 홀로그램 스캔' },
+                { pos: new THREE.Vector3(0, 12, 34), look: new THREE.Vector3(0, 2, 0), label: '🎬 PROJECT BUNKER-100 전체 도면' }
+              ]
+            : [
+                { pos: new THREE.Vector3(22, 16, 22), look: new THREE.Vector3(0, 2, 0), label: '🎬 PROJECT FORTRESS-32 전진기지' },
+                { pos: new THREE.Vector3(-18, 10, 16), look: new THREE.Vector3(-4, 2, -2), label: '🎬 창립 벙커 & 방공 구역' },
+                { pos: new THREE.Vector3(16, 12, -16), look: new THREE.Vector3(4, 2, 4), label: '🎬 미해금 전략 사일로 홀로그램' },
+                { pos: new THREE.Vector3(0, 22, 34), look: new THREE.Vector3(0, 1, 0), label: '🎬 요새 전체 전술 뷰' }
+              ]);
+      const { top, bot } = getOrCreateCinemaOverlay();
+      top.style.height = '26px';
+      bot.style.height = '30px';
+      bot.textContent = stops[0].label;
+      const btn = document.getElementById('btnCinemaTour3D');
+      if (btn) btn.style.borderColor = '#f43f5e';
+      cinemaTour = { stops, idx: 0, segStart: clock.getElapsedTime(), segDur: 3.4 };
+      playSfx('enter');
+      return true;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', () => {
+      if (cinemaTour) stopCinematicTour();
+    });
+
     function captureWorld3DSnapshot() {
       renderer.render(scene, camera);
       return renderer.domElement.toDataURL('image/png');
@@ -3390,6 +3544,7 @@ let damageEffects = []; let gymAnimators = [];
     window.triggerWorld3DDefenseDrill = triggerWorld3DDefenseDrill;
     window.jumpWorld3DZone = jumpWorld3DZone;
     window.captureWorld3DSnapshot = captureWorld3DSnapshot;
+    window.toggleWorld3DCinematicTour = toggleWorld3DCinematicTour;
     window.playWorld3DSfx = playSfx;
     rebuildScene();
 
@@ -3416,7 +3571,7 @@ let damageEffects = []; let gymAnimators = [];
         }
       }
 
-      gymAnimators.forEach((g) => { if (g.type === 'gundamBuild') { const ud = g.builder && g.builder.userData; const ph = t * 5.2 + (g.phase || 0); if (ud) { if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = -1.15 + Math.sin(ph) * 0.38; if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -0.65 + Math.cos(ph * 0.7) * 0.14; if (ud.headGroup) ud.headGroup.rotation.x = 0.08 + Math.sin(ph * 0.5) * 0.08; } const burst = (Math.sin(t * 2.4 + (g.phase || 0)) > 0.35) && (Math.sin(t * 28.0) > 0); if (g.sparkLight) g.sparkLight.intensity = burst ? 2.6 : 0; if (g.sparks) g.sparks.forEach((sp, idx) => { sp.mesh.visible = burst; if (burst) { const r = 0.12 + ((t * 4.5 + idx * 0.37) % 0.28); sp.mesh.position.set(sp.ox + Math.cos(sp.ang + t * 6) * r, sp.oy + Math.sin(t * 9 + idx) * 0.18, sp.oz + Math.sin(sp.ang + t * 6) * r); } }); return; } if (g.type === 'idolWave') { const ph = t * 3.8 + (g.phase || 0); if (g.rightArm) { g.rightArm.rotation.z = 2.45 + Math.sin(ph) * 0.35; g.rightArm.rotation.x = -0.25; } if (g.head) { g.head.rotation.z = Math.sin(t * 2.0 + (g.phase || 0)) * 0.09; g.head.rotation.y = Math.sin(t * 1.4) * 0.16; } if (g.hearts) g.hearts.forEach((h) => { h.mesh.position.y = h.baseY + Math.sin(t * 2.6 + h.phase) * 0.14; h.mesh.rotation.y = t * 1.4 + h.phase; }); return; } if (g.type === 'beeOrbit') { const m = g.mesh; if (!m) return; const a = t * (g.speed || 2.5) + (g.phase || 0); m.position.x = g.baseX + Math.cos(a) * (g.radius || 0.35); m.position.z = g.baseZ + Math.sin(a) * (g.radius || 0.35); m.position.y = g.baseY + Math.sin(a * 2.3) * 0.12; m.rotation.y = -a; return; } if (g.type === 'ventCatRoam') { const m = g.mesh; if (!m) return; const dt = g.lastT === null ? 0.016 : Math.min(0.05, Math.max(0.001, t - g.lastT)); g.lastT = t; const ud = m.userData || {}; if (ud.tailPivot) { ud.tailPivot.rotation.x = Math.sin(t * (g.mode === 'sprint' ? 11 : 4.5)) * 0.42; } if (g.mode === 'idle') { g.timer -= dt; m.position.y = 0.02; if (ud.headGroup) { ud.headGroup.rotation.y = Math.sin(t * 2.2) * 0.55; ud.headGroup.rotation.z = Math.sin(t * 1.4) * 0.10; } if (ud.paws) ud.paws.forEach((p) => { p.rotation.z *= 0.85; }); if (g.timer <= 0) { const wp = g.waypoints[Math.floor(Math.random() * g.waypoints.length)]; g.tx = wp[0] + (Math.random() - 0.5) * 1.6; g.tz = wp[1] + (Math.random() - 0.5) * 1.2; g.mode = Math.random() < 0.32 ? 'sprint' : 'walk'; g.speed = g.mode === 'sprint' ? 4.4 : (1.7 + Math.random() * 1.0); g.hopT = Math.random() < 0.35 ? 0.35 : 0; } } else { const dx = g.tx - m.position.x; const dz = g.tz - m.position.z; const dist = Math.hypot(dx, dz); if (dist < 0.25) { g.mode = 'idle'; g.timer = 1.2 + Math.random() * 2.4; } else { const step = Math.min(dist, g.speed * dt); m.position.x += (dx / dist) * step; m.position.z += (dz / dist) * step; const targetYaw = Math.atan2(-dz, dx); let diff = targetYaw - m.rotation.y; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2; m.rotation.y += diff * Math.min(1, dt * 8.0); const freq = g.mode === 'sprint' ? 16 : 9; const amp = g.mode === 'sprint' ? 0.65 : 0.42; if (ud.paws && ud.paws.length === 4) { ud.paws[0].rotation.z = Math.sin(t * freq) * amp; ud.paws[3].rotation.z = Math.sin(t * freq) * amp; ud.paws[1].rotation.z = -Math.sin(t * freq) * amp; ud.paws[2].rotation.z = -Math.sin(t * freq) * amp; } if (ud.headGroup) { ud.headGroup.rotation.y *= 0.88; ud.headGroup.rotation.z = Math.sin(t * freq * 0.5) * 0.06; } let hopY = 0; if (g.hopT > 0) { g.hopT = Math.max(0, g.hopT - dt); hopY = Math.sin((g.hopT / 0.35) * Math.PI) * 0.45; } m.position.y = 0.02 + Math.abs(Math.sin(t * freq)) * (g.mode === 'sprint' ? 0.12 : 0.05) + hopY; } } return; } if (g.type === 'pcBangRgb') { const hue = (t * 0.14 + (g.phase || 0)) % 1; if (g.light) { g.light.color.setHSL(0.55 + 0.30 * Math.sin(t * 0.8), 0.9, 0.58); g.light.intensity = 1.05 + 0.35 * Math.sin(t * 2.2); } if (g.strips) g.strips.forEach((st, idx) => { if (st && st.material && st.material.emissive) { const h = (hue + idx * 0.09) % 1; st.material.color.setHSL(h, 0.95, 0.62); st.material.emissive.setHSL(h, 0.95, 0.52); st.material.emissiveIntensity = 1.05 + 0.45 * Math.sin(t * 3.5 + idx); } }); return; } if (g.type === 'pcGamer') { const ud = g.mesh && g.mesh.userData; if (!ud) return; const ph = t * 9.0 + (g.phase || 0); if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -1.05 + Math.sin(ph) * 0.16; if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = -1.05 + Math.cos(ph * 1.15) * 0.14; if (ud.headGroup) { ud.headGroup.rotation.y = Math.sin(t * 1.6 + (g.phase || 0)) * 0.14; ud.headGroup.rotation.x = 0.08 + Math.sin(t * 3.2 + (g.phase || 0)) * 0.04; } return; } if (g.type === 'cherenkovPulse') { const p = 0.5 + 0.5 * Math.sin(t * 2.4 + (g.phase || 0)); if (g.mesh && g.mesh.material) g.mesh.material.emissiveIntensity = 0.9 + p * 0.95; if (g.light) g.light.intensity = 0.8 + p * 0.85; if (g.leds) g.leds.forEach((ld, idx) => { if (ld.material) ld.material.emissiveIntensity = 0.4 + 0.8 * (0.5 + 0.5 * Math.sin(t * 4.0 + idx * 1.3)); }); return; } if (g.type === 'nuclearInspect') { const ud = g.mesh && g.mesh.userData; if (!ud) return; const ph = t * 2.0 + (g.phase || 0); if (ud.rightArm) ud.rightArm.rotation.x = -0.75 + Math.sin(ph * 1.4) * 0.14; if (ud.leftArm) ud.leftArm.rotation.x = -0.55 + Math.cos(ph) * 0.08; if (ud.head) { ud.head.rotation.y = Math.sin(ph * 0.6) * 0.18; ud.head.rotation.x = 0.12; } return; } if (g.type === 'bunkerWarning') { const b = 0.5 + 0.5 * Math.sin(t * 2.2 + (g.phase || 0)); if (g.mesh && g.mesh.material) g.mesh.material.emissiveIntensity = 0.2 + b * 1.3; if (g.light) g.light.intensity = 0.15 + b * 0.9; return; } if (g.type === 'waterBubble') { g.mesh.position.y = g.minY + ((t * g.speed + g.phase) % g.span); g.mesh.position.x = g.baseX + Math.sin(t * 2.5 + g.phase) * 0.05; return; } if (g.type === 'swimmerLap') { const a = t * (g.speed || 0.6) + (g.phase || 0); const dir = Math.cos(a); g.mesh.position.x = g.centerX + Math.sin(a) * g.rangeX; g.mesh.position.y = g.baseY + Math.sin(t * 4.5 + (g.phase || 0)) * 0.018; g.mesh.rotation.y = dir >= 0 ? 0 : Math.PI; const st = t * 6.5 + (g.phase || 0); if (g.leftArm) g.leftArm.rotation.z = st; if (g.rightArm) g.rightArm.rotation.z = st + Math.PI; const kick = Math.sin(t * 14.0 + (g.phase || 0)) * 0.35; if (g.leftLeg) g.leftLeg.rotation.z = kick; if (g.rightLeg) g.rightLeg.rotation.z = -kick; if (g.splashes) g.splashes.forEach((sp, idx) => { sp.position.y = 0.03 + Math.abs(Math.sin(t * 12 + idx * 1.4 + (g.phase || 0))) * 0.09; sp.scale.setScalar(0.75 + Math.abs(Math.cos(t * 10 + idx)) * 0.5); }); return; } if (g.type === 'waterWave') { g.mesh.position.y = g.baseY + Math.sin(t * 2.2 + g.phase) * 0.025; return; } const ud = g.mesh && g.mesh.userData; if (!ud) return; if (g.type === 'coach') { ud.rightArmPivot.rotation.x = -Math.PI * 0.65 + Math.sin(t * 4.2 + g.phase) * 0.45; ud.leftArmPivot.rotation.x = Math.sin(t * 2.1 + g.phase) * 0.15; ud.headGroup.rotation.y = Math.sin(t * 1.8 + g.phase) * 0.25; } else if (g.type === 'squat') { const sq = (Math.sin(t * 3.0 + g.phase) + 1) * 0.5; g.mesh.position.y = g.baseY - sq * 0.22; ud.leftLegPivot.rotation.x = -sq * 0.55; ud.rightLegPivot.rotation.x = -sq * 0.55; ud.leftArmPivot.rotation.x = -0.7 - sq * 0.4; ud.rightArmPivot.rotation.x = -0.7 - sq * 0.4; if (g.barbell) g.barbell.position.y = 0.86 + sq * 0.32; } else if (g.type === 'curl') { ud.leftArmPivot.rotation.x = -0.4 - Math.max(0, Math.sin(t * 3.4 + g.phase)) * 1.15; ud.rightArmPivot.rotation.x = -0.4 - Math.max(0, Math.sin(t * 3.4 + g.phase + Math.PI)) * 1.15; } }); spinners.forEach((s) => {
+      gymAnimators.forEach((g) => { if (g.type === 'gundamBuild') { const ud = g.builder && g.builder.userData; const ph = t * 5.2 + (g.phase || 0); if (ud) { if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = -1.15 + Math.sin(ph) * 0.38; if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -0.65 + Math.cos(ph * 0.7) * 0.14; if (ud.headGroup) ud.headGroup.rotation.x = 0.08 + Math.sin(ph * 0.5) * 0.08; } const burst = (Math.sin(t * 2.4 + (g.phase || 0)) > 0.35) && (Math.sin(t * 28.0) > 0); if (g.sparkLight) g.sparkLight.intensity = burst ? 2.6 : 0; if (g.sparks) g.sparks.forEach((sp, idx) => { sp.mesh.visible = burst; if (burst) { const r = 0.12 + ((t * 4.5 + idx * 0.37) % 0.28); sp.mesh.position.set(sp.ox + Math.cos(sp.ang + t * 6) * r, sp.oy + Math.sin(t * 9 + idx) * 0.18, sp.oz + Math.sin(sp.ang + t * 6) * r); } }); return; } if (g.type === 'idolWave') { const ph = t * 3.8 + (g.phase || 0); if (g.rightArm) { g.rightArm.rotation.z = 2.45 + Math.sin(ph) * 0.35; g.rightArm.rotation.x = -0.25; } if (g.head) { g.head.rotation.z = Math.sin(t * 2.0 + (g.phase || 0)) * 0.09; g.head.rotation.y = Math.sin(t * 1.4) * 0.16; } if (g.hearts) g.hearts.forEach((h) => { h.mesh.position.y = h.baseY + Math.sin(t * 2.6 + h.phase) * 0.14; h.mesh.rotation.y = t * 1.4 + h.phase; }); return; } if (g.type === 'beeOrbit') { const m = g.mesh; if (!m) return; const a = t * (g.speed || 2.5) + (g.phase || 0); m.position.x = g.baseX + Math.cos(a) * (g.radius || 0.35); m.position.z = g.baseZ + Math.sin(a) * (g.radius || 0.35); m.position.y = g.baseY + Math.sin(a * 2.3) * 0.12; m.rotation.y = -a; return; } if (g.type === 'ventCatRoam') { const m = g.mesh; if (!m) return; const dt = g.lastT === null ? 0.016 : Math.min(0.05, Math.max(0.001, t - g.lastT)); g.lastT = t; const ud = m.userData || {}; if (ud.tailPivot) { ud.tailPivot.rotation.x = Math.sin(t * (g.mode === 'sprint' ? 11 : 4.5)) * 0.42; } if (g.mode === 'idle') { g.timer -= dt; m.position.y = 0.02; if (ud.headGroup) { ud.headGroup.rotation.y = Math.sin(t * 2.2) * 0.55; ud.headGroup.rotation.z = Math.sin(t * 1.4) * 0.10; } if (ud.paws) ud.paws.forEach((p) => { p.rotation.z *= 0.85; }); if (g.timer <= 0) { const wp = g.waypoints[Math.floor(Math.random() * g.waypoints.length)]; g.tx = wp[0] + (Math.random() - 0.5) * 1.6; g.tz = wp[1] + (Math.random() - 0.5) * 1.2; g.mode = Math.random() < 0.32 ? 'sprint' : 'walk'; g.speed = g.mode === 'sprint' ? 4.4 : (1.7 + Math.random() * 1.0); g.hopT = Math.random() < 0.35 ? 0.35 : 0; } } else { const dx = g.tx - m.position.x; const dz = g.tz - m.position.z; const dist = Math.hypot(dx, dz); if (dist < 0.25) { g.mode = 'idle'; g.timer = 1.2 + Math.random() * 2.4; } else { const step = Math.min(dist, g.speed * dt); m.position.x += (dx / dist) * step; m.position.z += (dz / dist) * step; const targetYaw = Math.atan2(-dz, dx); let diff = targetYaw - m.rotation.y; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2; m.rotation.y += diff * Math.min(1, dt * 8.0); const freq = g.mode === 'sprint' ? 16 : 9; const amp = g.mode === 'sprint' ? 0.65 : 0.42; if (ud.paws && ud.paws.length === 4) { ud.paws[0].rotation.z = Math.sin(t * freq) * amp; ud.paws[3].rotation.z = Math.sin(t * freq) * amp; ud.paws[1].rotation.z = -Math.sin(t * freq) * amp; ud.paws[2].rotation.z = -Math.sin(t * freq) * amp; } if (ud.headGroup) { ud.headGroup.rotation.y *= 0.88; ud.headGroup.rotation.z = Math.sin(t * freq * 0.5) * 0.06; } let hopY = 0; if (g.hopT > 0) { g.hopT = Math.max(0, g.hopT - dt); hopY = Math.sin((g.hopT / 0.35) * Math.PI) * 0.45; } m.position.y = 0.02 + Math.abs(Math.sin(t * freq)) * (g.mode === 'sprint' ? 0.12 : 0.05) + hopY; } } return; } if (g.type === 'pcBangRgb') { const hue = (t * 0.14 + (g.phase || 0)) % 1; if (g.light) { g.light.color.setHSL(0.55 + 0.30 * Math.sin(t * 0.8), 0.9, 0.58); g.light.intensity = 1.05 + 0.35 * Math.sin(t * 2.2); } if (g.strips) g.strips.forEach((st, idx) => { if (st && st.material && st.material.emissive) { const h = (hue + idx * 0.09) % 1; st.material.color.setHSL(h, 0.95, 0.62); st.material.emissive.setHSL(h, 0.95, 0.52); st.material.emissiveIntensity = 1.05 + 0.45 * Math.sin(t * 3.5 + idx); } }); return; } if (g.type === 'pcGamer') { const ud = g.mesh && g.mesh.userData; if (!ud) return; const ph = t * 9.0 + (g.phase || 0); if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -1.05 + Math.sin(ph) * 0.16; if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = -1.05 + Math.cos(ph * 1.15) * 0.14; if (ud.headGroup) { ud.headGroup.rotation.y = Math.sin(t * 1.6 + (g.phase || 0)) * 0.14; ud.headGroup.rotation.x = 0.08 + Math.sin(t * 3.2 + (g.phase || 0)) * 0.04; } return; } if (g.type === 'cherenkovPulse') { const p = 0.5 + 0.5 * Math.sin(t * 2.4 + (g.phase || 0)); if (g.mesh && g.mesh.material) g.mesh.material.emissiveIntensity = 0.9 + p * 0.95; if (g.light) g.light.intensity = 0.8 + p * 0.85; if (g.leds) g.leds.forEach((ld, idx) => { if (ld.material) ld.material.emissiveIntensity = 0.4 + 0.8 * (0.5 + 0.5 * Math.sin(t * 4.0 + idx * 1.3)); }); return; } if (g.type === 'nuclearInspect') { const ud = g.mesh && g.mesh.userData; if (!ud) return; const ph = t * 2.0 + (g.phase || 0); if (ud.rightArm) ud.rightArm.rotation.x = -0.75 + Math.sin(ph * 1.4) * 0.14; if (ud.leftArm) ud.leftArm.rotation.x = -0.55 + Math.cos(ph) * 0.08; if (ud.head) { ud.head.rotation.y = Math.sin(ph * 0.6) * 0.18; ud.head.rotation.x = 0.12; } return; } if (g.type === 'bunkerWarning') { const b = 0.5 + 0.5 * Math.sin(t * 2.2 + (g.phase || 0)); if (g.mesh && g.mesh.material) g.mesh.material.emissiveIntensity = 0.2 + b * 1.3; if (g.light) g.light.intensity = 0.15 + b * 0.9; return; } if (g.type === 'waterBubble') { g.mesh.position.y = g.minY + ((t * g.speed + g.phase) % g.span); g.mesh.position.x = g.baseX + Math.sin(t * 2.5 + g.phase) * 0.05; return; } if (g.type === 'swimmerLap') { const a = t * (g.speed || 0.6) + (g.phase || 0); const dir = Math.cos(a); g.mesh.position.x = g.centerX + Math.sin(a) * g.rangeX; g.mesh.position.y = g.baseY + Math.sin(t * 4.5 + (g.phase || 0)) * 0.018; g.mesh.rotation.y = dir >= 0 ? 0 : Math.PI; const st = t * 6.5 + (g.phase || 0); if (g.leftArm) g.leftArm.rotation.z = st; if (g.rightArm) g.rightArm.rotation.z = st + Math.PI; const kick = Math.sin(t * 14.0 + (g.phase || 0)) * 0.35; if (g.leftLeg) g.leftLeg.rotation.z = kick; if (g.rightLeg) g.rightLeg.rotation.z = -kick; if (g.splashes) g.splashes.forEach((sp, idx) => { sp.position.y = 0.03 + Math.abs(Math.sin(t * 12 + idx * 1.4 + (g.phase || 0))) * 0.09; sp.scale.setScalar(0.75 + Math.abs(Math.cos(t * 10 + idx)) * 0.5); }); return; } if (g.type === 'holoScan') { const s = (Math.sin(t * 1.8 + (g.phase || 0)) + 1) * 0.5; g.mesh.position.y = g.minY + (g.maxY - g.minY) * s; if (g.core) g.core.rotation.y = t * 0.55; return; } if (g.type === 'waterWave') { g.mesh.position.y = g.baseY + Math.sin(t * 2.2 + g.phase) * 0.025; return; } const ud = g.mesh && g.mesh.userData; if (!ud) return; if (g.type === 'coach') { ud.rightArmPivot.rotation.x = -Math.PI * 0.65 + Math.sin(t * 4.2 + g.phase) * 0.45; ud.leftArmPivot.rotation.x = Math.sin(t * 2.1 + g.phase) * 0.15; ud.headGroup.rotation.y = Math.sin(t * 1.8 + g.phase) * 0.25; } else if (g.type === 'squat') { const sq = (Math.sin(t * 3.0 + g.phase) + 1) * 0.5; g.mesh.position.y = g.baseY - sq * 0.22; ud.leftLegPivot.rotation.x = -sq * 0.55; ud.rightLegPivot.rotation.x = -sq * 0.55; ud.leftArmPivot.rotation.x = -0.7 - sq * 0.4; ud.rightArmPivot.rotation.x = -0.7 - sq * 0.4; if (g.barbell) g.barbell.position.y = 0.86 + sq * 0.32; } else if (g.type === 'curl') { ud.leftArmPivot.rotation.x = -0.4 - Math.max(0, Math.sin(t * 3.4 + g.phase)) * 1.15; ud.rightArmPivot.rotation.x = -0.4 - Math.max(0, Math.sin(t * 3.4 + g.phase + Math.PI)) * 1.15; } }); spinners.forEach((s) => {
         s.rotation.y = t * 0.9;
       if (s.userData && s.userData.beacon) s.userData.beacon.visible = Math.floor(t * 2.5) % 2 === 0;
       });
@@ -3585,6 +3740,35 @@ let damageEffects = []; let gymAnimators = [];
           if (pt.mesh.material) pt.mesh.material.opacity = Math.max(0, 1 - p);
           return true;
         });
+      }
+
+      if (arrivalBeams.length) {
+        arrivalBeams = arrivalBeams.filter((b) => {
+          const p = (t - b.bornAt) / b.duration;
+          if (p >= 1) {
+            if (b.mesh.parent) b.mesh.parent.remove(b.mesh);
+            return false;
+          }
+          b.mesh.rotation.y = t * 1.6;
+          if (b.mesh.material) b.mesh.material.opacity = 0.36 * (1 - p);
+          return true;
+        });
+      }
+
+      if (cinemaTour) {
+        const stop = cinemaTour.stops[cinemaTour.idx];
+        camera.position.lerp(stop.pos, 0.045);
+        controls.target.lerp(stop.look, 0.055);
+        if (t - cinemaTour.segStart >= cinemaTour.segDur) {
+          cinemaTour.idx++;
+          if (cinemaTour.idx >= cinemaTour.stops.length) {
+            stopCinematicTour();
+          } else {
+            cinemaTour.segStart = t;
+            const bot = document.getElementById('w3dCinemaBot');
+            if (bot) bot.textContent = cinemaTour.stops[cinemaTour.idx].label;
+          }
+        }
       }
 
       controls.update();
