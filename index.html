@@ -997,8 +997,8 @@ async function loadGoogleSheetsData() {
         listEl.innerHTML = `<div style="margin-bottom:8px;padding:8px 10px;border-radius:6px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.45);font-size:11px;color:#fde68a;">⚡ <strong>${chTag}</strong> 팔로워 인증 시 대기열 최상단 <strong>[우선 착공 패스트트랙]</strong>이 자동 적용됩니다!</div><div class="grid-3">` + queue.map((m, idx) => `
           <div class="pixel-card roster-card" style="padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-color:${m.isFollower ? '#facc15' : '#475569'};">
             <div style="min-width:0;">
-              <div style="font-weight:800;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${m.id || '@member'}</span>${m.isFollower ? '<span class="pw-status-badge pw-st-mvp">★ 팔로워 우선</span>' : '<span class="pw-status-badge pw-st-normal">대기중</span>'}</div>
-              <div style="font-size:11px;color:#94a3b8;">${m.facility || '시설/무기'} · ${m.role || '착공 대기'}</div>
+              <div style="font-weight:800;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${escapeHtml(m.id || '@member')}</span>${m.isFollower ? '<span class="pw-status-badge pw-st-mvp">★ 팔로워 우선</span>' : '<span class="pw-status-badge pw-st-normal">대기중</span>'}</div>
+              <div style="font-size:11px;color:#94a3b8;">${escapeHtml(m.facility || '시설/무기')} · ${escapeHtml(m.role || '착공 대기')}</div>
             </div>
             <span class="font-pixel" style="font-size:10px;color:#38bdf8;">대기 #${idx + 1}</span>
           </div>`).join('') + `</div>`;
@@ -1012,11 +1012,15 @@ async function loadGoogleSheetsData() {
       listEl.innerHTML = `<div class="grid-3">` + roster.map((m, idx) => `
         <div class="pixel-card roster-card ${m.status==='파손'?'roster-broken':m.status==='MVP'?'roster-mvp':''}" style="padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;${m.status==='파손'?'border-color:#ef4444;':m.status==='MVP'?'border-color:#facc15;':''}">
           <div style="min-width:0;">
-            <div style="font-weight:800;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${m.id || '@member'}</span>${m.isException ? '<span class="pw-status-badge pw-st-mvp">★ 특별입주</span>' : ''}${m.isFollower ? '<span class="pw-status-badge pw-st-alive">팔로워</span>' : ''}${m.status==='파손'?'<span class="pw-status-badge pw-st-broken">파손</span>':m.status==='MVP'?'<span class="pw-status-badge pw-st-mvp">MVP ★</span>':m.status==='생존'?'<span class="pw-status-badge pw-st-alive">생존</span>':''}</div>
-            <div style="font-size:11px;color:#94a3b8;">${m.facility || ''} · ${m.role || '대원'}</div>
+            <div style="font-weight:800;color:#fff;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${escapeHtml(m.id || '@member')}</span>${m.isException ? '<span class="pw-status-badge pw-st-mvp">★ 특별입주</span>' : ''}${m.isFollower ? '<span class="pw-status-badge pw-st-alive">팔로워</span>' : ''}${m.status==='파손'?'<span class="pw-status-badge pw-st-broken">파손</span>':m.status==='MVP'?'<span class="pw-status-badge pw-st-mvp">MVP ★</span>':m.status==='생존'?'<span class="pw-status-badge pw-st-alive">생존</span>':''}</div>
+            <div style="font-size:11px;color:#94a3b8;">${escapeHtml(m.facility || '')} · ${escapeHtml(m.role || '대원')}</div>
           </div>
           <span class="font-pixel" style="font-size:10px;color:#fde047;">#${String(idx + 1).padStart(3, '0')}</span>${idx < 3 ? '<span style="background:linear-gradient(135deg,#facc15,#eab308);color:#020617;padding:2px 5px;border-radius:4px;font-weight:900;font-size:10px;margin-left:4px;">★ VIP</span>' : ''}
         </div>`).join('') + `</div>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     }
 
     function renderRoadmap() {
@@ -1589,7 +1593,7 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
         resBox.classList.remove('hidden');
         resBox.style.display = 'flex';
         if (d.verified) {
-          infoEl.innerHTML = `<strong style="color:#fde047;">★ ${d.handle} (${d.regNo} OFFICIAL VERIFIED)</strong><br><span style="color:#cbd5e1;">${d.locLabel}</span>`;
+          infoEl.innerHTML = `<strong style="color:#fde047;">★ ${escapeHtml(d.handle)} (${escapeHtml(d.regNo)} OFFICIAL VERIFIED)</strong><br><span style="color:#cbd5e1;">${escapeHtml(d.locLabel)}</span>`;
           if (ctaEl) ctaEl.classList.add('hidden');
           if (neighEl) {
             const idx = d.rosterRank - 1;
@@ -1625,7 +1629,7 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
           }
         } else if (qEntry) {
           const prioTxt = qEntry.isFollower ? '★ 팔로워 우선 착공 대상!' : `${chTag} 팔로우 시 우선 착공 패스트트랙 적용!`;
-          infoEl.innerHTML = `<strong style="color:#38bdf8;">🚧 ${d.handle} · 착공 대기 #${qIdx + 1}번 (${qEntry.facility || '신청 완료'})</strong><br><span style="color:#fde68a;">${prioTxt} · 9:16 대기 인증 스토리 카드 발급 가능</span>`;
+          infoEl.innerHTML = `<strong style="color:#38bdf8;">🚧 ${escapeHtml(d.handle)} · 착공 대기 #${qIdx + 1}번 (${escapeHtml(qEntry.facility || '신청 완료')})</strong><br><span style="color:#fde68a;">${escapeHtml(prioTxt)} · 9:16 대기 인증 스토리 카드 발급 가능</span>`;
           if (neighEl) neighEl.classList.add('hidden');
           if (ctaEl && ctaLink) {
             ctaLink.href = ADMIN_CONFIG[currentMode].instaUrl;
@@ -1633,7 +1637,7 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
             ctaEl.classList.remove('hidden');
           }
         } else {
-          infoEl.innerHTML = `<strong style="color:#38bdf8;">${d.handle} · 예비 발급 가능 (${d.code})</strong><br><span style="color:#94a3b8;">아직 정식 댓글 채택 전입니다 · 9:16 스토리 카드는 지금 바로 발급 가능!</span>`;
+          infoEl.innerHTML = `<strong style="color:#38bdf8;">${escapeHtml(d.handle)} · 예비 발급 가능 (${escapeHtml(d.code)})</strong><br><span style="color:#94a3b8;">아직 정식 댓글 채택 전입니다 · 9:16 스토리 카드는 지금 바로 발급 가능!</span>`;
           if (neighEl) neighEl.classList.add('hidden');
           if (ctaEl && ctaLink) {
             ctaLink.href = ADMIN_CONFIG[currentMode].instaUrl;
