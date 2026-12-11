@@ -229,7 +229,9 @@ renderer.domElement.style.zIndex = '1';
     function getResidentDialogue(info) {
       const txt = `${info.role || ''} ${info.facility || ''} ${info.kind || ''}`;
       let pool;
-      if (/냉각탑|쿨링|냉각|cooling/i.test(txt)) {
+      if (/배관|용접|파이프|welding|pipe/i.test(txt)) {
+        pool = ['🔧 벙커 배관 누수 0.0% 완벽 용접 중!', '⚡ 아크 불꽃 조심하세요! 플랜지 체결 완료!', '🔥 고압 파이프라인 보강은 저한테 맡기세요!'];
+      } else if (/냉각탑|쿨링|냉각|cooling/i.test(txt)) {
         pool = ['❄️ 벙커 폐열 100% 급속 냉각 중!', '💨 수증기 배출량 정상! 과열 걱정 끝!', '🔧 순환 냉각수 24°C 완벽 유지 중입니다!'];
       } else if (/천문대|천문대장|별자리|망원경|관측/i.test(txt)) {
         pool = ['🔭 오늘 밤 토성 고리가 선명하게 보이네요!', '✨ 벙커 위 밤하늘에 유성우가 쏟아집니다!', '🌌 새 별자리 좌표 기록 완료! 구경 오세요!'];
@@ -2786,7 +2788,117 @@ let damageEffects = []; let gymAnimators = [];
     slotGroup.add(sign);
   }
 
-  const FACILITY_REGISTRY = [ { name: '대형냉각탑', match: /냉각탑|쿨링|냉각|cooling/i, build: buildCoolingTower }, { name: '천문대', match: /천문대|천문|별자리|망원경|관측소|observatory/i, build: buildObservatory }, { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearPowerPlant }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
+  // 배관·용접 작업장 (@kyungvely_96 · 산소·아세틸렌 가스통 + 아크 용접기 + 플랜지 배관 작업대 + 실시간 스파크 + 파이프 랙)
+  function buildWeldingPipeShop(slotGroup) {
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.22 });
+    const darkIron = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.78 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.86 });
+    const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.8 });
+    const hazardYlw = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42 });
+    const oxyGreen = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.38, metalness: 0.45 });
+    const aceRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38, metalness: 0.45 });
+    const arcBlue = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.0 });
+    const sparkMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.8 });
+
+    // 1. 철판 작업장 패드 + 안전 노랑 라인
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.18, 2.75), padMat);
+    pad.position.set(0, 0.09, 0);
+    pad.receiveShadow = true;
+    slotGroup.add(pad);
+    [-1.32, 1.32].forEach((hz) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(3.78, 0.03, 0.08), hazardYlw);
+      strip.position.set(0, 0.195, hz);
+      slotGroup.add(strip);
+    });
+
+    // 2. 좌측: 산소·아세틸렌 고압 용접 가스통 트롤리 + TIG/아크 용접기 본체
+    const cart = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.12, 0.58), darkIron);
+    cart.position.set(-1.18, 0.24, -0.35);
+    slotGroup.add(cart);
+    [[-1.34, oxyGreen, 1.05], [-0.98, aceRed, 0.92]].forEach(([gx, gmat, gh]) => {
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, gh, 12), gmat);
+      cyl.position.set(gx, 0.30 + gh / 2, -0.40);
+      cyl.castShadow = true;
+      slotGroup.add(cyl);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), gmat);
+      cap.position.set(gx, 0.30 + gh, -0.40);
+      slotGroup.add(cap);
+      const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.10, 10), steelMat);
+      gauge.position.set(gx, 0.36 + gh + 0.08, -0.40);
+      slotGroup.add(gauge);
+    });
+    // 아크 용접기 본체
+    const welder = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.52, 0.44), hazardYlw);
+    welder.position.set(-1.15, 0.44, 0.48);
+    welder.castShadow = true;
+    slotGroup.add(welder);
+    const welderScr = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.04), arcBlue);
+    welderScr.position.set(-1.15, 0.54, 0.70);
+    slotGroup.add(welderScr);
+
+    // 3. 중앙: 강철 용접 작업대 + T자 플랜지 배관 어셈블리 + 게이트 밸브 + 실시간 용접 불꽃
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.12, 0.95), steelMat);
+    bench.position.set(-0.02, 0.88, -0.10);
+    bench.castShadow = true;
+    slotGroup.add(bench);
+    [[-0.64, -0.48], [0.60, -0.48], [-0.64, 0.28], [0.60, 0.28]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.70, 0.10), darkIron);
+      leg.position.set(lx, 0.53, lz);
+      slotGroup.add(leg);
+    });
+    // 작업대 위 조립 중인 대형 플랜지 배관 + 붉은 밸브
+    const mainPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.18, 12), copperMat);
+    mainPipe.rotation.z = Math.PI / 2;
+    mainPipe.position.set(-0.02, 1.08, -0.10);
+    slotGroup.add(mainPipe);
+    const teePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.48, 12), steelMat);
+    teePipe.position.set(0.08, 1.28, -0.10);
+    slotGroup.add(teePipe);
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 12), darkIron);
+    flange.rotation.z = Math.PI / 2;
+    flange.position.set(-0.56, 1.08, -0.10);
+    slotGroup.add(flange);
+    const valve = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.032, 8, 14), aceRed);
+    valve.rotation.x = Math.PI / 2;
+    valve.position.set(0.08, 1.54, -0.10);
+    slotGroup.add(valve);
+
+    // 용접 불꽃 조명 + 파티클 6개 (gundamBuild 애니메이션 재사용!)
+    const sparkLight = new THREE.PointLight(0xfef08a, 0, 5.2);
+    sparkLight.position.set(-0.22, 1.25, 0.02);
+    slotGroup.add(sparkLight);
+    const sparks = [];
+    for (let si = 0; si < 6; si++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.055), sparkMat);
+      sp.position.set(-0.22, 1.18, 0.0);
+      slotGroup.add(sp);
+      sparks.push({ mesh: sp, ox: -0.22, oy: 1.18, oz: 0.0, ang: si * 1.05 });
+    }
+    gymAnimators.push({ type: 'gundamBuild', builder: null, sparkLight, sparks, phase: 0.7 });
+
+    // 4. 우측: 3단 대형 스틸·구리·배관 적재 랙
+    const rackX = 1.24, rackZ = -0.05;
+    [[-0.36, -0.52], [0.36, -0.52], [-0.36, 0.52], [0.36, 0.52]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.48, 0.08), hazardYlw);
+      post.position.set(rackX + px, 0.92, rackZ + pz);
+      slotGroup.add(post);
+    });
+    [[0.46, steelMat], [0.92, copperMat], [1.38, oxyGreen]].forEach(([ry, pmat]) => {
+      [-0.22, 0.0, 0.22].forEach((oz) => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.92, 10), pmat);
+        p.rotation.z = Math.PI / 2;
+        p.position.set(rackX, ry, rackZ + oz);
+        slotGroup.add(p);
+      });
+    });
+
+    // 5. 네온 간판
+    const sign = makeSprite('🔧 WELDING & PIPE · 배관·용접 작업장', '#fbbf24', 'rgba(30,41,59,0.95)', 2.65);
+    sign.position.set(0, 2.38, -0.95);
+    slotGroup.add(sign);
+  }
+
+  const FACILITY_REGISTRY = [ { name: '배관·용접 작업장', match: /배관|용접|파이프|welding|pipe/i, build: buildWeldingPipeShop }, { name: '대형냉각탑', match: /냉각탑|쿨링|냉각|cooling/i, build: buildCoolingTower }, { name: '천문대', match: /천문대|천문|별자리|망원경|관측소|observatory/i, build: buildObservatory }, { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearPowerPlant }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
     {
       name: '정수장',
       match: /정수|물|수조|펌프|수력/i,
@@ -4472,6 +4584,7 @@ let damageEffects = []; let gymAnimators = [];
 
     function getSocialChatPair(vInfo, hInfo) {
       const vf = String((vInfo && (vInfo.facility + ' ' + vInfo.role)) || '');
+      if (/배관|용접|파이프|welding|pipe/i.test(vf)) return ['배관 플랜지 용접 완벽하게 끝냈어요! 🔧', '누수 0.0% 보증합니다! 불꽃 조심하세요 ⚡'];
       if (/냉각탑|쿨링|냉각|cooling/i.test(vf)) return ['대형 냉각탑 100% 가동 중! ❄️', '이제 원자로 과열 걱정 끝입니다! 💨'];
       if (/천문대|천문대장|별자리/i.test(vf)) return ['오늘 밤 별자리 관측하러 오실래요? 🔭', '우와 토성 고리 꼭 보고 싶어요! ✨'];
       if (/편의점|마트|점장/i.test(vf)) return ['삼각김밥 하나 드실래요? 🍙', '오 감사합니다! 최고예요 👍'];
