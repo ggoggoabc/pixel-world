@@ -229,7 +229,9 @@ renderer.domElement.style.zIndex = '1';
     function getResidentDialogue(info) {
       const txt = `${info.role || ''} ${info.facility || ''} ${info.kind || ''}`;
       let pool;
-      if (/천문대|천문대장|별자리|망원경|관측/i.test(txt)) {
+      if (/냉각탑|쿨링|냉각|cooling/i.test(txt)) {
+        pool = ['❄️ 벙커 폐열 100% 급속 냉각 중!', '💨 수증기 배출량 정상! 과열 걱정 끝!', '🔧 순환 냉각수 24°C 완벽 유지 중입니다!'];
+      } else if (/천문대|천문대장|별자리|망원경|관측/i.test(txt)) {
         pool = ['🔭 오늘 밤 토성 고리가 선명하게 보이네요!', '✨ 벙커 위 밤하늘에 유성우가 쏟아집니다!', '🌌 새 별자리 좌표 기록 완료! 구경 오세요!'];
       } else if (/해병짜장|짜장|취사/i.test(txt)) {
         pool = ['🍜 아쎄이! 특제 해병 짜장 한 그릇 하고 가라!', '🔥 오늘의 벙커 특식: 기합 200% 짜장면!', '⚓ 짜장 한 그릇이면 지진도 버틴다! 필승!'];
@@ -2673,7 +2675,118 @@ let damageEffects = []; let gymAnimators = [];
     slotGroup.add(sign);
   }
 
-  const FACILITY_REGISTRY = [ { name: '천문대', match: /천문대|천문|별자리|망원경|관측소|observatory/i, build: buildObservatory }, { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearPowerPlant }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
+  // 대형 냉각탑 (@se.ri.thy_ · 쌍곡면 대형 냉각탑 + 하부 V트러스 + 냉각수 집수조 + 순환 배관 + 수증기)
+  function buildCoolingTower(slotGroup) {
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.84, metalness: 0.2 });
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78, metalness: 0.14 });
+    const lightConc = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7, metalness: 0.18 });
+    const darkSteel = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.75 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.85 });
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+    const cyanMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.45, transparent: true, opacity: 0.78 });
+    const steamMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.74, roughness: 0.9 });
+
+    // 1. 기초 패드 + 냉각수 집수조 (Water Basin)
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.18, 2.85), padMat);
+    pad.position.set(0, 0.09, 0);
+    pad.receiveShadow = true;
+    slotGroup.add(pad);
+
+    const basinWall = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.34, 2.15), darkSteel);
+    basinWall.position.set(-0.55, 0.35, -0.15);
+    slotGroup.add(basinWall);
+    const basinWater = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.10, 1.92), cyanMat);
+    basinWater.position.set(-0.55, 0.50, -0.15);
+    slotGroup.add(basinWater);
+    gymAnimators.push({ type: 'waterWave', mesh: basinWater, baseY: 0.50, phase: 0.6 });
+
+    // 2. 메인 대형 쌍곡면 냉각탑 (Hyperbolic Cooling Tower) + 하부 개방형 V자 지지 기둥
+    const tx = -0.55, tz = -0.15;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.52, 8), lightConc);
+      strut.position.set(tx + Math.cos(a) * 0.78, 0.68, tz + Math.sin(a) * 0.78);
+      strut.rotation.z = Math.cos(a) * 0.25;
+      strut.rotation.x = -Math.sin(a) * 0.25;
+      slotGroup.add(strut);
+    }
+    const ctLow = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.88, 0.75, 24), concreteMat);
+    ctLow.position.set(tx, 1.24, tz);
+    ctLow.castShadow = true;
+    slotGroup.add(ctLow);
+    const ctWaist = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.72, 0.75, 24), lightConc);
+    ctWaist.position.set(tx, 1.98, tz);
+    ctWaist.castShadow = true;
+    slotGroup.add(ctWaist);
+    const ctFlare = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.56, 0.55, 24), concreteMat);
+    ctFlare.position.set(tx, 2.62, tz);
+    ctFlare.castShadow = true;
+    slotGroup.add(ctFlare);
+
+    // 항공 경고 빨강·흰색 링 & 내부 개구부 + 회전 배기팬
+    const warnRed = new THREE.Mesh(new THREE.TorusGeometry(0.67, 0.048, 8, 24), redMat);
+    warnRed.rotation.x = Math.PI / 2;
+    warnRed.position.set(tx, 2.86, tz);
+    slotGroup.add(warnRed);
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.59, 0.59, 0.05, 20), darkSteel);
+    hole.position.set(tx, 2.88, tz);
+    slotGroup.add(hole);
+    const fan = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.14), steelMat);
+    fan.position.set(tx, 2.89, tz);
+    slotGroup.add(fan);
+    spinners.push(fan);
+
+    // 피어오르는 흰 수증기 기둥 5개
+    for (let si = 0; si < 5; si++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.28 + (si % 2) * 0.09, 10, 10), steamMat);
+      puff.position.set(tx + (si - 2) * 0.09, 3.05 + si * 0.25, tz);
+      slotGroup.add(puff);
+      gymAnimators.push({ type: 'waterBubble', mesh: puff, baseX: tx + (si - 2) * 0.11, minY: 2.95, span: 1.25, speed: 0.42 + si * 0.05, phase: si * 0.22 });
+    }
+
+    // 3. 우측 보조 냉각탑 + 열교환 순환 펌프 & 배관
+    const ax = 1.15, az = -0.38;
+    const auxTower = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.55, 18), lightConc);
+    auxTower.position.set(ax, 0.95, az);
+    auxTower.castShadow = true;
+    slotGroup.add(auxTower);
+    const auxRim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 18), redMat);
+    auxRim.rotation.x = Math.PI / 2;
+    auxRim.position.set(ax, 1.72, az);
+    slotGroup.add(auxRim);
+    const auxPuff = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), steamMat);
+    auxPuff.position.set(ax, 1.95, az);
+    slotGroup.add(auxPuff);
+    gymAnimators.push({ type: 'waterBubble', mesh: auxPuff, baseX: ax, minY: 1.80, span: 0.75, speed: 0.38, phase: 0.5 });
+
+    // 연결 냉각수 배관 + 펌프 + 밸브
+    [0.52, 0.96].forEach((py) => {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.25, 10), steelMat);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(0.32, py, -0.25);
+      slotGroup.add(pipe);
+    });
+    const pumpBox = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.48, 0.50), darkSteel);
+    pumpBox.position.set(1.12, 0.42, 0.62);
+    slotGroup.add(pumpBox);
+    const valve = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 8, 14), redMat);
+    valve.position.set(0.55, 1.12, -0.25);
+    slotGroup.add(valve);
+
+    // 4. 냉각수 온도 제어 콘솔 + 대형냉각탑 네온 간판
+    const con = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.85, 0.36), darkSteel);
+    con.position.set(0.55, 0.58, 0.92);
+    slotGroup.add(con);
+    const scr = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.30, 0.05), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.95 }));
+    scr.position.set(0.55, 0.88, 1.10);
+    slotGroup.add(scr);
+
+    const sign = makeSprite('❄️ COOLING TOWER · 대형냉각탑', '#7dd3fc', 'rgba(12,74,110,0.94)', 2.55);
+    sign.position.set(0, 3.35, -0.95);
+    slotGroup.add(sign);
+  }
+
+  const FACILITY_REGISTRY = [ { name: '대형냉각탑', match: /냉각탑|쿨링|냉각|cooling/i, build: buildCoolingTower }, { name: '천문대', match: /천문대|천문|별자리|망원경|관측소|observatory/i, build: buildObservatory }, { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearPowerPlant }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
     {
       name: '정수장',
       match: /정수|물|수조|펌프|수력/i,
@@ -4359,6 +4472,7 @@ let damageEffects = []; let gymAnimators = [];
 
     function getSocialChatPair(vInfo, hInfo) {
       const vf = String((vInfo && (vInfo.facility + ' ' + vInfo.role)) || '');
+      if (/냉각탑|쿨링|냉각|cooling/i.test(vf)) return ['대형 냉각탑 100% 가동 중! ❄️', '이제 원자로 과열 걱정 끝입니다! 💨'];
       if (/천문대|천문대장|별자리/i.test(vf)) return ['오늘 밤 별자리 관측하러 오실래요? 🔭', '우와 토성 고리 꼭 보고 싶어요! ✨'];
       if (/편의점|마트|점장/i.test(vf)) return ['삼각김밥 하나 드실래요? 🍙', '오 감사합니다! 최고예요 👍'];
       if (/농장|농부|텃밭/i.test(vf)) return ['방금 수확한 상추 좀 드려요 🥬', '우와 지하 농장 퀄리티 대박!'];
