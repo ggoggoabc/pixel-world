@@ -10,10 +10,10 @@ const ZONES_BY_MODE = {
   civil: [
     { id: 'c1', name: '① 지하 1층 VIP 코어', req: 0, color: 0xfacc15, hex: '#facc15', pos: [0, 6.0, 0], type: 'core', cap: 8, cols: 4, rows: 2, startIdx: 0 },
     { id: 'c0', name: '🚧 지상 임시 작업장 (긴급 증축)', req: 0, color: 0x38bdf8, hex: '#38bdf8', pos: [9.6, 10.0, -0.2], type: 'field', cap: 999, cols: 5, rows: 2, startIdx: 0, isFieldCamp: true },
-    { id: 'c2', name: '② B1F 기초 구역', req: 100, color: 0xf59e0b, hex: '#f59e0b', pos: [0, 2.2, 0], type: 'b1f', cap: 12, cols: 4, rows: 3, startIdx: 8 },
-    { id: 'c3', name: '③ B2F 확장 구역', req: 500, color: 0x10b981, hex: '#10b981', pos: [0, -1.6, 0], type: 'b2f', cap: 20, cols: 5, rows: 4, startIdx: 20 },
-    { id: 'c4', name: '④ B3F 심층 플랜트', req: 2000, color: 0x06b6d4, hex: '#06b6d4', pos: [0, -5.4, 0], type: 'b3f', cap: 25, cols: 5, rows: 5, startIdx: 40 },
-    { id: 'c5', name: '⑤ B4F 코어 & 지상 방호 돔', req: 5000, color: 0xf97316, hex: '#f97316', pos: [0, -9.2, 0], type: 'dome', cap: 35, cols: 7, rows: 5, startIdx: 65 }
+    { id: 'c2', name: '② B2F 기초 구역', req: 100, color: 0xf59e0b, hex: '#f59e0b', pos: [0, 2.2, 0], type: 'b1f', cap: 12, cols: 4, rows: 3, startIdx: 8 },
+    { id: 'c3', name: '③ B3F 확장 구역', req: 500, color: 0x10b981, hex: '#10b981', pos: [0, -1.6, 0], type: 'b2f', cap: 20, cols: 5, rows: 4, startIdx: 20 },
+    { id: 'c4', name: '④ B4F 심층 플랜트', req: 2000, color: 0x06b6d4, hex: '#06b6d4', pos: [0, -5.4, 0], type: 'b3f', cap: 25, cols: 5, rows: 5, startIdx: 40 },
+    { id: 'c5', name: '⑤ B5F 코어 & 지상 방호 돔', req: 5000, color: 0xf97316, hex: '#f97316', pos: [0, -9.2, 0], type: 'dome', cap: 35, cols: 7, rows: 5, startIdx: 65 }
   ]
 };
 
