@@ -2892,7 +2892,31 @@ let damageEffects = []; let gymAnimators = [];
       });
     });
 
-    // 5. 네온 간판 (개미인력사무소 · 배관·특수용접)
+    // 5. 개미인력사무소 소장 데스크 + 자격증 액자 3종 + 일감 현황판
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, 0.44), darkIron);
+    desk.position.set(0.0, 0.46, 0.88);
+    desk.castShadow = true;
+    slotGroup.add(desk);
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.05, 0.48), hazardYlw);
+    deskTop.position.set(0.0, 0.75, 0.88);
+    slotGroup.add(deskTop);
+    const jobBoard = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.64, 0.06), darkIron);
+    jobBoard.position.set(-1.15, 1.48, 0.48);
+    slotGroup.add(jobBoard);
+    const boardFace = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.52, 0.07), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1e293b, emissiveIntensity: 0.4 }));
+    boardFace.position.set(-1.15, 1.48, 0.485);
+    slotGroup.add(boardFace);
+    // 벽면·보드 상단 자격증 액자 3개 (특수용접·배관·기밀시공)
+    [-0.28, 0.0, 0.28].forEach((cx) => {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.04), hazardYlw);
+      frame.position.set(cx, 1.72, -0.92);
+      slotGroup.add(frame);
+      const cert = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.05), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
+      cert.position.set(cx, 1.72, -0.915);
+      slotGroup.add(cert);
+    });
+
+    // 6. 네온 간판 (개미인력사무소 · 배관·특수용접)
     const sign = makeSprite('🐜 개미인력사무소 · 배관·특수용접', '#fbbf24', 'rgba(30,41,59,0.95)', 2.75);
     sign.position.set(0, 2.38, -0.95);
     slotGroup.add(sign);
