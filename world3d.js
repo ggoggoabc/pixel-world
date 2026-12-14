@@ -229,8 +229,8 @@ renderer.domElement.style.zIndex = '1';
     function getResidentDialogue(info) {
       const txt = `${info.role || ''} ${info.facility || ''} ${info.kind || ''}`;
       let pool;
-      if (/배관|용접|파이프|welding|pipe/i.test(txt)) {
-        pool = ['🔧 벙커 배관 누수 0.0% 완벽 용접 중!', '⚡ 아크 불꽃 조심하세요! 플랜지 체결 완료!', '🔥 고압 파이프라인 보강은 저한테 맡기세요!'];
+      if (/배관|용접|파이프|개미인력|특수용접|welding|pipe/i.test(txt)) {
+        pool = ['🐜 개미인력사무소 소장입니다! 특수용접·기밀시공 자격증 완비!', '🔧 벙커 배관 누수 0.0% 완벽 용접 중!', '⚡ 아크 불꽃 조심하세요! 기밀 시공 체결 완료!'];
       } else if (/냉각탑|쿨링|냉각|cooling/i.test(txt)) {
         pool = ['❄️ 벙커 폐열 100% 급속 냉각 중!', '💨 수증기 배출량 정상! 과열 걱정 끝!', '🔧 순환 냉각수 24°C 완벽 유지 중입니다!'];
       } else if (/천문대|천문대장|별자리|망원경|관측/i.test(txt)) {
@@ -2892,8 +2892,8 @@ let damageEffects = []; let gymAnimators = [];
       });
     });
 
-    // 5. 네온 간판
-    const sign = makeSprite('🔧 WELDING & PIPE · 배관·용접 작업장', '#fbbf24', 'rgba(30,41,59,0.95)', 2.65);
+    // 5. 네온 간판 (개미인력사무소 · 배관·특수용접)
+    const sign = makeSprite('🐜 개미인력사무소 · 배관·특수용접', '#fbbf24', 'rgba(30,41,59,0.95)', 2.75);
     sign.position.set(0, 2.38, -0.95);
     slotGroup.add(sign);
   }
@@ -4584,7 +4584,7 @@ let damageEffects = []; let gymAnimators = [];
 
     function getSocialChatPair(vInfo, hInfo) {
       const vf = String((vInfo && (vInfo.facility + ' ' + vInfo.role)) || '');
-      if (/배관|용접|파이프|welding|pipe/i.test(vf)) return ['배관 플랜지 용접 완벽하게 끝냈어요! 🔧', '누수 0.0% 보증합니다! 불꽃 조심하세요 ⚡'];
+      if (/배관|용접|파이프|개미인력|특수용접|welding|pipe/i.test(vf)) return ['🐜 개미인력사무소 출동! 특수용접·기밀시공 완벽! 🔧', '누수 0.0% 보증합니다! 자격증 다수 보유 소장입니다 ⚡'];
       if (/냉각탑|쿨링|냉각|cooling/i.test(vf)) return ['대형 냉각탑 100% 가동 중! ❄️', '이제 원자로 과열 걱정 끝입니다! 💨'];
       if (/천문대|천문대장|별자리/i.test(vf)) return ['오늘 밤 별자리 관측하러 오실래요? 🔭', '우와 토성 고리 꼭 보고 싶어요! ✨'];
       if (/편의점|마트|점장/i.test(vf)) return ['삼각김밥 하나 드실래요? 🍙', '오 감사합니다! 최고예요 👍'];
