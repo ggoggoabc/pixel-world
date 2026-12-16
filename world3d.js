@@ -1038,107 +1038,186 @@ let damageEffects = []; let gymAnimators = [];
         zg.add(backWall);
 
         if (!unlocked) {
-          // 잠금된 층: 내부가 보이지 않도록 전면 초중장갑 블라스트 셔터로 완전 봉인
-          const shutterMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.55 });
-          const ribMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.7 });
-          const lockGlow = new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x334155, emissiveIntensity: 0.6 });
-          const shutter = new THREE.Mesh(new THREE.BoxGeometry(19.8, 3.22, 0.36), shutterMat);
-          shutter.position.set(0, 0.2, 3.42);
-          zg.add(shutter);
-          [-7.5, -3.75, 0, 3.75, 7.5].forEach((rx) => {
-            const rib = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.18, 0.44), ribMat);
-            rib.position.set(rx, 0.2, 3.42);
-            zg.add(rib);
+          // 잠금된 층: 내부는 어두운 미지의 격리 구역으로 가리되, 반투명 방탄 유리·강철 격자·레이저 봉인선 너머로 위협 개체(빛나는 눈)가 선명히 보이도록 연출!
+          const glassMat = new THREE.MeshStandardMaterial({ color: 0x020617, transparent: true, opacity: 0.46, roughness: 0.15, metalness: 0.6, depthWrite: false });
+          const barMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.78 });
+          const isGiant = z.req >= 2000;
+          const laserHex = isGiant ? 0xef4444 : 0xf59e0b;
+          const laserMat = new THREE.MeshBasicMaterial({ color: laserHex, transparent: true, opacity: 0.75 });
+          const glass = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 3.16), glassMat);
+          glass.position.set(0, 0.2, 3.46);
+          zg.add(glass);
+          // 전면 강철 격리 바 (넓은 간격으로 내부 위협 개체가 잘 보이게)
+          [-9.6, -6.4, -3.2, 3.2, 6.4, 9.6].forEach((bx) => {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.2, 0.24), barMat);
+            bar.position.set(bx, 0.2, 3.48);
+            zg.add(bar);
           });
-          [-0.65, 0.65].forEach((ry) => {
-            const hBar = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.16, 0.42), ribMat);
-            hBar.position.set(0, 0.2 + ry, 3.42);
-            zg.add(hBar);
+          // 상·하단 레이저 봉인 라인
+          [-1.12, 1.52].forEach((ly) => {
+            const laser = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.06, 0.08), laserMat);
+            laser.position.set(0, ly, 3.52);
+            zg.add(laser);
           });
-          const sealRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 8, 18), lockGlow);
-          sealRing.position.set(0, 0.2, 3.65);
-          zg.add(sealRing);
+          // 어두운 심층 위협 개체 (빛나는 눈으로 배회하는 실루엣 복구!)
+          const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1);
+          const eyeCol = isGiant ? 0xef4444 : 0xf59e0b;
+          for (let si = 0; si < sCount; si++) {
+            const se = makeShadowEntity(isGiant, eyeCol);
+            const ox = sCount > 1 ? (si === 0 ? -3.4 : 3.4) : 0;
+            se.group.position.set(ox, -1.22, 0.4);
+            zg.add(se.group);
+            shadowEntities.push({
+              ...se, baseX: ox, baseZ: 0.4,
+              rangeX: isGiant ? 4.8 : 3.2, rangeZ: 1.4,
+              speed: isGiant ? 0.24 : 0.5 + si * 0.12,
+              phase: Math.random() * Math.PI * 2,
+              blinkTimer: 1.4 + Math.random() * 2.5,
+              glanceTimer: 1.8 + Math.random() * 3.5
+            });
+          }
+          const threatLight = new THREE.PointLight(eyeCol, 0.55, 10);
+          threatLight.position.set(0, 0.2, 1.2);
+          zg.add(threatLight);
         } else {
           const propMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.25 });
           const accentMat = new THREE.MeshStandardMaterial({ color: trimCol, emissive: trimCol, emissiveIntensity: 0.65 });
 
           if (z.type === 'core') {
-            // ① 지하 1층 VIP 코어 (럭셔리 골드 라운지: 레드 카펫 + 골드 기둥 + 샹들리에 + 골드 홀로데스크)
-            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.45, metalness: 0.82, roughness: 0.2 });
+            // ① 지하 1층 VIP 코어 (초호화 럭셔리 골드 VIP 라운지)
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.48, metalness: 0.85, roughness: 0.18 });
+            const glowGold = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.2 });
             const velvetMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.85 });
-            const carpet = new THREE.Mesh(new THREE.BoxGeometry(18.4, 0.04, 1.5), velvetMat);
-            carpet.position.set(0, -1.21, 0.9); zg.add(carpet);
-            [-8.4, -4.2, 4.2, 8.4].forEach((px) => {
-              const col = new THREE.Mesh(new THREE.BoxGeometry(0.55, 3.0, 0.55), goldMat);
-              col.position.set(px, 0.15, -2.5); zg.add(col);
+            const marbleMat = new THREE.MeshStandardMaterial({ color: 0x2a1f3d, roughness: 0.35, metalness: 0.15 });
+            // 로열 레드 카펫 + 양옆 골드 테두리 + 벨벳 로프 기둥
+            const carpet = new THREE.Mesh(new THREE.BoxGeometry(19.2, 0.05, 1.8), velvetMat);
+            carpet.position.set(0, -1.20, 1.1); zg.add(carpet);
+            [-0.95, 0.95].forEach((cz) => {
+              const cTrim = new THREE.Mesh(new THREE.BoxGeometry(19.2, 0.06, 0.12), goldMat);
+              cTrim.position.set(0, -1.19, 1.1 + cz); zg.add(cTrim);
             });
-            [-5.2, 0, 5.2].forEach((cx) => {
-              const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.08, 8, 20), goldMat);
-              ring.rotation.x = Math.PI / 2; ring.position.set(cx, 1.32, 0.2); zg.add(ring);
+            // 후면 아트데코 골드 패널 아치 (벽면 전체 고급 장식)
+            [-7.2, -3.6, 0, 3.6, 7.2].forEach((ax) => {
+              const panel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.5, 0.14), marbleMat);
+              panel.position.set(ax, 0.15, -3.02); zg.add(panel);
+              const frame = new THREE.Mesh(new THREE.BoxGeometry(2.74, 2.64, 0.08), goldMat);
+              frame.position.set(ax, 0.15, -3.06); zg.add(frame);
             });
-            [-6.2, 6.2].forEach((px) => {
-              const desk = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.85, 1.4), new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.45 }));
-              desk.position.set(px, -0.78, -0.7); zg.add(desk);
-              const holo = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 0.42, 16), accentMat);
-              holo.position.set(px, -0.14, -0.7); zg.add(holo);
+            // 6주 대리석·골드 플루티드 기둥 + 상단 크라운 몰딩
+            [-9.0, -5.4, -1.8, 1.8, 5.4, 9.0].forEach((px) => {
+              const col = new THREE.Mesh(new THREE.BoxGeometry(0.46, 3.05, 0.46), marbleMat);
+              col.position.set(px, 0.16, -2.55); zg.add(col);
+              const capT = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 0.62), goldMat);
+              capT.position.set(px, 1.60, -2.55); zg.add(capT);
+              const capB = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.62), goldMat);
+              capB.position.set(px, -1.16, -2.55); zg.add(capB);
             });
-            const vipLight = new THREE.PointLight(0xfacc15, 1.25, 16);
-            vipLight.position.set(0, 0.8, 2.5); zg.add(vipLight);
+            const crownBar = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.18, 0.22), goldMat);
+            crownBar.position.set(0, 1.68, -2.95); zg.add(crownBar);
+            // 천장 대형 이중 링 크리스탈·골드 샹들리에 3기
+            [-5.6, 0, 5.6].forEach((cx) => {
+              const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.08, 8, 22), goldMat);
+              r1.rotation.x = Math.PI / 2; r1.position.set(cx, 1.38, 0.2); zg.add(r1);
+              const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.06, 8, 18), glowGold);
+              r2.rotation.x = Math.PI / 2; r2.position.set(cx, 1.15, 0.2); zg.add(r2);
+              const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), glowGold);
+              gem.position.set(cx, 1.02, 0.2); zg.add(gem);
+            });
+            // 중앙 황금 홀로그램 벙커 지구본 + 좌우 VIP 라운지 소파
+            const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.68, 16), marbleMat);
+            ped.position.set(0, -0.88, -0.8); zg.add(ped);
+            const globe = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 1), glowGold);
+            globe.position.set(0, -0.05, -0.8); zg.add(globe);
+            [-6.4, 6.4].forEach((sx) => {
+              const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.62, 1.1), velvetMat);
+              sofa.position.set(sx, -0.90, -0.95); zg.add(sofa);
+              const back = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.85, 0.28), velvetMat);
+              back.position.set(sx, -0.58, -1.38); zg.add(back);
+              const tbl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.32, 0.72), goldMat);
+              tbl.position.set(sx, -1.04, 0.15); zg.add(tbl);
+            });
+            const vipLight = new THREE.PointLight(0xfde047, 1.5, 18);
+            vipLight.position.set(0, 0.9, 2.4); zg.add(vipLight);
           } else if (z.type === 'b1f') {
-            // ② B2F 기초 구역 (고대드론 유적: 석조 룬 토템 + 거대 고대드론 날개 엠블럼 + 부유 정찰 드론)
+            // ② B2F 기초 구역 (고대드론 유적 · ANCIENT DRONE SANCTUM)
             const stoneMat = new THREE.MeshStandardMaterial({ color: 0x574838, roughness: 0.88 });
-            const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.72, roughness: 0.3 });
-            const runeCyan = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 1.1 });
-            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), bronzeMat);
-            core.position.set(0, 0.35, -2.6); zg.add(core);
-            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), runeCyan);
-            eye.position.set(0, 0.35, -2.15); zg.add(eye);
+            const darkStone = new THREE.MeshStandardMaterial({ color: 0x3a2f24, roughness: 0.92 });
+            const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.75, roughness: 0.28 });
+            const runeCyan = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 1.25 });
+            const fireGlow = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xea580c, emissiveIntensity: 1.15 });
+            // 후면 계단식 고대 신전 아치 + 발광 룬 회로 라인
+            const templeArch = new THREE.Mesh(new THREE.BoxGeometry(14.0, 2.75, 0.35), darkStone);
+            templeArch.position.set(0, 0.15, -2.95); zg.add(templeArch);
+            [-1.0, 1.0].forEach((ry) => {
+              const circuit = new THREE.Mesh(new THREE.BoxGeometry(18.5, 0.08, 0.12), runeCyan);
+              circuit.position.set(0, 0.2 + ry, -2.75); zg.add(circuit);
+            });
+            // 중앙 거대 고대드론 유물 콜로서스 (이중 청동 날개 + 발광 시안 코어 + 후광 링)
+            const halo = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.07, 8, 22), runeCyan);
+            halo.position.set(0, 0.35, -2.58); zg.add(halo);
+            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.92, 0), bronzeMat);
+            core.position.set(0, 0.35, -2.42); zg.add(core);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 12), runeCyan);
+            eye.position.set(0, 0.35, -1.92); zg.add(eye);
             [-1, 1].forEach((dir) => {
-              const wing = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.36, 0.22), bronzeMat);
-              wing.position.set(dir * 2.4, 0.6, -2.65); wing.rotation.z = dir * 0.16; zg.add(wing);
-              const rLine = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.08, 0.26), runeCyan);
-              rLine.position.set(dir * 2.4, 0.6, -2.62); rLine.rotation.z = dir * 0.16; zg.add(rLine);
+              const wTop = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.42, 0.24), bronzeMat);
+              wTop.position.set(dir * 2.9, 0.75, -2.55); wTop.rotation.z = dir * 0.16; zg.add(wTop);
+              const wBot = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, 0.22), stoneMat);
+              wBot.position.set(dir * 2.5, 0.02, -2.55); wBot.rotation.z = dir * -0.12; zg.add(wBot);
+              const rLine = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.09, 0.28), runeCyan);
+              rLine.position.set(dir * 2.9, 0.75, -2.52); rLine.rotation.z = dir * 0.16; zg.add(rLine);
             });
-            [-8.0, -4.6, 4.6, 8.0].forEach((px) => {
-              const totem = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.95, 0.75), stoneMat);
-              totem.position.set(px, 0.1, -1.4); zg.add(totem);
-              const band = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.18, 0.82), runeCyan);
-              band.position.set(px, 0.75, -1.4); zg.add(band);
+            // 4주 고대 룬 석주 토템 + 화로
+            [-8.4, -4.8, 4.8, 8.4].forEach((px) => {
+              const totem = new THREE.Mesh(new THREE.BoxGeometry(0.82, 2.95, 0.82), stoneMat);
+              totem.position.set(px, 0.12, -1.35); zg.add(totem);
+              const band = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.18, 0.90), runeCyan);
+              band.position.set(px, 0.65, -1.35); zg.add(band);
+              const fire = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), fireGlow);
+              fire.position.set(px, 1.48, -1.35); zg.add(fire);
             });
-            const ancLight = new THREE.PointLight(0x22d3ee, 0.9, 14);
-            ancLight.position.set(0, 0.7, 2.0); zg.add(ancLight);
+            const ancLight = new THREE.PointLight(0x22d3ee, 1.2, 16);
+            ancLight.position.set(0, 0.8, 2.2); zg.add(ancLight);
           } else if (z.type === 'b2f') {
             // ③ B3F 확장 구역 (에메랄드 파워 코어 & H-빔 발전실)
             [-7.5, -3.8, 3.8, 7.5].forEach((px) => {
-              const beam = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.0, 0.5), propMat);
+              const beam = new THREE.Mesh(new THREE.BoxGeometry(0.38, 3.0, 0.52), propMat);
               beam.position.set(px, 0.1, -2.1); zg.add(beam);
             });
+            const busbar = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.14, 0.14), accentMat);
+            busbar.position.set(0, 1.35, -2.85); zg.add(busbar);
             [-5.6, 5.6].forEach((px) => {
-              const gen = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 1.6), propMat);
-              gen.position.set(px, -0.48, -0.6); zg.add(gen);
-              const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.6, 12), accentMat);
-              core.rotation.z = Math.PI / 2; core.position.set(px, 0.45, -0.6); zg.add(core);
+              const gen = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.55, 1.6), propMat);
+              gen.position.set(px, -0.46, -0.6); zg.add(gen);
+              const core = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 1.8, 12), accentMat);
+              core.rotation.z = Math.PI / 2; core.position.set(px, 0.48, -0.6); zg.add(core);
             });
+            const emLight = new THREE.PointLight(0x10b981, 1.0, 15);
+            emLight.position.set(0, 0.6, 2.0); zg.add(emLight);
           } else if (z.type === 'b3f') {
             // ④ B4F 심층 플랜트 (시안 바이오-아쿠아 수경농장·정수 파이프)
             [-6.2, 6.2].forEach((px) => {
               for (let lvl = 0; lvl < 3; lvl++) {
                 const tray = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 1.2), propMat);
                 tray.position.set(px, -0.95 + lvl * 0.82, -1.3); zg.add(tray);
-                const led = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.1, 0.4), accentMat);
+                const led = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.12, 0.42), accentMat);
                 led.position.set(px, -0.78 + lvl * 0.82, -1.3); zg.add(led);
               }
-              const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 4.8, 10), accentMat);
+              const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 5.2, 10), accentMat);
               pipe.rotation.z = Math.PI / 2; pipe.position.set(px, 1.15, -2.3); zg.add(pipe);
             });
+            const aqLight = new THREE.PointLight(0x06b6d4, 1.0, 15);
+            aqLight.position.set(0, 0.6, 2.0); zg.add(aqLight);
           } else if (z.type === 'dome') {
             // ⑤ B5F 타이탄 코어 & 지상 방호 돔 연동
             [-5.5, 5.5].forEach((px) => {
-              const reactor = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), accentMat);
-              reactor.position.set(px, 0.0, -0.8); zg.add(reactor);
-              const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.65, 12), propMat);
+              const reactor = new THREE.Mesh(new THREE.OctahedronGeometry(0.98, 0), accentMat);
+              reactor.position.set(px, 0.05, -0.8); zg.add(reactor);
+              const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.65, 12), propMat);
               ped.position.set(px, -0.95, -0.8); zg.add(ped);
             });
+            const tiLight = new THREE.PointLight(0xf97316, 1.1, 15);
+            tiLight.position.set(0, 0.6, 2.0); zg.add(tiLight);
           }
         }
 
