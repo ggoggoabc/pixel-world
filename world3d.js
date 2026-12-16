@@ -1013,104 +1013,133 @@ let damageEffects = []; let gymAnimators = [];
         const slab = new THREE.Mesh(
           new THREE.BoxGeometry(20, 0.35, 7),
           new THREE.MeshStandardMaterial({
-            color: unlocked ? 0x1e293b : 0x0f172a,
-            roughness: 0.8
+            color: !unlocked ? 0x0b1120 : (z.type === 'core' ? 0x1e162b : z.type === 'b1f' ? 0x261e16 : z.type === 'b2f' ? 0x11201b : z.type === 'b3f' ? 0x0d1b26 : 0x1f110c),
+            roughness: 0.78
           })
         );
         slab.position.set(0, -1.4, 0);
         slab.receiveShadow = true;
         zg.add(slab);
 
+        const trimCol = !unlocked ? 0x334155 : (z.type === 'core' ? 0xfacc15 : z.type === 'b1f' ? 0x22d3ee : z.type === 'b2f' ? 0x10b981 : z.type === 'b3f' ? 0x06b6d4 : 0xf97316);
         const trim = new THREE.Mesh(
-          new THREE.BoxGeometry(20, 0.14, 0.16),
-          new THREE.MeshBasicMaterial({ color: unlocked ? 0xfacc15 : 0x334155 })
+          new THREE.BoxGeometry(20, 0.16, 0.18),
+          new THREE.MeshBasicMaterial({ color: trimCol })
         );
         trim.position.set(0, -1.28, 3.55);
         zg.add(trim);
 
+        const backWallCol = !unlocked ? 0x090d16 : (z.type === 'core' ? 0x161120 : z.type === 'b1f' ? 0x2b2218 : z.type === 'b2f' ? 0x10221c : z.type === 'b3f' ? 0x0c1e2a : 0x24120c);
         const backWall = new THREE.Mesh(
           new THREE.BoxGeometry(20, 3.2, 0.25),
-          new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 })
+          new THREE.MeshStandardMaterial({ color: backWallCol, roughness: 0.88 })
         );
         backWall.position.set(0, 0.2, -3.2);
         zg.add(backWall);
 
-        const propMat = unlocked
-          ? new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.25 })
-          : new THREE.MeshStandardMaterial({ color: 0x1e293b, wireframe: true, transparent: true, opacity: 0.35 });
-        const accentMat = new THREE.MeshStandardMaterial({
-          color: unlocked ? 0xfacc15 : 0x334155,
-          emissive: unlocked ? 0xfacc15 : 0x000000,
-          emissiveIntensity: unlocked ? 0.5 : 0
-        });
+        if (!unlocked) {
+          // 잠금된 층: 내부가 보이지 않도록 전면 초중장갑 블라스트 셔터로 완전 봉인
+          const shutterMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.55 });
+          const ribMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.7 });
+          const lockGlow = new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x334155, emissiveIntensity: 0.6 });
+          const shutter = new THREE.Mesh(new THREE.BoxGeometry(19.8, 3.22, 0.36), shutterMat);
+          shutter.position.set(0, 0.2, 3.42);
+          zg.add(shutter);
+          [-7.5, -3.75, 0, 3.75, 7.5].forEach((rx) => {
+            const rib = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.18, 0.44), ribMat);
+            rib.position.set(rx, 0.2, 3.42);
+            zg.add(rib);
+          });
+          [-0.65, 0.65].forEach((ry) => {
+            const hBar = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.16, 0.42), ribMat);
+            hBar.position.set(0, 0.2 + ry, 3.42);
+            zg.add(hBar);
+          });
+          const sealRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 8, 18), lockGlow);
+          sealRing.position.set(0, 0.2, 3.65);
+          zg.add(sealRing);
+        } else {
+          const propMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.25 });
+          const accentMat = new THREE.MeshStandardMaterial({ color: trimCol, emissive: trimCol, emissiveIntensity: 0.65 });
 
-        if (z.type === 'core') {
-          // ① 지하 VIP 코어 (골드 강조)
-          [-5.8, 5.8].forEach((px) => {
-            const desk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.9, 1.8), propMat);
-            desk.position.set(px, -0.78, -0.6);
-            zg.add(desk);
-            const holo = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 0.45, 16), accentMat);
-            holo.position.set(px, -0.1, -0.6);
-            zg.add(holo);
-          });
-          if (unlocked) {
-            const vipLight = new THREE.PointLight(0xfacc15, 1.1, 14);
-            vipLight.position.set(0, 0.6, 2.5);
-            zg.add(vipLight);
+          if (z.type === 'core') {
+            // ① 지하 1층 VIP 코어 (럭셔리 골드 라운지: 레드 카펫 + 골드 기둥 + 샹들리에 + 골드 홀로데스크)
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.45, metalness: 0.82, roughness: 0.2 });
+            const velvetMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.85 });
+            const carpet = new THREE.Mesh(new THREE.BoxGeometry(18.4, 0.04, 1.5), velvetMat);
+            carpet.position.set(0, -1.21, 0.9); zg.add(carpet);
+            [-8.4, -4.2, 4.2, 8.4].forEach((px) => {
+              const col = new THREE.Mesh(new THREE.BoxGeometry(0.55, 3.0, 0.55), goldMat);
+              col.position.set(px, 0.15, -2.5); zg.add(col);
+            });
+            [-5.2, 0, 5.2].forEach((cx) => {
+              const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.08, 8, 20), goldMat);
+              ring.rotation.x = Math.PI / 2; ring.position.set(cx, 1.32, 0.2); zg.add(ring);
+            });
+            [-6.2, 6.2].forEach((px) => {
+              const desk = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.85, 1.4), new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.45 }));
+              desk.position.set(px, -0.78, -0.7); zg.add(desk);
+              const holo = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 0.42, 16), accentMat);
+              holo.position.set(px, -0.14, -0.7); zg.add(holo);
+            });
+            const vipLight = new THREE.PointLight(0xfacc15, 1.25, 16);
+            vipLight.position.set(0, 0.8, 2.5); zg.add(vipLight);
+          } else if (z.type === 'b1f') {
+            // ② B2F 기초 구역 (고대드론 유적: 석조 룬 토템 + 거대 고대드론 날개 엠블럼 + 부유 정찰 드론)
+            const stoneMat = new THREE.MeshStandardMaterial({ color: 0x574838, roughness: 0.88 });
+            const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.72, roughness: 0.3 });
+            const runeCyan = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 1.1 });
+            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), bronzeMat);
+            core.position.set(0, 0.35, -2.6); zg.add(core);
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), runeCyan);
+            eye.position.set(0, 0.35, -2.15); zg.add(eye);
+            [-1, 1].forEach((dir) => {
+              const wing = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.36, 0.22), bronzeMat);
+              wing.position.set(dir * 2.4, 0.6, -2.65); wing.rotation.z = dir * 0.16; zg.add(wing);
+              const rLine = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.08, 0.26), runeCyan);
+              rLine.position.set(dir * 2.4, 0.6, -2.62); rLine.rotation.z = dir * 0.16; zg.add(rLine);
+            });
+            [-8.0, -4.6, 4.6, 8.0].forEach((px) => {
+              const totem = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.95, 0.75), stoneMat);
+              totem.position.set(px, 0.1, -1.4); zg.add(totem);
+              const band = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.18, 0.82), runeCyan);
+              band.position.set(px, 0.75, -1.4); zg.add(band);
+            });
+            const ancLight = new THREE.PointLight(0x22d3ee, 0.9, 14);
+            ancLight.position.set(0, 0.7, 2.0); zg.add(ancLight);
+          } else if (z.type === 'b2f') {
+            // ③ B3F 확장 구역 (에메랄드 파워 코어 & H-빔 발전실)
+            [-7.5, -3.8, 3.8, 7.5].forEach((px) => {
+              const beam = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.0, 0.5), propMat);
+              beam.position.set(px, 0.1, -2.1); zg.add(beam);
+            });
+            [-5.6, 5.6].forEach((px) => {
+              const gen = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 1.6), propMat);
+              gen.position.set(px, -0.48, -0.6); zg.add(gen);
+              const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.6, 12), accentMat);
+              core.rotation.z = Math.PI / 2; core.position.set(px, 0.45, -0.6); zg.add(core);
+            });
+          } else if (z.type === 'b3f') {
+            // ④ B4F 심층 플랜트 (시안 바이오-아쿠아 수경농장·정수 파이프)
+            [-6.2, 6.2].forEach((px) => {
+              for (let lvl = 0; lvl < 3; lvl++) {
+                const tray = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 1.2), propMat);
+                tray.position.set(px, -0.95 + lvl * 0.82, -1.3); zg.add(tray);
+                const led = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.1, 0.4), accentMat);
+                led.position.set(px, -0.78 + lvl * 0.82, -1.3); zg.add(led);
+              }
+              const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 4.8, 10), accentMat);
+              pipe.rotation.z = Math.PI / 2; pipe.position.set(px, 1.15, -2.3); zg.add(pipe);
+            });
+          } else if (z.type === 'dome') {
+            // ⑤ B5F 타이탄 코어 & 지상 방호 돔 연동
+            [-5.5, 5.5].forEach((px) => {
+              const reactor = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), accentMat);
+              reactor.position.set(px, 0.0, -0.8); zg.add(reactor);
+              const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.65, 12), propMat);
+              ped.position.set(px, -0.95, -0.8); zg.add(ped);
+            });
           }
-        } else if (z.type === 'b1f') {
-          // ② B1F 기초 구역 (콘크리트 슬래브·기둥)
-          [-8.2, -4.6, 4.6, 8.2].forEach((px) => {
-            const col = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.95, 0.85), propMat);
-            col.position.set(px, 0.1, -1.2);
-            zg.add(col);
-            const band = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.22, 0.92), accentMat);
-            band.position.set(px, 0.8, -1.2);
-            zg.add(band);
-          });
-        } else if (z.type === 'b2f') {
-          // ③ B2F 확장 구역 (H-빔·발전실)
-          [-7.5, -3.8, 3.8, 7.5].forEach((px) => {
-            const beam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.0, 0.5), propMat);
-            beam.position.set(px, 0.1, -2.1);
-            zg.add(beam);
-          });
-          [-5.6, 5.6].forEach((px) => {
-            const gen = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 1.6), propMat);
-            gen.position.set(px, -0.48, -0.6);
-            zg.add(gen);
-            const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.6, 12), accentMat);
-            core.rotation.z = Math.PI / 2;
-            core.position.set(px, 0.45, -0.6);
-            zg.add(core);
-          });
-        } else if (z.type === 'b3f') {
-          // ④ B3F 심층 플랜트 (LED 수경농장·정수 파이프)
-          [-6.2, 6.2].forEach((px) => {
-            for (let lvl = 0; lvl < 3; lvl++) {
-              const tray = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 1.2), propMat);
-              tray.position.set(px, -0.95 + lvl * 0.82, -1.3);
-              zg.add(tray);
-              const led = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.1, 0.4), accentMat);
-              led.position.set(px, -0.78 + lvl * 0.82, -1.3);
-              zg.add(led);
-            }
-            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 4.8, 10), accentMat);
-            pipe.rotation.z = Math.PI / 2;
-            pipe.position.set(px, 1.15, -2.3);
-            zg.add(pipe);
-          });
-        } else if (z.type === 'dome') {
-          // ⑤ B4F 코어 & 지상 방호 돔 연동
-          [-5.5, 5.5].forEach((px) => {
-            const reactor = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), accentMat);
-            reactor.position.set(px, 0.0, -0.8);
-            zg.add(reactor);
-            const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.65, 12), propMat);
-            ped.position.set(px, -0.95, -0.8);
-            zg.add(ped);
-          });
         }
 
         const hit = new THREE.Mesh(
@@ -1124,10 +1153,10 @@ let damageEffects = []; let gymAnimators = [];
 
         const cap = z.cap || 8; const filled = unlocked ? getZoneFilled(z, state.roster) : 0; const badge = z.isFieldCamp ? `[긴급 증축 · ${filled}명 배치] 클릭 입장` : (unlocked ? (filled < cap ? `[모집중 · ${filled}/${cap}] 클릭 입장` : `[마감 · ${cap}/${cap}] 클릭 구경`) : `[🔒 ${z.req.toLocaleString()}명 해금]`);
         const lblColor = z.isFieldCamp ? '#38bdf8' : (unlocked ? (filled < cap ? '#facc15' : '#f97316') : '#94a3b8'); const lbl = makeSprite(unlocked ? `${z.name} · ${badge}` : `🔒 [${z.name} · ${z.req.toLocaleString()}명 해금]`, lblColor);
-        lbl.position.set(-5.6, 0.85, 3.8);
+        lbl.position.set(-5.6, 0.85, 3.85);
         zg.add(lbl);
 
-        if (!unlocked) { const isGiant = z.req >= 2000; const holoHex = isGiant ? 0xf59e0b : 0x22d3ee; const holoW = new THREE.MeshBasicMaterial({ color: holoHex, wireframe: true, transparent: true, opacity: 0.32 }); const holoS = new THREE.MeshBasicMaterial({ color: holoHex, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }); const hBox = new THREE.Mesh(new THREE.BoxGeometry(11.6, 2.2, 4.4), holoW); hBox.position.set(0, -0.05, 0); zg.add(hBox); const hCore = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 1.9, 8), holoW); hCore.position.set(0, -0.1, 0); zg.add(hCore); const hScan = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 4.2), holoS); hScan.rotation.x = -Math.PI * 0.5; hScan.position.set(0, -1.0, 0); zg.add(hScan); gymAnimators.push({ type: 'holoScan', mesh: hScan, core: hCore, minY: -1.1, maxY: 1.0, phase: Math.random() * Math.PI * 2 }); const sCount = isGiant ? 1 : (z.req === 500 ? 2 : 1); const eyeCol = isGiant ? 0xef4444 : 0xf59e0b; for (let si = 0; si < sCount; si++) { const se = makeShadowEntity(isGiant, eyeCol); const ox = sCount > 1 ? (si === 0 ? -3.2 : 3.2) : 0; se.group.position.set(ox, -1.22, 0.2); zg.add(se.group); shadowEntities.push({ ...se, baseX: ox, baseZ: 0.2, rangeX: isGiant ? 4.5 : 2.8, rangeZ: 1.5, speed: isGiant ? 0.22 : 0.48 + si * 0.12, phase: Math.random() * Math.PI * 2, blinkTimer: 1.5 + Math.random() * 3.0, glanceTimer: 2.0 + Math.random() * 4.0 }); } } worldGroup.add(zg);
+        worldGroup.add(zg);
       });
   const approved = (state.roster || []).filter(isApproved); const unlockedCap = getUnlockedBaseCap('civil', state.members || 0); const surfaceCamp = zones.find((z) => z.isFieldCamp); approved.forEach((it, idx) => { if (idx >= unlockedCap && surfaceCamp) { const handle = getHandle(it, idx); const ch = makeVoxelPerson(handle, 'civil', { tag: '@' + handle }); const oi = idx - unlockedCap; const px = surfaceCamp.pos[0] - 2.4 + (oi % 4) * 1.6; const pz = surfaceCamp.pos[2] + 0.9 + (oi % 2) * 0.45; ch.position.set(px, 10.16, pz); worldGroup.add(ch); walkers.push({ group: ch, ox: px, oz: pz, range: 1.1, speed: 0.75 + (oi % 3) * 0.15, phase: idx * 1.1, horizontal: true }); return; } const targetZone = zones.find((z) => !z.isFieldCamp && idx >= (z.startIdx || 0) && idx < (z.startIdx || 0) + (z.cap || 8)); if (!targetZone || targetZone.req > (state.members || 0)) return; const floorY = targetZone.pos[1] - 1.225; const handle = getHandle(it, idx); const ch = makeVoxelPerson(handle, 'civil', { tag: '@' + handle }); const px = -6.4 + (idx % 5) * 3.2; const pz = 0.6 + (idx % 2) * 1.1; ch.position.set(px, floorY, pz); worldGroup.add(ch); walkers.push({ group: ch, ox: px, oz: pz, range: 1.6, speed: 0.7 + (idx % 3) * 0.15, phase: idx * 1.1, horizontal: true }); });
     
