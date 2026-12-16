@@ -3935,16 +3935,14 @@ let damageEffects = []; let gymAnimators = [];
   }
 
   function applyDamageEffect(slotGroup, x, z) {
-    slotGroup.rotation.z = 0.22;
-    slotGroup.rotation.x = -0.14;
-    slotGroup.position.y = -0.06;
+    // 전력끊김(블랙아웃) 연출: 시설물은 온전하게 유지하되 모든 조명을 소등하고 어둡게 암전
     slotGroup.traverse((obj) => {
       if (obj.isMesh && obj.material) {
         const m = obj.material.clone();
-        if (m.color) m.color.multiplyScalar(0.36);
+        if (m.color) m.color.multiplyScalar(0.28);
         if (m.emissive) {
-          m.emissive.setHex(0x2a0800);
-          if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = Math.min(m.emissiveIntensity, 0.35);
+          m.emissive.setHex(0x050914);
+          if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = 0.05;
         }
         obj.material = m;
       }
@@ -3952,73 +3950,62 @@ let damageEffects = []; let gymAnimators = [];
 
     const fxGroup = new THREE.Group();
     fxGroup.position.set(x, 0, z);
-    const debrisColors = [0x334155, 0x475569, 0x1e293b, 0x57534e];
-    const debrisOffsets = [
-      [-1.4, 0.28, 1.1, 0.38], [1.45, 0.24, 0.95, 0.32], [-1.55, 0.25, -0.7, 0.34],
-      [1.35, 0.3, -1.1, 0.42], [0.2, 0.22, 1.55, 0.3], [-0.65, 0.26, 1.45, 0.36],
-      [0.85, 0.24, -1.45, 0.32]
-    ];
-    debrisOffsets.forEach(([dx, dy, dz, sz], di) => {
-      const deb = new THREE.Mesh(
-        new THREE.BoxGeometry(sz, sz * 0.7, sz * 0.9),
-        new THREE.MeshStandardMaterial({ color: debrisColors[di % debrisColors.length], roughness: 0.9, metalness: 0.25 })
-      );
-      deb.position.set(dx, dy, dz);
-      deb.rotation.set(di * 0.6, di * 1.1, di * 0.4);
-      deb.castShadow = true;
-      fxGroup.add(deb);
-    });
 
+    // 차단된 전원 배전반 + 끊어진 전력 케이블
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 });
+    const cableMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+    const copperMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.25 });
+    const breakerBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.26), boxMat);
+    breakerBox.position.set(1.42, 0.42, 1.05);
+    fxGroup.add(breakerBox);
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.65, 8), cableMat);
+    cable.rotation.z = Math.PI / 2.4;
+    cable.position.set(1.08, 0.22, 1.15);
+    fxGroup.add(cable);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), copperMat);
+    tip.position.set(0.82, 0.16, 1.18);
+    fxGroup.add(tip);
+
+    // 전력끊김 경고 링 (앰버/시안)
     const warnRing = new THREE.Mesh(
       new THREE.RingGeometry(1.78, 2.08, 24),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.9, side: THREE.DoubleSide })
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.75, side: THREE.DoubleSide })
     );
     warnRing.rotation.x = -Math.PI / 2;
     warnRing.position.y = 0.19;
     fxGroup.add(warnRing);
 
-    const warnLight = new THREE.PointLight(0xef4444, 2.2, 7.5);
-    warnLight.position.set(0, 2.3, 0);
+    // 깜빡이는 저전력 비상등 (청백색/앰버 스파크 조명)
+    const warnLight = new THREE.PointLight(0x38bdf8, 1.4, 6.5);
+    warnLight.position.set(0, 2.2, 0);
     fxGroup.add(warnLight);
 
     const beacon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.18, 10, 10),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.2 })
+      new THREE.OctahedronGeometry(0.18, 0),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 1.15 })
     );
-    beacon.position.set(0, 2.35, 0);
+    beacon.position.set(0, 2.32, 0);
     fxGroup.add(beacon);
 
+    // 간헐적 누전 전기 스파크 (시안 & 옐로우)
     const sparks = [];
     for (let si = 0; si < 8; si++) {
       const sp = new THREE.Mesh(
-        new THREE.BoxGeometry(0.1, 0.1, 0.1),
+        new THREE.BoxGeometry(0.08, 0.08, 0.08),
         new THREE.MeshStandardMaterial({
-          color: si % 2 === 0 ? 0xf97316 : 0xfacc15,
-          emissive: si % 2 === 0 ? 0xf97316 : 0xfacc15,
-          emissiveIntensity: 1.3
+          color: si % 2 === 0 ? 0x38bdf8 : 0xfacc15,
+          emissive: si % 2 === 0 ? 0x0ea5e9 : 0xeab308,
+          emissiveIntensity: 1.4
         })
       );
       const ang = (si / 8) * Math.PI * 2;
-      sp.position.set(Math.cos(ang) * 0.85, 0.5, Math.sin(ang) * 0.85);
+      sp.position.set(0.85 + Math.cos(ang) * 0.35, 0.35, 1.12 + Math.sin(ang) * 0.35);
       fxGroup.add(sp);
-      sparks.push({ mesh: sp, ox: Math.cos(ang) * 0.85, oz: Math.sin(ang) * 0.85, idx: si });
-    }
-
-    const smoke = [];
-    for (let ki = 0; ki < 8; ki++) {
-      const sm = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.28, 0.28),
-        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 1, transparent: true, opacity: 0.65 })
-      );
-      const ox = ((ki % 3) - 1) * 0.38;
-      const oz = (Math.floor(ki / 3) - 1) * 0.35;
-      sm.position.set(ox, 0.6 + ki * 0.3, oz);
-      fxGroup.add(sm);
-      smoke.push({ mesh: sm, ox, oz, idx: ki });
+      sparks.push({ mesh: sp, ox: 0.85 + Math.cos(ang) * 0.35, oz: 1.12 + Math.sin(ang) * 0.35, idx: si });
     }
 
     worldGroup.add(fxGroup);
-    damageEffects.push({ light: warnLight, beacon, sparks, smoke, phase: (Math.abs(x) + Math.abs(z)) * 0.37 });
+    damageEffects.push({ light: warnLight, beacon, sparks, smoke: [], phase: (Math.abs(x) + Math.abs(z)) * 0.37 });
   }
 
 
@@ -4263,7 +4250,7 @@ let damageEffects = []; let gymAnimators = [];
         slotGroup.position.set(x, 0, z);
         if (isCluster) slotGroup.scale.setScalar(1.38);
         const slotName = grp.label || getSlotLabel(it, state.mode);
-        const _status = String(it?.status || '').trim(); const _isBroken = _status === '파손'; const _handle = getHandle(it, i); const _role = String(it?.role || '').trim();
+        const _status = String(it?.status || '').trim(); const _isBroken = _status === '전력끊김' || _status === '파손'; const _handle = getHandle(it, i); const _role = String(it?.role || '').trim();
         const entry = FACILITY_REGISTRY.find((f) => f.match.test(slotName + ' ' + _role));
         const ctx = { x, z, mode: state.mode, isBroken: _isBroken, status: _status, handle: _handle, role: _role, slotName, it, i, zone, state, isCluster, memberCount: grp.members.length };
         if (entry) {
@@ -4302,9 +4289,9 @@ let damageEffects = []; let gymAnimators = [];
           worldGroup.add(clRing);
           const previewIds = coHandles.slice(0, 2).join(', ') + (coHandles.length > 2 ? ` 외 ${coHandles.length - 2}명` : '');
           slotLbl = makeSprite(`★ [합동 ${coHandles.length}명] ${facilityLabel} · ${previewIds}`, '#fde047', 'rgba(30,27,75,0.94)', 3.8);
-        } else if (status === '파손') {
+        } else if (status === '전력끊김' || status === '파손') {
           applyDamageEffect(slotGroup, x, z);
-          slotLbl = makeSprite(`⚠️ [파손] ${handleText} · ${facilityLabel}`, '#f87171', 'rgba(69,10,10,0.92)', 3.5);
+          slotLbl = makeSprite(`⚡ [전력끊김] ${handleText} · ${facilityLabel}`, '#fde047', 'rgba(66,32,6,0.94)', 3.6);
         } else if (status === 'MVP') {
           const mvpRing = new THREE.Mesh(
             new THREE.RingGeometry(1.78, 2.08, 24),
