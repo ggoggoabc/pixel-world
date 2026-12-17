@@ -104,7 +104,7 @@ async function bootWorld3D() {
       ({ OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm'));
     }
     try {
-      ({ createExploreController } = await import('./explore3d.js?v=20261217_v29'));
+      ({ createExploreController } = await import('./explore3d.js?v=20261217_v30'));
     } catch (e) {
       console.warn('explore3d.js load skipped:', e);
     }
@@ -817,13 +817,30 @@ let damageEffects = []; let gymAnimators = [];
       obsScope.position.set(-7.25, 12.15, -3.6);
       worldGroup.add(obsScope);
 
+      // 대평원 하늘 위 픽셀 구름 3덩이
+      const cloudMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.72 });
+      [[-11, 15.2, -4.5], [-1, 16.0, -5.2], [9, 15.4, -4.2]].forEach(([cx, cy, cz]) => {
+        const cl = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 1.3), cloudMat);
+        cl.position.set(cx, cy, cz); worldGroup.add(cl);
+        const clTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 1.0), cloudMat);
+        clTop.position.set(cx + 0.3, cy + 0.42, cz); worldGroup.add(clTop);
+      });
+
       [-4.9, -3.6].forEach((cx) => {
-        const ct = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.72, 1.85, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65 }));
-        ct.position.set(cx, 11.62, -3.8);
-        worldGroup.add(ct);
-        const steam = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.46), new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.75 }));
-        steam.position.set(cx, 12.82, -3.8);
-        worldGroup.add(steam);
+        const ctLow = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.74, 1.25, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65 }));
+        ctLow.position.set(cx, 11.32, -3.8);
+        worldGroup.add(ctLow);
+        const ctTop = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.42, 0.72, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.55 }));
+        ctTop.position.set(cx, 12.28, -3.8);
+        worldGroup.add(ctTop);
+        const ctRing = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.55, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 }));
+        ctRing.position.set(cx, 12.56, -3.8);
+        worldGroup.add(ctRing);
+        [12.95, 13.45].forEach((sy, si) => {
+          const steam = new THREE.Mesh(new THREE.BoxGeometry(0.44 - si * 0.1, 0.34, 0.44 - si * 0.1), new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.78 - si * 0.2 }));
+          steam.position.set(cx + (si * 0.12), sy, -3.8);
+          worldGroup.add(steam);
+        });
       });
 
       // 강가 대농장 (@jeongseoyong490) + 꽃밭 양봉장 (@lji.an0925)
@@ -838,42 +855,84 @@ let damageEffects = []; let gymAnimators = [];
       const farmHouse = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.3), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.7 }));
       farmHouse.position.set(-14.6, 10.55, -2.5);
       worldGroup.add(farmHouse);
+      const barnRoof = new THREE.Mesh(new THREE.ConeGeometry(1.15, 0.75, 4), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.75 }));
+      barnRoof.rotation.y = Math.PI * 0.25;
+      barnRoof.position.set(-14.6, 11.46, -2.5);
+      worldGroup.add(barnRoof);
+      // 미니 풍차
+      const wmBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 }));
+      wmBase.position.set(-12.8, 10.75, -2.4);
+      worldGroup.add(wmBase);
+      const wmBlade1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 0.05), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+      wmBlade1.position.set(-12.8, 11.35, -2.12); wmBlade1.rotation.z = 0.4; worldGroup.add(wmBlade1);
+      const wmBlade2 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.14, 0.05), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+      wmBlade2.position.set(-12.8, 11.35, -2.12); wmBlade2.rotation.z = 0.4; worldGroup.add(wmBlade2);
+
       [-15.0, -14.1].forEach((hx) => {
         const hive = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.45), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55 }));
         hive.position.set(hx, 10.28, -0.6);
         worldGroup.add(hive);
       });
+      [0xf472b6, 0xfacc15, 0x38bdf8, 0xfb7185].forEach((fc, fi) => {
+        const fl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.22), new THREE.MeshStandardMaterial({ color: fc }));
+        fl.position.set(-13.3 - (fi % 2) * 0.4, 10.08, -0.9 + Math.floor(fi / 2) * 0.55);
+        worldGroup.add(fl);
+      });
 
-      // 우측 건담 지상 발사대 (@is_this_gyu) + 픽셀 숲
-      const padBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 3.2), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 }));
+      // 우측 고디테일 건담 지상 발사대 (@is_this_gyu) + 픽셀 숲
+      const padBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.22, 3.4), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 }));
       padBase.position.set(7.2, 10.11, -3.5);
       worldGroup.add(padBase);
-      const gantry = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.2, 0.45), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
-      gantry.position.set(6.0, 11.7, -4.3);
+      const gantry = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.4, 0.42), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
+      gantry.position.set(5.8, 11.8, -4.3);
       worldGroup.add(gantry);
-      const gBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.6), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
-      gBody.position.set(7.2, 11.3, -3.5);
+      const gBridge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.25, 0.45), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
+      gBridge.position.set(7.0, 13.35, -4.3);
+      worldGroup.add(gBridge);
+      [-0.3, 0.3].forEach((fx) => {
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.5), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+        foot.position.set(7.2 + fx, 10.3, -3.42); worldGroup.add(foot);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.85, 0.32), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        leg.position.set(7.2 + fx, 10.8, -3.5); worldGroup.add(leg);
+      });
+      const gBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.35, 0.55), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+      gBody.position.set(7.2, 11.35, -3.5);
       worldGroup.add(gBody);
-      const gChest = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 0.65), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 }));
-      gChest.position.set(7.2, 11.55, -3.5);
+      const gChest = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.62), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 }));
+      gChest.position.set(7.2, 11.82, -3.5);
       worldGroup.add(gChest);
+      const gCockpit = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.66), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+      gCockpit.position.set(7.2, 11.72, -3.5);
+      worldGroup.add(gCockpit);
+      [-0.68, 0.68].forEach((ax) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.95, 0.36), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        arm.position.set(7.2 + ax, 11.65, -3.5); worldGroup.add(arm);
+      });
+      const gShield = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.05, 0.58), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+      gShield.position.set(7.2 - 0.9, 11.65, -3.4); worldGroup.add(gShield);
+      const gSaber = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.1, 0.09), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+      gSaber.rotation.x = 0.55; gSaber.position.set(7.2 + 0.72, 11.65, -2.95); worldGroup.add(gSaber);
       const gHead = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }));
-      gHead.position.set(7.2, 12.15, -3.5);
+      gHead.position.set(7.2, 12.38, -3.5);
       worldGroup.add(gHead);
-      const gVfin = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.12), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.3 }));
-      gVfin.position.set(7.2, 12.42, -3.32);
+      const gVfin = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.14, 0.12), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35 }));
+      gVfin.position.set(7.2, 12.64, -3.32);
       worldGroup.add(gVfin);
 
-      // 픽셀 나무들 (대평원 숲)
+      // 다단 픽셀 나무들 (대평원 숲)
       const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
-      const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85 });
+      const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
+      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85 });
       [[10.6, -4.2], [12.4, -3.1], [11.5, -5.2], [-15.8, -4.5], [-13.2, -4.8], [4.2, -4.8]].forEach(([tx, tz]) => {
         const tr = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.9, 0.32), trunkMat);
         tr.position.set(tx, 10.45, tz);
         worldGroup.add(tr);
-        const lf = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), leafMat);
-        lf.position.set(tx, 1.35 + 9.8, tz);
-        worldGroup.add(lf);
+        const lf1 = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 1.25), leafMat1);
+        lf1.position.set(tx, 11.15, tz);
+        worldGroup.add(lf1);
+        const lf2 = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.58, 0.82), leafMat2);
+        lf2.position.set(tx, 11.75, tz);
+        worldGroup.add(lf2);
       });
 
       // ⑤ 지상 강화 방호 돔 (5,000명 해금 시 반구형 콘크리트 돔, 미해금 시 와이어프레임)

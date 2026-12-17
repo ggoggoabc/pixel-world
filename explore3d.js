@@ -24,6 +24,7 @@ export function createExploreController(ctx) {
   let colliders = [];
   let interactables = [];
   let heartParticles = [];
+  let ambientAnimators = [];
   let mapBounds = { minX: -39, maxX: 39, minZ: -39, maxZ: 39 };
   let nearestInteract = null;
 
@@ -78,6 +79,7 @@ export function createExploreController(ctx) {
     colliders = [];
     interactables = [];
     heartParticles = [];
+    ambientAnimators = [];
     nearestInteract = null;
     reactorAlertLight = null;
     b2fEyesGroup = null;
@@ -156,7 +158,7 @@ export function createExploreController(ctx) {
 
     mapBounds = { minX: -39, maxX: 39, minZ: -39, maxZ: 39 };
 
-    // 1. 84x84 로우폴리 픽셀 초원 지반
+    // 1. 84x84 로우폴리 픽셀 초원 지반 + 외곽 울타리 말뚝
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(84, 84),
       new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 0.92 })
@@ -165,66 +167,149 @@ export function createExploreController(ctx) {
     ground.receiveShadow = false;
     worldGroup.add(ground);
 
-    // 2. 강 (x = -24 .. -17) + 원목 다리 (z = 0)
+    // 구름 6개 (하늘 위 천천히 부유)
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 });
+    [[-26, 22, -28], [-6, 24, -14], [18, 23, -24], [28, 25, 8], [-16, 23, 22], [6, 22, 26]].forEach(([cx, cy, cz], ci) => {
+      const cg = new THREE.Group();
+      cg.position.set(cx, cy, cz);
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.3, 2.8), cloudMat);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.1, 2.2), cloudMat);
+      b2.position.set(0.6, 0.9, 0);
+      cg.add(b1, b2);
+      worldGroup.add(cg);
+      ambientAnimators.push({ type: 'cloud', mesh: cg, baseX: cx, speed: 0.45 + (ci % 3) * 0.15, phase: ci * 1.3 });
+    });
+
+    // 방사형 돌길 포장 + 픽셀 가로등
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.88 });
+    const makePath = (x1, z1, x2, z2, w = 2.4) => {
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, len), pathMat);
+      m.position.set((x1 + x2) * 0.5, 0.03, (z1 + z2) * 0.5);
+      m.rotation.y = Math.atan2(dx, dz);
+      worldGroup.add(m);
+    };
+    makePath(0, 0, -24, 0, 2.6);     // 중앙 -> 강 다리
+    makePath(-24, 0, -30, 8, 2.2);   // 다리 -> 대농장
+    makePath(-24, 0, -30, -9, 2.2);  // 다리 -> 양봉장
+    makePath(0, 0, -16, -21, 2.4);   // 중앙 -> 천문대
+    makePath(0, 0, -6, -24, 2.2);    // 중앙 -> 냉각탑
+    makePath(0, 0, 20, -10, 2.5);    // 중앙 -> 건담 발사대
+
+    const lampWood = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.85 });
+    const lampGlow = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.1 });
+    [[-6, 1.8], [-14, 1.8], [8, -2.5], [15, -6.5], [-8, -11]].forEach(([lx, lz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.6, 0.24), lampWood);
+      post.position.set(lx, 1.3, lz);
+      worldGroup.add(post);
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), lampGlow);
+      bulb.position.set(lx, 2.7, lz);
+      worldGroup.add(bulb);
+    });
+
+    // 2. 모래 강둑 + 반짝이는 강 (x = -24 .. -17) + 아치형 원목 다리 (z = 0)
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xd6b88a, roughness: 0.92 });
+    [-24.4, -16.6].forEach((sx) => {
+      const bank = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.16, 84), sandMat);
+      bank.position.set(sx, 0.08, 0);
+      worldGroup.add(bank);
+    });
     const river = new THREE.Mesh(
       new THREE.BoxGeometry(7, 0.14, 84),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.25, roughness: 0.2 })
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.28, roughness: 0.18 })
     );
     river.position.set(-20.5, 0.03, 0);
     worldGroup.add(river);
-    // 강 충돌 (다리 z = -2.4 .. 2.4 제외하고 양옆 차단)
+    for (let wi = -32; wi <= 32; wi += 8) {
+      const wave = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.03, 2.8), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55 }));
+      wave.position.set(-20.5 + ((wi % 16 === 0) ? 1.2 : -1.2), 0.12, wi);
+      worldGroup.add(wave);
+    }
     addCollider(-20.5, -23.2, 6.4, 41.6);
     addCollider(-20.5, 23.2, 6.4, 41.6);
 
-    const bridge = new THREE.Mesh(
-      new THREE.BoxGeometry(8.6, 0.26, 4.6),
-      new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.82 })
-    );
-    bridge.position.set(-20.5, 0.16, 0);
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.28, 4.6), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.82 }));
+    bridge.position.set(-20.5, 0.22, 0);
     worldGroup.add(bridge);
     [-2.1, 2.1].forEach((bz) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.55, 0.22), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }));
-      rail.position.set(-20.5, 0.55, bz);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.55, 0.22), lampWood);
+      rail.position.set(-20.5, 0.62, bz);
       worldGroup.add(rail);
+      [-4.1, 4.1].forEach((px) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.15, 0.34), lampWood);
+        post.position.set(-20.5 + px, 0.72, bz);
+        worldGroup.add(post);
+        const lan = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), lampGlow);
+        lan.position.set(-20.5 + px, 1.38, bz);
+        worldGroup.add(lan);
+      });
     });
 
-    // 3. 중앙 벙커 해치 / 엘리베이터 (0, 0)
-    const hatchPad = new THREE.Mesh(
-      new THREE.BoxGeometry(4.4, 0.22, 4.4),
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 })
-    );
-    hatchPad.position.set(0, 0.11, 0);
-    worldGroup.add(hatchPad);
-    const hatchDoor = new THREE.Mesh(
-      new THREE.BoxGeometry(2.8, 0.18, 2.8),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.45, roughness: 0.35 })
-    );
-    hatchDoor.position.set(0, 0.28, 0);
-    worldGroup.add(hatchDoor);
+    // 3. 중앙 벙커 해치 / 엘리베이터 (0, 0) - 8각 콘크리트 칼라 + 경고등 4기 + 강철 양문 + 제어 터미널
+    const hatchCollar = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 }));
+    hatchCollar.position.set(0, 0.14, 0);
+    worldGroup.add(hatchCollar);
+    const hatchTrim = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 3.4), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 }));
+    hatchTrim.position.set(0, 0.28, 0);
+    worldGroup.add(hatchTrim);
+    const hatchDoorL = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.18, 2.9), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 }));
+    hatchDoorL.position.set(-0.75, 0.35, 0);
+    worldGroup.add(hatchDoorL);
+    const hatchDoorR = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.18, 2.9), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 }));
+    hatchDoorR.position.set(0.75, 0.35, 0);
+    worldGroup.add(hatchDoorR);
+    [[-1.85, -1.85], [1.85, -1.85], [-1.85, 1.85], [1.85, 1.85]].forEach(([bx, bz], bi) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.24), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      post.position.set(bx, 0.36, bz);
+      worldGroup.add(post);
+      const bcn = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.26), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.9 }));
+      bcn.position.set(bx, 0.82, bz);
+      worldGroup.add(bcn);
+      ambientAnimators.push({ type: 'beacon', mesh: bcn, phase: bi * 0.8 });
+    });
     const hatchSign = makeSprite('⬇️ 지하 B1F 벙커 해치 [E]', '#fde047', 'rgba(15,23,42,0.92)', 4.2);
-    hatchSign.position.set(0, 2.35, 0);
+    hatchSign.position.set(0, 2.55, 0);
     worldGroup.add(hatchSign);
-    addCollider(0, 0, 2.4, 2.4);
-    interactables.push({ id: 'surface_hatch', type: 'hatch', x: 0, z: 0, radius: 3.6, label: '⬇️ 지하 B1F 벙커로 내려가기' });
+    addCollider(0, 0, 3.2, 3.2);
+    interactables.push({ id: 'surface_hatch', type: 'hatch', x: 0, z: 0, radius: 4.0, label: '⬇️ 지하 B1F 벙커로 내려가기' });
 
-    // 4. 언덕 위 천문대 돔 (-22, -24) + NPC @minjun_325_
-    const hill = new THREE.Mesh(new THREE.BoxGeometry(9.5, 1.4, 9.5), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 }));
-    hill.position.set(-22, 0.7, -24);
-    worldGroup.add(hill);
-    const obsBase = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.3, 2.2, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 }));
-    obsBase.position.set(-22, 2.5, -24);
+    // 4. 3단 테라스 언덕 위 천문대 돔 (-22, -24) + 계단 + 회전 돔 + NPC @minjun_325_
+    const hillColors = [0x15803d, 0x16a34a, 0x22c55e];
+    [[11.2, 0.7, 11.2, 0.35], [8.8, 0.7, 8.8, 1.05], [6.4, 0.6, 6.4, 1.7]].forEach(([w, h, d, y], hi) => {
+      const tier = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: hillColors[hi], roughness: 0.9 }));
+      tier.position.set(-22, y, -24);
+      worldGroup.add(tier);
+    });
+    for (let si = 0; si < 4; si++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.36, 0.7), lampWood);
+      step.position.set(-22, 0.25 + si * 0.45, -18.2 - si * 0.68);
+      worldGroup.add(step);
+    }
+    const obsBase = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, 2.4, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 }));
+    obsBase.position.set(-22, 3.2, -24);
     worldGroup.add(obsBase);
-    const obsDome = new THREE.Mesh(new THREE.SphereGeometry(2.15, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 }));
-    obsDome.position.set(-22, 3.6, -24);
-    worldGroup.add(obsDome);
-    const obsScope = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.75 }));
+    const obsWin = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.8 }));
+    obsWin.position.set(-22, 3.2, -21.75);
+    worldGroup.add(obsWin);
+    const obsTurret = new THREE.Group();
+    obsTurret.position.set(-22, 4.4, -24);
+    const obsDome = new THREE.Mesh(new THREE.SphereGeometry(2.25, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 }));
+    obsTurret.add(obsDome);
+    const obsSlit = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.5, 2.2), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    obsSlit.position.set(1.05, 0.9, 0);
+    obsTurret.add(obsSlit);
+    const obsScope = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.75 }));
     obsScope.rotation.z = -0.65;
-    obsScope.position.set(-20.4, 4.4, -24);
-    worldGroup.add(obsScope);
+    obsScope.position.set(1.55, 1.25, 0);
+    obsTurret.add(obsScope);
+    worldGroup.add(obsTurret);
+    ambientAnimators.push({ type: 'obsTurret', mesh: obsTurret });
     const obsLbl = makeSprite('🔭 천문대 돔', '#7dd3fc', 'rgba(15,23,42,0.88)', 3.6);
-    obsLbl.position.set(-22, 6.2, -24);
+    obsLbl.position.set(-22, 7.2, -24);
     worldGroup.add(obsLbl);
-    addCollider(-22, -24, 9.2, 9.2);
+    addCollider(-22, -24, 10.2, 10.2);
 
     const npcObs = makeVoxelPerson('@minjun_325_', 'civil', { role: '천문대장', tag: '@minjun_325_' });
     npcObs.position.set(-15.5, 0, -21);
@@ -232,76 +317,206 @@ export function createExploreController(ctx) {
     worldGroup.add(npcObs);
     interactables.push({ id: 'npc_obs', type: 'npc', x: -15.5, z: -21, radius: 3.1, label: '💬 @minjun_325_와 대화', data: { mesh: npcObs, handle: '@minjun_325_', facility: '천문대' } });
 
-    // 5. 대형냉각탑 (-6, -28)
-    [-9.2, -2.8].forEach((cx) => {
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 2.2, 5.2, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65 }));
-      tower.position.set(cx, 2.6, -28);
-      worldGroup.add(tower);
-      const steam = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.5), new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.78 }));
-      steam.position.set(cx, 6.1, -28);
-      worldGroup.add(steam);
+    // 5. 쌍둥이 대형냉각탑 (-6, -28) + 수조 + 상승 수증기 + NPC @se.ri.thy_
+    const ctBasin = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.35, 5.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+    ctBasin.position.set(-6, 0.175, -28);
+    worldGroup.add(ctBasin);
+    const ctWater = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.08, 4.6), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.3 }));
+    ctWater.position.set(-6, 0.36, -28);
+    worldGroup.add(ctWater);
+    [-9.2, -2.8].forEach((cx, ti) => {
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.3, 3.2, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65 }));
+      lower.position.set(cx, 1.9, -28);
+      worldGroup.add(lower);
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.5, 2.2, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.55 }));
+      upper.position.set(cx, 4.6, -28);
+      worldGroup.add(upper);
+      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.82, 0.45, 12), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 }));
+      stripe.position.set(cx, 5.45, -28);
+      worldGroup.add(stripe);
+      for (let si = 0; si < 3; si++) {
+        const puff = new THREE.Mesh(new THREE.BoxGeometry(1.3 - si * 0.15, 0.9, 1.3 - si * 0.15), new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.72 }));
+        puff.position.set(cx, 6.2 + si * 1.1, -28);
+        worldGroup.add(puff);
+        ambientAnimators.push({ type: 'steam', mesh: puff, baseX: cx, baseY: 6.0, span: 3.4, speed: 0.9, phase: ti * 1.5 + si * 1.1 });
+      }
     });
     const ctLbl = makeSprite('❄️ 대형냉각탑', '#bae6fd', 'rgba(15,23,42,0.88)', 3.6);
-    ctLbl.position.set(-6, 7.6, -28);
+    ctLbl.position.set(-6, 9.6, -28);
     worldGroup.add(ctLbl);
-    addCollider(-6, -28, 10.5, 4.6);
+    addCollider(-6, -28, 11.4, 5.4);
 
-    // 6. 강가 대농장 (-30, 10) & 양봉장 (-30, -10)
-    const farmSoil = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.12, 8.5), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.92 }));
-    farmSoil.position.set(-30, 0.06, 10);
+    const npcCool = makeVoxelPerson('@se.ri.thy_', 'civil', { role: '냉각탑 엔지니어', tag: '@se.ri.thy_' });
+    npcCool.position.set(-6, 0, -23.6);
+    npcCool.rotation.y = 0;
+    worldGroup.add(npcCool);
+    interactables.push({ id: 'npc_cool', type: 'npc', x: -6, z: -23.6, radius: 3.0, label: '💬 @se.ri.thy_와 대화', data: { mesh: npcCool, handle: '@se.ri.thy_', facility: '대형냉각탑' } });
+
+    // 6. 강가 대농장 (-30, 10) — 박공지붕 빨간 헛간 + 회전 풍차 + 트랙터 + 울타리 + NPC @jeongseoyong490
+    const farmSoil = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.14, 9.2), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.92 }));
+    farmSoil.position.set(-30, 0.07, 10);
     worldGroup.add(farmSoil);
     for (let r = -1; r <= 1; r++) {
-      const crop = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.65, 0.9), new THREE.MeshStandardMaterial({ color: r === 0 ? 0xfacc15 : 0x4ade80, roughness: 0.75 }));
-      crop.position.set(-30, 0.44, 10 + r * 2.2);
-      worldGroup.add(crop);
+      const cropCol = r === -1 ? 0x4ade80 : r === 0 ? 0xfacc15 : 0xf97316;
+      for (let c = -3; c <= 3; c++) {
+        const plant = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.62, 0.65), new THREE.MeshStandardMaterial({ color: cropCol, roughness: 0.78 }));
+        plant.position.set(-30 + c * 1.1, 0.42, 10 + r * 2.4);
+        worldGroup.add(plant);
+      }
     }
-    const barn = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 3.2), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.7 }));
-    barn.position.set(-33.5, 1.3, 14.5);
+    const barn = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.5, 3.4), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.7 }));
+    barn.position.set(-33.5, 1.25, 16.2);
     worldGroup.add(barn);
+    const barnRoof = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.6, 4), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.75 }));
+    barnRoof.rotation.y = Math.PI * 0.25;
+    barnRoof.position.set(-33.5, 3.3, 16.2);
+    worldGroup.add(barnRoof);
+    const barnDoor = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.6, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 }));
+    barnDoor.position.set(-33.5, 0.85, 14.48);
+    worldGroup.add(barnDoor);
+    // 회전 풍차
+    const wmTower = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.75 }));
+    wmTower.position.set(-26.5, 2.1, 16.2);
+    worldGroup.add(wmTower);
+    const wmBlades = new THREE.Group();
+    wmBlades.position.set(-26.5, 3.9, 15.5);
+    [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach((ang) => {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.85, 0.08), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
+      blade.position.set(Math.sin(ang) * 0.95, Math.cos(ang) * 0.95, 0);
+      blade.rotation.z = -ang;
+      wmBlades.add(blade);
+    });
+    worldGroup.add(wmBlades);
+    ambientAnimators.push({ type: 'windmill', mesh: wmBlades });
+    // 녹색 픽셀 트랙터
+    const trBody = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 2.0), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5 }));
+    trBody.position.set(-26.5, 0.75, 5.2);
+    worldGroup.add(trBody);
+    const trCab = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.9, 1.0), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 }));
+    trCab.position.set(-26.5, 1.6, 5.5);
+    worldGroup.add(trCab);
     const farmLbl = makeSprite('🌾 강가 대농장', '#fde047', 'rgba(20,83,45,0.9)', 3.6);
-    farmLbl.position.set(-30, 3.6, 10);
+    farmLbl.position.set(-30, 4.4, 12);
     worldGroup.add(farmLbl);
-    addCollider(-33.5, 14.5, 3.6, 3.4);
+    addCollider(-33.5, 16.2, 4.0, 3.6);
+    addCollider(-26.5, 16.2, 2.0, 2.0);
+    addCollider(-26.5, 5.2, 1.8, 2.2);
 
-    [-11.5, -8.5].forEach((hz) => {
-      const hive = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 1.1), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55 }));
-      hive.position.set(-30, 0.65, hz);
+    const npcFarmer = makeVoxelPerson('@jeongseoyong490', 'civil', { role: '농부', tag: '@jeongseoyong490' });
+    npcFarmer.position.set(-25.8, 0, 9.5);
+    npcFarmer.rotation.y = 1.2;
+    worldGroup.add(npcFarmer);
+    interactables.push({ id: 'npc_farmer', type: 'npc', x: -25.8, z: 9.5, radius: 3.0, label: '💬 @jeongseoyong490와 대화', data: { mesh: npcFarmer, handle: '@jeongseoyong490', facility: '농장' } });
+
+    // 꽃밭 양봉장 (-30, -10) + 날아다니는 꿀벌 4마리 + NPC @lji.an0925
+    [[-30, -11.5], [-30, -8.5], [-32, -11.5], [-32, -8.5]].forEach(([hx, hz]) => {
+      const hive = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.35, 1.05), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55 }));
+      hive.position.set(hx, 0.68, hz);
       worldGroup.add(hive);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.2, 1.2), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.6 }));
+      roof.position.set(hx, 1.42, hz);
+      worldGroup.add(roof);
     });
     const flowerColors = [0xf472b6, 0xfacc15, 0x38bdf8, 0xfb7185];
-    for (let fi = 0; fi < 10; fi++) {
-      const fl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.45), new THREE.MeshStandardMaterial({ color: flowerColors[fi % flowerColors.length] }));
-      fl.position.set(-27.5 - (fi % 3) * 1.4, 0.18, -12.5 + Math.floor(fi / 3) * 1.6);
+    for (let fi = 0; fi < 16; fi++) {
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.42), new THREE.MeshStandardMaterial({ color: flowerColors[fi % flowerColors.length] }));
+      fl.position.set(-27.2 - (fi % 4) * 1.35, 0.18, -13.2 + Math.floor(fi / 4) * 1.6);
       worldGroup.add(fl);
     }
+    for (let bi = 0; bi < 4; bi++) {
+      const bee = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.32), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      bee.position.set(-30, 1.8, -10);
+      worldGroup.add(bee);
+      ambientAnimators.push({ type: 'bee', mesh: bee, cx: -30, cz: -10, radius: 1.6 + bi * 0.4, speed: 2.2 + bi * 0.35, phase: bi * 1.5 });
+    }
     const apiLbl = makeSprite('🍯 꽃밭 양봉장', '#fde68a', 'rgba(120,53,15,0.9)', 3.4);
-    apiLbl.position.set(-30, 2.8, -10);
+    apiLbl.position.set(-30, 3.0, -10);
     worldGroup.add(apiLbl);
-    addCollider(-30, -10, 2.4, 4.4);
+    addCollider(-31, -10, 3.6, 4.4);
 
-    // 7. 건담 지상 발사대 구역 (24, -12) + NPC @is_this_gyu
-    const gPad = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.32, 8.2), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 }));
-    gPad.position.set(24, 0.16, -12);
+    const npcBee = makeVoxelPerson('@lji.an0925', 'civil', { role: '양봉업자', tag: '@lji.an0925' });
+    npcBee.position.set(-26.2, 0, -9.8);
+    npcBee.rotation.y = 1.4;
+    worldGroup.add(npcBee);
+    interactables.push({ id: 'npc_bee', type: 'npc', x: -26.2, z: -9.8, radius: 3.0, label: '💬 @lji.an0925와 대화', data: { mesh: npcBee, handle: '@lji.an0925', facility: '양봉장' } });
+
+    // 7. 고디테일 거대 RX-78 건담 지상 발사대 (24, -12) + 트러스 갠트리 + NPC @is_this_gyu
+    const gPad = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.34, 9.0), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+    gPad.position.set(24, 0.17, -12);
     worldGroup.add(gPad);
-    const gantry = new THREE.Mesh(new THREE.BoxGeometry(1.1, 7.2, 1.1), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
-    gantry.position.set(21.5, 3.6, -14.2);
-    worldGroup.add(gantry);
-    const gBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.8, 1.3), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
-    gBody.position.set(24, 2.6, -12);
-    worldGroup.add(gBody);
-    const gChest = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 1.4), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 }));
-    gChest.position.set(24, 3.2, -12);
-    worldGroup.add(gChest);
-    const gHead = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 1.0), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }));
-    gHead.position.set(24, 4.6, -12);
-    worldGroup.add(gHead);
-    const gVfin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, 0.2), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.4 }));
-    gVfin.position.set(24, 5.2, -11.6);
-    worldGroup.add(gVfin);
+    const gTrim = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.12, 9.2), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 }));
+    gTrim.position.set(24, 0.1, -12);
+    worldGroup.add(gTrim);
+    // 트러스 발사대 갠트리
+    [[21.0, -14.8], [27.0, -14.8]].forEach(([gx, gz]) => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.95, 8.2, 0.95), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65 }));
+      col.position.set(gx, 4.1, gz);
+      worldGroup.add(col);
+      const bcn = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.0 }));
+      bcn.position.set(gx, 8.4, gz);
+      worldGroup.add(bcn);
+    });
+    const topBridge = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.65, 1.4), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
+    topBridge.position.set(24, 7.8, -14.8);
+    worldGroup.add(topBridge);
+    // 풀 디테일 RX-78 건담 (9.2m)
+    const gWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 });
+    const gBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 });
+    const gRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42 });
+    const gGold = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35 });
+    const gGray = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.5 });
+    const gPinkSaber = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xec4899, emissiveIntensity: 1.3 });
+    [-0.9, 0.9].forEach((lx) => {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.5, 1.5), gRed);
+      foot.position.set(24 + lx, 0.6, -11.8); worldGroup.add(foot);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.4, 0.95), gWhite);
+      leg.position.set(24 + lx, 2.0, -12.0); worldGroup.add(leg);
+      const knee = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.55, 0.35), gGray);
+      knee.position.set(24 + lx, 2.2, -11.45); worldGroup.add(knee);
+    });
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.75, 1.4), gWhite);
+    skirt.position.set(24, 3.5, -12.0); worldGroup.add(skirt);
+    const waistV = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.25), gGold);
+    waistV.position.set(24, 3.5, -11.2); worldGroup.add(waistV);
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.65, 1.45), gBlue);
+    chest.position.set(24, 4.7, -12.0); worldGroup.add(chest);
+    const coreCockpit = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 1.55), gRed);
+    coreCockpit.position.set(24, 4.4, -11.95); worldGroup.add(coreCockpit);
+    [-0.75, 0.75].forEach((vx) => {
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.2), gGold);
+      vent.position.set(24 + vx, 4.95, -11.22); worldGroup.add(vent);
+    });
+    // 백팩 & 빔사벨 손잡이
+    const backpack = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.4, 0.75), gGray);
+    backpack.position.set(24, 4.85, -13.0); worldGroup.add(backpack);
+    // 좌우 팔 + 방패(좌) + 빔사벨(우)
+    [-1.75, 1.75].forEach((ax) => {
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 1.05), gWhite);
+      sh.position.set(24 + ax, 5.2, -12.0); worldGroup.add(sh);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.75, 0.8), gWhite);
+      arm.position.set(24 + ax, 3.9, -12.0); worldGroup.add(arm);
+    });
+    const shield = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.5, 1.45), gRed);
+    shield.position.set(24 - 2.28, 4.0, -11.8); worldGroup.add(shield);
+    const shieldCross = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.85, 0.85), gGold);
+    shieldCross.position.set(24 - 2.28, 4.0, -11.8); worldGroup.add(shieldCross);
+    const saber = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.8, 0.18), gPinkSaber);
+    saber.rotation.x = 0.55;
+    saber.position.set(24 + 1.8, 3.8, -10.5); worldGroup.add(saber);
+    // 건담 머리 + V-안테나 + 에메랄드 아이
+    const gHead = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 1.05), gWhite);
+    gHead.position.set(24, 6.1, -12.0); worldGroup.add(gHead);
+    const gCrest = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 1.1), gRed);
+    gCrest.position.set(24, 6.72, -12.0); worldGroup.add(gCrest);
+    const gEye = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.12), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+    gEye.position.set(24, 6.1, -11.45); worldGroup.add(gEye);
+    const gVfin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.28, 0.18), gGold);
+    gVfin.position.set(24, 6.6, -11.42); worldGroup.add(gVfin);
+
     const gLbl = makeSprite('🤖 건담 지상 발사대', '#93c5fd', 'rgba(15,23,42,0.9)', 3.8);
-    gLbl.position.set(24, 6.8, -12);
+    gLbl.position.set(24, 8.8, -12);
     worldGroup.add(gLbl);
-    addCollider(24, -12, 4.6, 4.6);
+    addCollider(24, -12, 5.2, 5.2);
 
     const npcGundam = makeVoxelPerson('@is_this_gyu', 'civil', { role: '격납고 정비관', tag: '@is_this_gyu' });
     npcGundam.position.set(18.5, 0, -9.5);
@@ -309,21 +524,28 @@ export function createExploreController(ctx) {
     worldGroup.add(npcGundam);
     interactables.push({ id: 'npc_gundam', type: 'npc', x: 18.5, z: -9.5, radius: 3.1, label: '💬 @is_this_gyu와 대화', data: { mesh: npcGundam, handle: '@is_this_gyu', facility: '건담 지상 발사대' } });
 
-    // 8. 1F 픽셀 나무 숲 (가벼운 로우폴리 복셀 나무, 그림자 비활성)
+    // 8. 다단 픽셀 나무 숲 + 야생 바위 (로우폴리 복셀, 그림자 비활성)
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
+    const leafColors = [0x15803d, 0x16a34a, 0x22c55e];
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
     const treeCoords = [
       [12, 12], [18, 16], [28, 10], [32, 22], [14, -24], [28, -28],
-      [-10, 18], [-8, 28], [10, 28], [-34, -28], [-34, 28], [33, -2]
+      [-10, 18], [-8, 28], [10, 28], [-34, -28], [-34, 28], [33, -2], [22, 25], [-14, -32]
     ];
-    treeCoords.forEach(([tx, tz]) => {
+    treeCoords.forEach(([tx, tz], ti) => {
       const tr = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.8, 0.65), trunkMat);
-      tr.position.set(tx, 0.9, tz);
-      worldGroup.add(tr);
-      const lf = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.3, 2.3), leafMat);
-      lf.position.set(tx, 2.8, tz);
-      worldGroup.add(lf);
+      tr.position.set(tx, 0.9, tz); worldGroup.add(tr);
+      const lMat = new THREE.MeshStandardMaterial({ color: leafColors[ti % leafColors.length], roughness: 0.85 });
+      const lf1 = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.4, 2.5), lMat);
+      lf1.position.set(tx, 2.3, tz); worldGroup.add(lf1);
+      const lf2 = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.1, 1.7), lMat);
+      lf2.position.set(tx, 3.45, tz); worldGroup.add(lf2);
       addCollider(tx, tz, 1.3, 1.3);
+    });
+    [[9, 6], [-11, 12], [16, -2], [-27, -20]].forEach(([rx, rz]) => {
+      const rock = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.95), rockMat);
+      rock.position.set(rx, 0.32, rz);
+      worldGroup.add(rock);
     });
 
     // 9. 지상 1F 귀여운 고양이 (즉시 쓰다듬기 테스트/체험 가능)
@@ -475,12 +697,18 @@ export function createExploreController(ctx) {
     const doorZ = -hd + 0.55;
     const doorGroup = new THREE.Group();
     doorGroup.position.set(doorX, 0, doorZ);
-    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.2, 0.35), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.4 }));
-    doorFrame.position.y = 1.6;
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.3, 0.35), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.45, roughness: 0.45 }));
+    doorFrame.position.y = 1.65;
     doorGroup.add(doorFrame);
-    const doorSlab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 }));
-    doorSlab.position.y = 1.45;
+    const doorSlab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.9, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.35 }));
+    doorSlab.position.y = 1.48;
     doorGroup.add(doorSlab);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 14), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 }));
+    wheel.position.set(0.55, 1.25, 0.25);
+    doorGroup.add(wheel);
+    const lockStrip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.46), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    lockStrip.position.set(0, 2.55, 0.04);
+    doorGroup.add(lockStrip);
     const slit = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.46), new THREE.MeshBasicMaterial({ color: 0x020617 }));
     slit.position.set(0, 1.85, 0.04);
     doorGroup.add(slit);
@@ -883,6 +1111,30 @@ export function createExploreController(ctx) {
       } else {
         b2fEyesGroup.visible = false;
         b2fEyesUntil = 0;
+      }
+    }
+
+    // 8. 1F 대평원 환경 애니메이션 (구름, 수증기, 풍차, 천문대 돔, 꿀벌, 경고등)
+    for (let i = 0; i < ambientAnimators.length; i++) {
+      const a = ambientAnimators[i];
+      if (!a || !a.mesh) continue;
+      if (a.type === 'cloud') {
+        a.mesh.position.x = ((a.baseX + t * a.speed + 44) % 88) - 44;
+      } else if (a.type === 'steam') {
+        const k = (t * a.speed + a.phase) % 1;
+        a.mesh.position.y = a.baseY + k * a.span;
+        a.mesh.position.x = a.baseX + Math.sin(t * 2 + a.phase) * 0.25;
+        a.mesh.scale.setScalar(0.85 + k * 0.65);
+        a.mesh.material.opacity = 0.75 * (1 - k * 0.85);
+      } else if (a.type === 'windmill') {
+        a.mesh.rotation.z = t * 1.4;
+      } else if (a.type === 'obsTurret') {
+        a.mesh.rotation.y = Math.sin(t * 0.45) * 0.75;
+      } else if (a.type === 'bee') {
+        const ang = t * a.speed + a.phase;
+        a.mesh.position.set(a.cx + Math.cos(ang) * a.radius, 1.65 + Math.sin(t * 4 + a.phase) * 0.3, a.cz + Math.sin(ang) * a.radius);
+      } else if (a.type === 'beacon' && a.mesh.material) {
+        a.mesh.material.emissiveIntensity = 0.4 + 0.9 * (0.5 + 0.5 * Math.sin(t * 4 + a.phase));
       }
     }
   }
