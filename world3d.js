@@ -104,7 +104,7 @@ async function bootWorld3D() {
       ({ OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm'));
     }
     try {
-      ({ createExploreController } = await import('./explore3d.js?v=20261217_v30'));
+      ({ createExploreController } = await import('./explore3d.js?v=20261217_v31'));
     } catch (e) {
       console.warn('explore3d.js load skipped:', e);
     }
@@ -228,6 +228,11 @@ renderer.domElement.style.zIndex = '1';
         } else if (type === 'alert') {
           beep(880, 0, 0.11, 'square', 0.07);
           beep(640, 0.12, 0.14, 'square', 0.07);
+        } else if (type === 'jump') {
+          beep(320, 0, 0.09, 'triangle', 0.07, 620);
+        } else if (type === 'sonar') {
+          beep(1320, 0, 0.52, 'sine', 0.09, 1260);
+          beep(1320, 0.28, 0.42, 'sine', 0.045, 1260);
         }
       } catch {}
     }
@@ -5597,6 +5602,25 @@ let damageEffects = []; let gymAnimators = [];
     }
 
     function jumpWorld3DZone(zoneId) {
+      if (zoneId === 'surface' || zoneId === 'sonar_b3f') {
+        if (exploreCtrl) {
+          exploreCtrl.jumpToZone(zoneId);
+          return true;
+        }
+      }
+      if (exploreCtrl && exploreCtrl.isActive()) {
+        if (!zoneId || zoneId === 'overview') {
+          exploreCtrl.exitWalkMode();
+          playSfx('enter');
+          return true;
+        }
+        const stWalk = getState();
+        const zWalk = (ZONES_BY_MODE[stWalk.mode] || []).find((z) => z.id === zoneId);
+        if (zWalk && (stWalk.members || 0) >= (zWalk.req || 0)) {
+          exploreCtrl.jumpToZone(zoneId);
+          return true;
+        }
+      }
       if (!zoneId || zoneId === 'overview') {
         exitInterior();
         playSfx('enter');
@@ -5903,6 +5927,7 @@ let damageEffects = []; let gymAnimators = [];
         showSpeechBubble: (mesh, text, _col, yOffset) => showResidentSpeechBubble(mesh, text, yOffset || 2.85),
         playSfx, buildInterior, rebuildScene,
         resetCam, ZONES_BY_MODE, getHandle, getSlotLabel, isApproved,
+        getZoneItems, clusterRoster, FACILITY_REGISTRY,
         getWalkers: () => walkers, getGymAnimators: () => gymAnimators
       });
       window.exploreWorld3D = exploreCtrl;

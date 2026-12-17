@@ -6,35 +6,59 @@ export function createExploreController(ctx) {
     ambientLight, sun, rim, getState, makeVoxelPerson, makeVoxelCat,
     makeSprite, showSpeechBubble, playSfx, buildInterior, rebuildScene,
     resetCam, ZONES_BY_MODE, getHandle, getSlotLabel, isApproved,
-    getWalkers, getGymAnimators
+    getWalkers, getGymAnimators, getZoneItems, clusterRoster, FACILITY_REGISTRY
   } = ctx;
 
   let active = false;
-  let floor = 'surface'; // 'surface' | 'b1f'
+  let floor = 'surface'; // 'surface' | 'b1f' | 'c0' | 'c2' | 'c3' | 'c4' | 'c5' | 'sonar_b3f'
   let photoMode = false;
   let nickname = sessionStorage.getItem('pw_walk_nick') || '@방문자';
 
   let player = null;
-  let yaw = Math.PI; // facing -Z initially
+  let yaw = 0;
   let pitch = 0.34;
   let vy = 0;
   let grounded = true;
   let walkPhase = 0;
+  let velX = 0;
+  let velZ = 0;
 
   let colliders = [];
   let interactables = [];
   let heartParticles = [];
   let ambientAnimators = [];
+  let emojiPopups = [];
+  let neonTrails = [];
+  let sonarWaves = [];
   let mapBounds = { minX: -39, maxX: 39, minZ: -39, maxZ: 39 };
   let nearestInteract = null;
 
+  // Zone Buffs & Vehicle State
+  let gymZones = [];
+  let rollerZones = [];
+  let gymBuffEnd = 0;
+  let gymLastTriggerAt = 0;
+  let rollerGraceEnd = 0;
+  let rollerActive = false;
+  let lastTrailAt = 0;
+  let jeepMounted = false;
+  let jeepMesh = null;
+
+  // Emotes
+  let emoteState = null; // { type: 'wave' | 'dance', endAt }
+  const EMOJI_LIST = ['🔥', '❤️', '🫡', '🐱'];
+  let emojiCycleIdx = 0;
+
+  // B1F Reactor & B2F Blast Door
   let reactorAlertEnd = 0;
   let reactorAlertLight = null;
   let savedLighting = null;
-
   let b2fEyesGroup = null;
   let b2fEyesUntil = 0;
   let b2fDoorMesh = null;
+
+  // Sonar Observatory Light
+  let sonarPulseLight = null;
 
   const keys = { w: false, a: false, s: false, d: false };
   let joyX = 0;
@@ -45,8 +69,7 @@ export function createExploreController(ctx) {
   let camLastY = 0;
   let toastTimer = null;
 
-  const AVATAR_RADIUS = 0.48;
-  const MOVE_SPEED = 7.4;
+  const BASE_MOVE_SPEED = 7.4;
 
   const $ = (id) => document.getElementById(id);
 
@@ -60,9 +83,23 @@ export function createExploreController(ctx) {
     const el = $('walkToastBanner');
     if (!el) return;
     el.textContent = msg;
-    el.style.background = variant === 'alert' ? 'rgba(153,27,27,0.95)' : 'rgba(15,23,42,0.94)';
-    el.style.borderColor = variant === 'alert' ? '#f87171' : '#38bdf8';
-    el.style.color = variant === 'alert' ? '#fef2f2' : '#e0f2fe';
+    if (variant === 'alert') {
+      el.style.background = 'rgba(153,27,27,0.95)';
+      el.style.borderColor = '#f87171';
+      el.style.color = '#fef2f2';
+    } else if (variant === 'sonar') {
+      el.style.background = 'rgba(8,51,68,0.95)';
+      el.style.borderColor = '#22d3ee';
+      el.style.color = '#cffafe';
+    } else if (variant === 'buff') {
+      el.style.background = 'rgba(113,63,18,0.95)';
+      el.style.borderColor = '#facc15';
+      el.style.color = '#fef08a';
+    } else {
+      el.style.background = 'rgba(15,23,42,0.94)';
+      el.style.borderColor = '#38bdf8';
+      el.style.color = '#e0f2fe';
+    }
     el.classList.remove('hidden');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
@@ -80,10 +117,17 @@ export function createExploreController(ctx) {
     interactables = [];
     heartParticles = [];
     ambientAnimators = [];
+    emojiPopups = [];
+    neonTrails = [];
+    sonarWaves = [];
+    gymZones = [];
+    rollerZones = [];
     nearestInteract = null;
     reactorAlertLight = null;
     b2fEyesGroup = null;
     b2fDoorMesh = null;
+    sonarPulseLight = null;
+    jeepMesh = null;
   }
 
   function addCollider(cx, cz, w, d) {
@@ -95,6 +139,176 @@ export function createExploreController(ctx) {
     });
   }
 
+  // 지상 1F 대평원 지형 높이 계산 (계단, 언덕, 다리, 발사대 위에서 캐릭터 발바닥 정확히 접지)
+  function getSurfaceHeight(x, z) {
+    if (floor !== 'surface') return 0;
+
+    // 1. 중앙 벙커 해치 외곽 계단/단상
+    if (Math.abs(x) <= 3.3 && Math.abs(z) <= 3.3) {
+      return 0.28;
+    }
+
+    // 2. 원목 강 다리 (x = -24.8 .. -16.2, z = -2.3 .. 2.3)
+    if (x >= -24.8 && x <= -16.2 && z >= -2.3 && z <= 2.3) {
+      const dx = Math.abs(x + 20.5);
+      if (dx > 3.6) return Math.max(0.05, 0.36 * (1 - (dx - 3.6) / 0.85));
+      return 0.36;
+    }
+
+    // 3. 천문대 3단 테라스 언덕 + 전면 나무 계단 (-22, -24)
+    if (x >= -23.4 && x <= -20.6 && z >= -18.5 && z <= -15.6) {
+      // 앞쪽 계단 슬로프 (z: -15.6 -> -18.5 에서 높이 0 -> 2.0)
+      const prog = Math.max(0, Math.min(1, (-15.6 - z) / 2.9));
+      return prog * 2.0;
+    }
+    const hdx = Math.abs(x + 22);
+    const hdz = Math.abs(z + 24);
+    if (hdx <= 3.2 && hdz <= 3.2) return 2.0;
+    if (hdx <= 4.4 && hdz <= 4.4) return 1.4;
+    if (hdx <= 5.6 && hdz <= 5.6) return 0.7;
+
+    // 4. 대형냉각탑 수조 기단
+    if (x >= -11.7 && x <= -0.3 && z >= -30.7 && z <= -25.3) return 0.35;
+
+    // 5. 건담 발사대 콘크리트 패드 (24, -12, 9x9)
+    if (x >= 19.5 && x <= 28.5 && z >= -16.5 && z <= -7.5) return 0.34;
+
+    return 0;
+  }
+
+  function makeFollowPowerSign(scaleW = 5.4) {
+    const cfg = (typeof window !== 'undefined' && window.FOLLOW_POWER_CONFIG) || {
+      current: 83,
+      target: 100,
+      dDayLabel: 'D-17',
+      nextUnlockTitle: 'B2F 봉인 셔터 개방 + 지상 다리·철도 확장'
+    };
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 148;
+    const g = c.getContext('2d');
+    g.fillStyle = '#091120';
+    g.fillRect(0, 0, 512, 148);
+    g.strokeStyle = '#facc15';
+    g.lineWidth = 6;
+    g.strokeRect(4, 4, 504, 140);
+    g.fillStyle = '#fde047';
+    g.font = 'bold 26px sans-serif';
+    g.textAlign = 'center';
+    g.fillText(`⚡ 팔로우 전력선 · ${cfg.current} / ${cfg.target} (${cfg.dDayLabel})`, 256, 40);
+
+    // 게이지 바
+    const pct = cfg.target > 0 ? Math.min(1, Math.max(0, cfg.current / cfg.target)) : 0;
+    g.fillStyle = '#1e293b';
+    g.fillRect(36, 58, 440, 22);
+    g.fillStyle = '#10b981';
+    g.fillRect(36, 58, Math.round(440 * pct), 22);
+    g.strokeStyle = '#38bdf8';
+    g.lineWidth = 2;
+    g.strokeRect(36, 58, 440, 22);
+
+    g.fillStyle = '#a7f3d0';
+    g.font = 'bold 20px sans-serif';
+    g.fillText('팔로우 전력선으로 방에 불이 켜집니다', 256, 108);
+    g.fillStyle = '#bae6fd';
+    g.font = 'bold 17px sans-serif';
+    g.fillText(`🎯 ${String(cfg.nextUnlockTitle || '').slice(0, 34)}`, 256, 134);
+
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(scaleW, scaleW * (148 / 512), 1);
+    return sp;
+  }
+
+  function buildJeepModel() {
+    const jg = new THREE.Group();
+    const oliveMat = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.55, metalness: 0.2 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+    const bumperMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 });
+    const lightMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 2.35), oliveMat);
+    chassis.position.set(0, 0.42, 0);
+    jg.add(chassis);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.36, 0.85), oliveMat);
+    hood.position.set(0, 0.76, 0.68);
+    jg.add(hood);
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.18, 0.18), bumperMat);
+    bumper.position.set(0, 0.38, 1.22);
+    jg.add(bumper);
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.54, 0.08), glassMat);
+    windshield.position.set(0, 1.05, 0.34);
+    windshield.rotation.x = -0.22;
+    jg.add(windshield);
+    // 롤바
+    [-0.64, 0.64].forEach((rx) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.78, 0.1), darkMat);
+      post.position.set(rx, 1.02, -0.75);
+      jg.add(post);
+    });
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.1, 0.1), darkMat);
+    topBar.position.set(0, 1.4, -0.75);
+    jg.add(topBar);
+    // 전조등 & 후미등
+    [-0.46, 0.46].forEach((lx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.08), lightMat);
+      hl.position.set(lx, 0.68, 1.12);
+      jg.add(hl);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), tailMat);
+      tl.position.set(lx, 0.56, -1.18);
+      jg.add(tl);
+    });
+    // 바퀴 4개
+    const wheels = [];
+    [[-0.78, 0.72], [0.78, 0.72], [-0.78, -0.72], [0.78, -0.72]].forEach(([wx, wz]) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 10), darkMat);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(wx, 0.32, wz);
+      jg.add(w);
+      wheels.push(w);
+    });
+    jg.userData.wheels = wheels;
+    return jg;
+  }
+
+  function setJeepMounted(mounted) {
+    const canMount = mounted && floor === 'surface';
+    jeepMounted = canMount;
+    if (player) {
+      if (canMount) {
+        if (!jeepMesh) jeepMesh = buildJeepModel();
+        if (!jeepMesh.parent) player.add(jeepMesh);
+        player.userData.isRidingJeep = true;
+      } else {
+        if (jeepMesh && jeepMesh.parent) jeepMesh.parent.remove(jeepMesh);
+        player.userData.isRidingJeep = false;
+      }
+    }
+    const btn = $('btnWalkJeep');
+    if (btn) {
+      btn.classList.toggle('hidden', floor !== 'surface');
+      btn.textContent = jeepMounted ? '🚶 지프 하차' : '🚙 지프 탑승';
+      btn.style.borderColor = jeepMounted ? '#facc15' : '#34d399';
+      btn.style.color = jeepMounted ? '#fef08a' : '#a7f3d0';
+    }
+  }
+
+  function toggleJeep() {
+    if (!active) return false;
+    if (floor !== 'surface') {
+      showToast('🚙 지프는 지상 대평원에서만 탑승할 수 있습니다!', 'warn', 2200);
+      return false;
+    }
+    setJeepMounted(!jeepMounted);
+    playSfx(jeepMounted ? 'enter' : 'blip');
+    showToast(jeepMounted ? '🚙 지프 탑승 완료! 대평원을 질주해 보세요! (이속 1.9x)' : '🚶 지프에서 하차했습니다.', jeepMounted ? 'buff' : 'info', 2200);
+    window.trackPWEvent?.('jeep_toggle', { mounted: jeepMounted });
+    return jeepMounted;
+  }
+
   function spawnPlayer(x, z, faceYaw = Math.PI) {
     if (player && player.parent) player.parent.remove(player);
     player = makeVoxelPerson(nickname, 'civil', {
@@ -104,19 +318,29 @@ export function createExploreController(ctx) {
       accentColor: 0xfacc15,
       sporty: true
     });
-    player.position.set(x, 0, z);
+    const baseH = floor === 'surface' ? getSurfaceHeight(x, z) : 0;
+    player.position.set(x, baseH, z);
     player.rotation.y = faceYaw;
     worldGroup.add(player);
+
+    if (jeepMounted && floor === 'surface') {
+      setJeepMounted(true);
+    } else {
+      setJeepMounted(false);
+    }
+
     yaw = 0;
     vy = 0;
+    velX = 0;
+    velZ = 0;
     grounded = true;
     const dist = floor === 'surface' ? 8.2 : 6.6;
     camera.position.set(
       x + Math.sin(yaw) * Math.cos(pitch) * dist,
-      1.5 + Math.sin(pitch) * dist,
+      baseH + 1.5 + Math.sin(pitch) * dist,
       z + Math.cos(yaw) * Math.cos(pitch) * dist
     );
-    camera.lookAt(x, 1.35, z);
+    camera.lookAt(x, baseH + 1.35, z);
   }
 
   function makeGrassTexture() {
@@ -140,6 +364,31 @@ export function createExploreController(ctx) {
     return tex;
   }
 
+  function updateContextualHudButtons() {
+    const btnJeep = $('btnWalkJeep');
+    const btnSonar = $('btnSonarScan3D');
+    if (btnJeep) {
+      btnJeep.classList.toggle('hidden', floor !== 'surface' || !active);
+    }
+    if (btnSonar) {
+      const showSonar = floor === 'sonar_b3f' && !photoMode;
+      btnSonar.classList.toggle('hidden', !showSonar);
+      if (active) {
+        btnSonar.style.top = '68px';
+        btnSonar.style.right = '6px';
+        btnSonar.style.bottom = 'auto';
+        btnSonar.style.left = 'auto';
+        btnSonar.style.transform = 'none';
+      } else {
+        btnSonar.style.top = 'auto';
+        btnSonar.style.right = 'auto';
+        btnSonar.style.bottom = '42px';
+        btnSonar.style.left = '50%';
+        btnSonar.style.transform = 'translateX(-50%)';
+      }
+    }
+  }
+
   function buildSurfaceWorld(spawnAt = [0, 4.6]) {
     clearWorldGroup();
     floor = 'surface';
@@ -158,7 +407,7 @@ export function createExploreController(ctx) {
 
     mapBounds = { minX: -39, maxX: 39, minZ: -39, maxZ: 39 };
 
-    // 1. 84x84 로우폴리 픽셀 초원 지반 + 외곽 울타리 말뚝
+    // 1. 84x84 로우폴리 픽셀 초원 지반
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(84, 84),
       new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 0.92 })
@@ -166,6 +415,20 @@ export function createExploreController(ctx) {
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = false;
     worldGroup.add(ground);
+
+    // 3D 팔로우 전력선 전광판 (광장 우측 전방)
+    const pBoardGroup = new THREE.Group();
+    pBoardGroup.position.set(7.6, 0, -2.5);
+    const pPole1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2, 0.22), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    pPole1.position.set(-1.6, 1.1, 0);
+    const pPole2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2, 0.22), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    pPole2.position.set(1.6, 1.1, 0);
+    pBoardGroup.add(pPole1, pPole2);
+    const pSprite = makeFollowPowerSign(5.4);
+    pSprite.position.set(0, 2.65, 0);
+    pBoardGroup.add(pSprite);
+    worldGroup.add(pBoardGroup);
+    addCollider(7.6, -2.5, 3.6, 0.8);
 
     // 구름 6개 (하늘 위 천천히 부유)
     const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 });
@@ -191,16 +454,16 @@ export function createExploreController(ctx) {
       m.rotation.y = Math.atan2(dx, dz);
       worldGroup.add(m);
     };
-    makePath(0, 0, -24, 0, 2.6);     // 중앙 -> 강 다리
-    makePath(-24, 0, -30, 8, 2.2);   // 다리 -> 대농장
-    makePath(-24, 0, -30, -9, 2.2);  // 다리 -> 양봉장
-    makePath(0, 0, -16, -21, 2.4);   // 중앙 -> 천문대
-    makePath(0, 0, -6, -24, 2.2);    // 중앙 -> 냉각탑
-    makePath(0, 0, 20, -10, 2.5);    // 중앙 -> 건담 발사대
+    makePath(0, 0, -24, 0, 2.6);
+    makePath(-24, 0, -30, 8, 2.2);
+    makePath(-24, 0, -30, -9, 2.2);
+    makePath(0, 0, -21, -16, 2.4);
+    makePath(0, 0, -6, -24, 2.2);
+    makePath(0, 0, 20, -10, 2.5);
 
     const lampWood = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.85 });
     const lampGlow = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.1 });
-    [[-6, 1.8], [-14, 1.8], [8, -2.5], [15, -6.5], [-8, -11]].forEach(([lx, lz]) => {
+    [[-6, 1.8], [-14, 1.8], [8, 1.6], [15, -6.5], [-8, -11]].forEach(([lx, lz]) => {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.6, 0.24), lampWood);
       post.position.set(lx, 1.3, lz);
       worldGroup.add(post);
@@ -247,7 +510,7 @@ export function createExploreController(ctx) {
       });
     });
 
-    // 3. 중앙 벙커 해치 / 엘리베이터 (0, 0) - 8각 콘크리트 칼라 + 경고등 4기 + 강철 양문 + 제어 터미널
+    // 3. 중앙 벙커 해치 / 엘리베이터 (0, 0)
     const hatchCollar = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 }));
     hatchCollar.position.set(0, 0.14, 0);
     worldGroup.add(hatchCollar);
@@ -272,19 +535,19 @@ export function createExploreController(ctx) {
     const hatchSign = makeSprite('⬇️ 지하 B1F 벙커 해치 [E]', '#fde047', 'rgba(15,23,42,0.92)', 4.2);
     hatchSign.position.set(0, 2.55, 0);
     worldGroup.add(hatchSign);
-    addCollider(0, 0, 3.2, 3.2);
-    interactables.push({ id: 'surface_hatch', type: 'hatch', x: 0, z: 0, radius: 4.0, label: '⬇️ 지하 B1F 벙커로 내려가기' });
+    addCollider(0, 0, 2.6, 2.6);
+    interactables.push({ id: 'surface_hatch', type: 'hatch', x: 0, z: 0, radius: 4.2, label: '⬇️ 지하 B1F 벙커로 내려가기' });
 
-    // 4. 3단 테라스 언덕 위 천문대 돔 (-22, -24) + 계단 + 회전 돔 + NPC @minjun_325_
+    // 4. 3단 테라스 언덕 위 천문대 돔 (-22, -24) + 걸어 올라갈 수 있는 계단!
     const hillColors = [0x15803d, 0x16a34a, 0x22c55e];
     [[11.2, 0.7, 11.2, 0.35], [8.8, 0.7, 8.8, 1.05], [6.4, 0.6, 6.4, 1.7]].forEach(([w, h, d, y], hi) => {
       const tier = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: hillColors[hi], roughness: 0.9 }));
       tier.position.set(-22, y, -24);
       worldGroup.add(tier);
     });
-    for (let si = 0; si < 4; si++) {
-      const step = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.36, 0.7), lampWood);
-      step.position.set(-22, 0.25 + si * 0.45, -18.2 - si * 0.68);
+    for (let si = 0; si < 5; si++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.38, 0.72), lampWood);
+      step.position.set(-22, 0.22 + si * 0.42, -16.0 - si * 0.62);
       worldGroup.add(step);
     }
     const obsBase = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, 2.4, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 }));
@@ -306,10 +569,11 @@ export function createExploreController(ctx) {
     obsTurret.add(obsScope);
     worldGroup.add(obsTurret);
     ambientAnimators.push({ type: 'obsTurret', mesh: obsTurret });
-    const obsLbl = makeSprite('🔭 천문대 돔', '#7dd3fc', 'rgba(15,23,42,0.88)', 3.6);
+    const obsLbl = makeSprite('🔭 천문대 돔 (@minjun_325_)', '#7dd3fc', 'rgba(15,23,42,0.88)', 4.2);
     obsLbl.position.set(-22, 7.2, -24);
     worldGroup.add(obsLbl);
-    addCollider(-22, -24, 10.2, 10.2);
+    // 건물 본체에만 충돌 적용 -> 언덕 테라스/계단은 직접 밟고 올라갈 수 있음!
+    addCollider(-22, -24, 4.5, 4.5);
 
     const npcObs = makeVoxelPerson('@minjun_325_', 'civil', { role: '천문대장', tag: '@minjun_325_' });
     npcObs.position.set(-15.5, 0, -21);
@@ -317,7 +581,7 @@ export function createExploreController(ctx) {
     worldGroup.add(npcObs);
     interactables.push({ id: 'npc_obs', type: 'npc', x: -15.5, z: -21, radius: 3.1, label: '💬 @minjun_325_와 대화', data: { mesh: npcObs, handle: '@minjun_325_', facility: '천문대' } });
 
-    // 5. 쌍둥이 대형냉각탑 (-6, -28) + 수조 + 상승 수증기 + NPC @se.ri.thy_
+    // 5. 쌍둥이 대형냉각탑 (-6, -28)
     const ctBasin = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.35, 5.4), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
     ctBasin.position.set(-6, 0.175, -28);
     worldGroup.add(ctBasin);
@@ -341,10 +605,11 @@ export function createExploreController(ctx) {
         ambientAnimators.push({ type: 'steam', mesh: puff, baseX: cx, baseY: 6.0, span: 3.4, speed: 0.9, phase: ti * 1.5 + si * 1.1 });
       }
     });
-    const ctLbl = makeSprite('❄️ 대형냉각탑', '#bae6fd', 'rgba(15,23,42,0.88)', 3.6);
+    const ctLbl = makeSprite('❄️ 대형냉각탑 (@se.ri.thy_)', '#bae6fd', 'rgba(15,23,42,0.88)', 4.2);
     ctLbl.position.set(-6, 9.6, -28);
     worldGroup.add(ctLbl);
-    addCollider(-6, -28, 11.4, 5.4);
+    addCollider(-9.2, -28, 3.8, 3.8);
+    addCollider(-2.8, -28, 3.8, 3.8);
 
     const npcCool = makeVoxelPerson('@se.ri.thy_', 'civil', { role: '냉각탑 엔지니어', tag: '@se.ri.thy_' });
     npcCool.position.set(-6, 0, -23.6);
@@ -352,7 +617,7 @@ export function createExploreController(ctx) {
     worldGroup.add(npcCool);
     interactables.push({ id: 'npc_cool', type: 'npc', x: -6, z: -23.6, radius: 3.0, label: '💬 @se.ri.thy_와 대화', data: { mesh: npcCool, handle: '@se.ri.thy_', facility: '대형냉각탑' } });
 
-    // 6. 강가 대농장 (-30, 10) — 박공지붕 빨간 헛간 + 회전 풍차 + 트랙터 + 울타리 + NPC @jeongseoyong490
+    // 6. 강가 대농장 (-30, 10) & 꽃밭 양봉장 (-30, -10)
     const farmSoil = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.14, 9.2), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.92 }));
     farmSoil.position.set(-30, 0.07, 10);
     worldGroup.add(farmSoil);
@@ -374,7 +639,6 @@ export function createExploreController(ctx) {
     const barnDoor = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.6, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 }));
     barnDoor.position.set(-33.5, 0.85, 14.48);
     worldGroup.add(barnDoor);
-    // 회전 풍차
     const wmTower = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.75 }));
     wmTower.position.set(-26.5, 2.1, 16.2);
     worldGroup.add(wmTower);
@@ -388,14 +652,13 @@ export function createExploreController(ctx) {
     });
     worldGroup.add(wmBlades);
     ambientAnimators.push({ type: 'windmill', mesh: wmBlades });
-    // 녹색 픽셀 트랙터
     const trBody = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 2.0), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5 }));
     trBody.position.set(-26.5, 0.75, 5.2);
     worldGroup.add(trBody);
     const trCab = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.9, 1.0), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 }));
     trCab.position.set(-26.5, 1.6, 5.5);
     worldGroup.add(trCab);
-    const farmLbl = makeSprite('🌾 강가 대농장', '#fde047', 'rgba(20,83,45,0.9)', 3.6);
+    const farmLbl = makeSprite('🌾 강가 대농장 (@jeongseoyong490)', '#fde047', 'rgba(20,83,45,0.9)', 4.2);
     farmLbl.position.set(-30, 4.4, 12);
     worldGroup.add(farmLbl);
     addCollider(-33.5, 16.2, 4.0, 3.6);
@@ -408,7 +671,6 @@ export function createExploreController(ctx) {
     worldGroup.add(npcFarmer);
     interactables.push({ id: 'npc_farmer', type: 'npc', x: -25.8, z: 9.5, radius: 3.0, label: '💬 @jeongseoyong490와 대화', data: { mesh: npcFarmer, handle: '@jeongseoyong490', facility: '농장' } });
 
-    // 꽃밭 양봉장 (-30, -10) + 날아다니는 꿀벌 4마리 + NPC @lji.an0925
     [[-30, -11.5], [-30, -8.5], [-32, -11.5], [-32, -8.5]].forEach(([hx, hz]) => {
       const hive = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.35, 1.05), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55 }));
       hive.position.set(hx, 0.68, hz);
@@ -429,7 +691,7 @@ export function createExploreController(ctx) {
       worldGroup.add(bee);
       ambientAnimators.push({ type: 'bee', mesh: bee, cx: -30, cz: -10, radius: 1.6 + bi * 0.4, speed: 2.2 + bi * 0.35, phase: bi * 1.5 });
     }
-    const apiLbl = makeSprite('🍯 꽃밭 양봉장', '#fde68a', 'rgba(120,53,15,0.9)', 3.4);
+    const apiLbl = makeSprite('🍯 꽃밭 양봉장 (@lji.an0925)', '#fde68a', 'rgba(120,53,15,0.9)', 4.0);
     apiLbl.position.set(-30, 3.0, -10);
     worldGroup.add(apiLbl);
     addCollider(-31, -10, 3.6, 4.4);
@@ -440,14 +702,13 @@ export function createExploreController(ctx) {
     worldGroup.add(npcBee);
     interactables.push({ id: 'npc_bee', type: 'npc', x: -26.2, z: -9.8, radius: 3.0, label: '💬 @lji.an0925와 대화', data: { mesh: npcBee, handle: '@lji.an0925', facility: '양봉장' } });
 
-    // 7. 고디테일 거대 RX-78 건담 지상 발사대 (24, -12) + 트러스 갠트리 + NPC @is_this_gyu
+    // 7. 건담 지상 발사대 구역 (24, -12)
     const gPad = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.34, 9.0), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
     gPad.position.set(24, 0.17, -12);
     worldGroup.add(gPad);
     const gTrim = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.12, 9.2), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 }));
     gTrim.position.set(24, 0.1, -12);
     worldGroup.add(gTrim);
-    // 트러스 발사대 갠트리
     [[21.0, -14.8], [27.0, -14.8]].forEach(([gx, gz]) => {
       const col = new THREE.Mesh(new THREE.BoxGeometry(0.95, 8.2, 0.95), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65 }));
       col.position.set(gx, 4.1, gz);
@@ -459,7 +720,7 @@ export function createExploreController(ctx) {
     const topBridge = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.65, 1.4), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
     topBridge.position.set(24, 7.8, -14.8);
     worldGroup.add(topBridge);
-    // 풀 디테일 RX-78 건담 (9.2m)
+
     const gWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 });
     const gBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 });
     const gRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42 });
@@ -486,10 +747,8 @@ export function createExploreController(ctx) {
       const vent = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.2), gGold);
       vent.position.set(24 + vx, 4.95, -11.22); worldGroup.add(vent);
     });
-    // 백팩 & 빔사벨 손잡이
     const backpack = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.4, 0.75), gGray);
     backpack.position.set(24, 4.85, -13.0); worldGroup.add(backpack);
-    // 좌우 팔 + 방패(좌) + 빔사벨(우)
     [-1.75, 1.75].forEach((ax) => {
       const sh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 1.05), gWhite);
       sh.position.set(24 + ax, 5.2, -12.0); worldGroup.add(sh);
@@ -503,7 +762,6 @@ export function createExploreController(ctx) {
     const saber = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.8, 0.18), gPinkSaber);
     saber.rotation.x = 0.55;
     saber.position.set(24 + 1.8, 3.8, -10.5); worldGroup.add(saber);
-    // 건담 머리 + V-안테나 + 에메랄드 아이
     const gHead = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 1.05), gWhite);
     gHead.position.set(24, 6.1, -12.0); worldGroup.add(gHead);
     const gCrest = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 1.1), gRed);
@@ -513,10 +771,10 @@ export function createExploreController(ctx) {
     const gVfin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.28, 0.18), gGold);
     gVfin.position.set(24, 6.6, -11.42); worldGroup.add(gVfin);
 
-    const gLbl = makeSprite('🤖 건담 지상 발사대', '#93c5fd', 'rgba(15,23,42,0.9)', 3.8);
+    const gLbl = makeSprite('🤖 건담 지상 발사대 (@is_this_gyu)', '#93c5fd', 'rgba(15,23,42,0.9)', 4.2);
     gLbl.position.set(24, 8.8, -12);
     worldGroup.add(gLbl);
-    addCollider(24, -12, 5.2, 5.2);
+    addCollider(24, -12, 4.6, 4.6);
 
     const npcGundam = makeVoxelPerson('@is_this_gyu', 'civil', { role: '격납고 정비관', tag: '@is_this_gyu' });
     npcGundam.position.set(18.5, 0, -9.5);
@@ -524,7 +782,7 @@ export function createExploreController(ctx) {
     worldGroup.add(npcGundam);
     interactables.push({ id: 'npc_gundam', type: 'npc', x: 18.5, z: -9.5, radius: 3.1, label: '💬 @is_this_gyu와 대화', data: { mesh: npcGundam, handle: '@is_this_gyu', facility: '건담 지상 발사대' } });
 
-    // 8. 다단 픽셀 나무 숲 + 야생 바위 (로우폴리 복셀, 그림자 비활성)
+    // 8. 다단 픽셀 나무 숲 + 야생 바위
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
     const leafColors = [0x15803d, 0x16a34a, 0x22c55e];
     const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
@@ -548,7 +806,7 @@ export function createExploreController(ctx) {
       worldGroup.add(rock);
     });
 
-    // 9. 지상 1F 귀여운 고양이 (즉시 쓰다듬기 테스트/체험 가능)
+    // 9. 지상 1F 귀여운 고양이
     const surfCat = makeVoxelCat(0xf59e0b, 0xfbbf24);
     surfCat.scale.setScalar(1.35);
     surfCat.position.set(4.5, 0, 3.8);
@@ -559,49 +817,222 @@ export function createExploreController(ctx) {
     interactables.push({ id: 'cat_surface', type: 'cat', x: 4.5, z: 3.8, radius: 2.9, label: '🐾 고양이 쓰다듬기', data: { mesh: surfCat } });
 
     spawnPlayer(spawnAt[0], spawnAt[1], Math.PI);
+    updateContextualHudButtons();
   }
 
-  function buildB1FWorld(spawnAt) {
+  // 🌊 B3F 소나 전망대 (미개방 미리보기 구역: 유리 전망대 + 지하 대공동 + 지하 바다 실루엣 + [소나 스캔] 파동)
+  function buildSonarB3FWorld(spawnAt = [0, 2.2]) {
     clearWorldGroup();
-    floor = 'b1f';
+    setJeepMounted(false);
+    floor = 'sonar_b3f';
     const badge = $('walkFloorBadge');
-    if (badge) badge.textContent = '🏗️ 지하 B1F 벙커 (VIP 코어)';
+    if (badge) badge.textContent = '🌊 B3F 소나 전망대 (미리보기)';
+
+    camera.fov = 58;
+    camera.updateProjectionMatrix();
+    scene.background = new THREE.Color(0x020a14);
+    scene.fog = new THREE.FogExp2(0x020a14, 0.015);
+    ambientLight.color.setHex(0x38bdf8);
+    ambientLight.intensity = 0.72;
+    sun.color.setHex(0x0ea5e9);
+    sun.intensity = 0.65;
+    rim.intensity = 1.4;
+
+    mapBounds = { minX: -8.2, maxX: 8.2, minZ: -4.1, maxZ: 4.1 };
+
+    // 1. 유리 전망대 갑판 (y = 0, 18 x 10)
+    const deckFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(18, 0.4, 10),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.65 })
+    );
+    deckFloor.position.set(0, -0.2, 0);
+    worldGroup.add(deckFloor);
+    const deckGrid = new THREE.Mesh(
+      new THREE.BoxGeometry(17.2, 0.04, 9.2),
+      new THREE.MeshStandardMaterial({ color: 0x083344, emissive: 0x06b6d4, emissiveIntensity: 0.18 })
+    );
+    deckGrid.position.set(0, 0.02, 0);
+    worldGroup.add(deckGrid);
+
+    // 전면 파노라마 강화 유리 난간 (지하 대공동·바다 내려다보기)
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25, roughness: 0.08, metalness: 0.3, depthWrite: false });
+    const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(17.8, 1.5, 0.12), glassMat);
+    frontGlass.position.set(0, 0.75, -4.85);
+    worldGroup.add(frontGlass);
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(18, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.9 }));
+    topRail.position.set(0, 1.52, -4.85);
+    worldGroup.add(topRail);
+    [-8.8, -4.4, 0, 4.4, 8.8].forEach((px) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.6, 0.18), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 }));
+      post.position.set(px, 0.8, -4.85);
+      worldGroup.add(post);
+    });
+
+    // 소나 제어 콘솔
+    const consolePed = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.05, 0.9), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 }));
+    consolePed.position.set(0, 0.52, -3.5);
+    worldGroup.add(consolePed);
+    const consoleScreen = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.52, 0.12), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+    consoleScreen.position.set(0, 1.2, -3.55);
+    consoleScreen.rotation.x = -0.35;
+    worldGroup.add(consoleScreen);
+    const sLbl = makeSprite('🌊 B3F 소나 전망대 [소나 스캔]', '#67e8f9', 'rgba(8,51,68,0.94)', 4.4);
+    sLbl.position.set(0, 2.35, -3.5);
+    worldGroup.add(sLbl);
+    addCollider(0, -3.5, 2.0, 1.1);
+    interactables.push({ id: 'sonar_console', type: 'sonar', x: 0, z: -3.5, radius: 3.1, label: '📡 소나 스캔 실행하기' });
+
+    // 2. B1F/1F 복귀 엘리베이터 (0, 3.6)
+    const elevPad = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.16, 2.0), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5 }));
+    elevPad.position.set(0, 0.08, 3.6);
+    worldGroup.add(elevPad);
+    const elevGlow = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 1.4), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    elevGlow.position.set(0, 0.18, 3.6);
+    worldGroup.add(elevGlow);
+    const elevLbl = makeSprite('⬆️ B1F 벙커로 복귀 [E]', '#fde047', 'rgba(15,23,42,0.92)', 3.6);
+    elevLbl.position.set(0, 1.9, 3.6);
+    worldGroup.add(elevLbl);
+    interactables.push({ id: 'sonar_elev', type: 'hatch', x: 0, z: 3.6, radius: 2.8, label: '⬆️ 지하 B1F 벙커로 이동' });
+
+    // 3. 아래쪽 어두운 지하 대공동 & 푸른 지하 바다 실루엣 (y = -8)
+    const seaPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(110, 80),
+      new THREE.MeshStandardMaterial({ color: 0x062c43, emissive: 0x031b2b, emissiveIntensity: 0.85, roughness: 0.25, metalness: 0.4 })
+    );
+    seaPlane.rotation.x = -Math.PI / 2;
+    seaPlane.position.set(0, -8.2, -26);
+    worldGroup.add(seaPlane);
+
+    // 대공동 암석 기둥 & 미지의 심해 실루엣
+    const rockDark = new THREE.MeshStandardMaterial({ color: 0x0b1322, roughness: 0.95 });
+    [[-22, -20, 4.5, 28], [24, -24, 5.2, 30], [-12, -38, 6.0, 26], [14, -42, 4.8, 25]].forEach(([rx, rz, rw, rh]) => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(rw, rh, rw), rockDark);
+      pillar.position.set(rx, -8 + rh * 0.4, rz);
+      worldGroup.add(pillar);
+    });
+    // 심해 물결 빛 띠
+    for (let wi = 0; wi < 8; wi++) {
+      const rimGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(8 + (wi % 3) * 4, 0.08, 0.5),
+        new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.28 })
+      );
+      rimGlow.position.set(-22 + wi * 6.5, -8.05, -14 - (wi % 4) * 7);
+      worldGroup.add(rimGlow);
+    }
+    // 소나 조명 (스캔 시 번쩍임)
+    sonarPulseLight = new THREE.PointLight(0x22d3ee, 0.8, 65);
+    sonarPulseLight.position.set(0, -3.5, -16);
+    worldGroup.add(sonarPulseLight);
+
+    spawnPlayer(spawnAt[0], spawnAt[1], Math.PI);
+    updateContextualHudButtons();
+    showToast('🌊 잠금 구역 미리보기! [📡 소나 스캔] 버튼을 눌러 대공동을 탐사해 보세요.', 'sonar', 3200);
+  }
+
+  function triggerSonarScan() {
+    if (!active && floor !== 'sonar_b3f') return false;
+    const waveGroupY = -7.6;
+    const originZ = -18;
+    for (let i = 0; i < 3; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.45, 36), mat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(0, waveGroupY, originZ);
+      ring.visible = false;
+      worldGroup.add(ring);
+      sonarWaves.push({
+        mesh: ring,
+        delay: i * 0.28,
+        elapsed: 0,
+        duration: 2.3
+      });
+    }
+    if (sonarPulseLight) sonarPulseLight.intensity = 4.2;
+    playSfx('sonar');
+    showToast('📡 [소나 스캔] 지하 바다 심해 반응 탐지! 다음 팔로워 마일스톤 달성 시 개방 예정', 'sonar', 3400);
+    window.trackPWEvent?.('sonar_scan');
+    return true;
+  }
+
+  function buildUndergroundZone(zoneId = 'c1', spawnAt = null) {
+    clearWorldGroup();
+    setJeepMounted(false);
+    const normId = zoneId === 'b1f' ? 'c1' : zoneId;
+    floor = normId === 'c1' ? 'b1f' : normId;
+
+    const state = getState();
+    const zones = ZONES_BY_MODE.civil || [];
+    const targetZone = zones.find((z) => z.id === normId) || zones.find((z) => z.id === 'c1') || zones[0];
+
+    const badge = $('walkFloorBadge');
+    if (badge) badge.textContent = targetZone.isFieldCamp ? '🚧 지상 임시 작업장' : `🏗️ ${targetZone.name}`;
 
     camera.fov = 54;
     camera.updateProjectionMatrix();
-    scene.background = new THREE.Color(0x070b14);
-    scene.fog = new THREE.FogExp2(0x070b14, 0.009);
+    scene.background = new THREE.Color(targetZone.isFieldCamp ? 0x0b1628 : 0x070b14);
+    scene.fog = new THREE.FogExp2(targetZone.isFieldCamp ? 0x0b1628 : 0x070b14, 0.009);
     ambientLight.color.setHex(0xdbeafe);
     ambientLight.intensity = 0.85;
     sun.color.setHex(0xfffbeb);
     sun.intensity = 1.2;
     rim.intensity = 1.1;
 
-    const state = getState();
-    const zones = ZONES_BY_MODE.civil || [];
-    const c1Zone = zones.find((z) => z.id === 'c1') || zones[0];
+    buildInterior(targetZone, state);
 
-    // 기존 B1F 인테리어 빌더 그대로 호출하여 시트 명단·시설·NPC·환기구 고양이 유지
-    buildInterior(c1Zone, state);
-
-    const cols = c1Zone.cols || 4;
-    const rows = c1Zone._dynRows || Math.max(c1Zone.rows || 2, 2);
+    const cols = targetZone.cols || 4;
+    const rows = targetZone._dynRows || Math.max(targetZone.rows || 2, 2);
     const hallW = Math.max(24, cols * 5 + 6);
     const hallD = Math.max(16, rows * 4.6 + 6);
     const hw = hallW / 2;
     const hd = hallD / 2;
     mapBounds = { minX: -hw + 1.2, maxX: hw - 1.2, minZ: -hd + 1.2, maxZ: hd - 1.2 };
 
-    // 슬롯 기단 AABB 충돌 등록 (통로는 넓게 비워둠)
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const sx = (c - (cols - 1) / 2) * 5;
-        const sz = (r - (rows - 1) / 2) * 4.6;
-        addCollider(sx, sz - 0.35, 2.7, 1.85);
+    // 입구 전력선 미니 전광판
+    const pSign = makeFollowPowerSign(4.2);
+    pSign.position.set(hw - 3.6, 2.5, hd - 2.2);
+    worldGroup.add(pSign);
+
+    // 슬롯 기단 AABB 충돌 + 구역 버프 트리거 등록 (헬스장 / 롤러장)
+    const zoneItems = getZoneItems ? getZoneItems(targetZone, state) : [];
+    const clusters = clusterRoster ? clusterRoster(zoneItems, state.mode, FACILITY_REGISTRY) : [];
+    let hasRollerRink = false;
+    for (let i = 0; i < cols * rows; i++) {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const sx = (c - (cols - 1) / 2) * 5;
+      const sz = (r - (rows - 1) / 2) * 4.6;
+      const grp = clusters[i];
+      const lbl = grp ? `${grp.label || ''} ${grp.primary?.role || ''}` : '';
+      const isRoller = /롤러|스케이트|roller/i.test(lbl);
+      const isGym = /헬스|PT|피트니스|짐|gym/i.test(lbl);
+      if (isGym) {
+        gymZones.push({ x: sx, z: sz, radius: 3.4 });
+      }
+      if (isRoller) {
+        hasRollerRink = true;
+        rollerZones.push({ x: sx, z: sz, radius: 3.6 });
+        // 롤러장은 트랙 위로 직접 미끄러질 수 있게 뒤쪽 DJ부스만 소형 충돌 적용
+        addCollider(sx, sz - 0.85, 1.3, 0.7);
+      } else if (grp || i < clusters.length) {
+        addCollider(sx, sz - 0.35, 2.6, 1.75);
       }
     }
 
-    // 상호작용 1: B1F 중앙 엘리베이터 / 해치 -> 1F 대평원 이동
+    // B1F에는 헬스장 옆 우측 보행로에도 미니 네온 롤러 트랙을 비치해 롤러스케이트 글라이딩 즉시 체험 가능!
+    if (floor === 'b1f' && !hasRollerRink) {
+      const rx = hw - 2.4;
+      const rz = 0.2;
+      const trackMat = new THREE.MeshStandardMaterial({ color: 0x311042, emissive: 0xec4899, emissiveIntensity: 0.45 });
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.05, Math.max(6, hallD - 7)), trackMat);
+      strip.position.set(rx, 0.03, rz);
+      worldGroup.add(strip);
+      const nLbl = makeSprite('🛼 네온 롤러 존', '#f472b6', 'rgba(30,27,75,0.9)', 2.4);
+      nLbl.position.set(rx, 1.9, rz - 1.5);
+      worldGroup.add(nLbl);
+      rollerZones.push({ x: rx, z: rz, radius: Math.max(3.6, (hallD - 6) * 0.52) });
+    }
+
+    // 중앙 엘리베이터 / 해치 -> 1F 대평원 이동
     const elevX = 0;
     const elevZ = hd - 1.65;
     const elevPad = new THREE.Mesh(
@@ -621,7 +1052,7 @@ export function createExploreController(ctx) {
     worldGroup.add(elevLbl);
     interactables.push({ id: 'b1f_hatch', type: 'hatch', x: elevX, z: elevZ, radius: 3.1, label: '⬆️ 지상 1F 대평원으로 올라가기' });
 
-    // 상호작용 2: 기존 NPC들 등록 (walkers 에서 interiorTarget 추출)
+    // NPC 및 고양이 상호작용 등록
     const curWalkers = getWalkers ? getWalkers() : [];
     if (Array.isArray(curWalkers)) {
       curWalkers.forEach((w, wi) => {
@@ -651,7 +1082,6 @@ export function createExploreController(ctx) {
       });
     }
 
-    // 상호작용 3: 환기구 고양이 추가 탐지 (gymAnimators 의 ventCatRoam)
     const curGyms = getGymAnimators ? getGymAnimators() : [];
     if (Array.isArray(curGyms)) {
       curGyms.forEach((ga, gi) => {
@@ -669,68 +1099,213 @@ export function createExploreController(ctx) {
       });
     }
 
-    // 상호작용 4: @eintergen 원자로 앞 빨간 비상 스위치
-    let nucX = -5.5;
-    let nucZ = -1.0;
-    const nucNpc = interactables.find((it) => it.type === 'npc' && /eintergen/i.test(it.data?.handle || ''));
-    if (nucNpc) {
-      nucX = nucNpc.x + 1.55;
-      nucZ = nucNpc.z + 0.55;
-    }
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.05, 0.46), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 }));
-    ped.position.set(nucX, 0.525, nucZ);
-    worldGroup.add(ped);
-    const redBtn = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12),
-      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.25 })
-    );
-    redBtn.position.set(nucX, 1.10, nucZ);
-    worldGroup.add(redBtn);
-    const btnLbl = makeSprite('🚨 비상 스위치 [E]', '#fca5a5', 'rgba(127,29,29,0.92)', 2.4);
-    btnLbl.position.set(nucX, 1.75, nucZ);
-    worldGroup.add(btnLbl);
-    addCollider(nucX, nucZ, 0.6, 0.6);
-    interactables.push({ id: 'reactor_switch', type: 'reactor_switch', x: nucX, z: nucZ, radius: 2.8, label: '🚨 원자로 비상 스위치 누르기' });
+    if (floor === 'b1f') {
+      // @eintergen 원자로 앞 빨간 비상 스위치
+      let nucX = -5.5;
+      let nucZ = -1.0;
+      const nucNpc = interactables.find((it) => it.type === 'npc' && /eintergen/i.test(it.data?.handle || ''));
+      if (nucNpc) {
+        nucX = nucNpc.x + 1.55;
+        nucZ = nucNpc.z + 0.55;
+      }
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.05, 0.46), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 }));
+      ped.position.set(nucX, 0.525, nucZ);
+      worldGroup.add(ped);
+      const redBtn = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.25 })
+      );
+      redBtn.position.set(nucX, 1.10, nucZ);
+      worldGroup.add(redBtn);
+      const btnLbl = makeSprite('🚨 비상 스위치 [E]', '#fca5a5', 'rgba(127,29,29,0.92)', 2.4);
+      btnLbl.position.set(nucX, 1.75, nucZ);
+      worldGroup.add(btnLbl);
+      addCollider(nucX, nucZ, 0.6, 0.6);
+      interactables.push({ id: 'reactor_switch', type: 'reactor_switch', x: nucX, z: nucZ, radius: 2.8, label: '🚨 원자로 비상 스위치 누르기' });
 
-    // 상호작용 5: B1F 안쪽 잠긴 B2F 방폭문 (벽면 좌측 후면)
-    const doorX = -hw + 2.4;
-    const doorZ = -hd + 0.55;
-    const doorGroup = new THREE.Group();
-    doorGroup.position.set(doorX, 0, doorZ);
-    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.3, 0.35), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.45, roughness: 0.45 }));
-    doorFrame.position.y = 1.65;
-    doorGroup.add(doorFrame);
-    const doorSlab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.9, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.35 }));
-    doorSlab.position.y = 1.48;
-    doorGroup.add(doorSlab);
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 14), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 }));
-    wheel.position.set(0.55, 1.25, 0.25);
-    doorGroup.add(wheel);
-    const lockStrip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.46), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-    lockStrip.position.set(0, 2.55, 0.04);
-    doorGroup.add(lockStrip);
-    const slit = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.46), new THREE.MeshBasicMaterial({ color: 0x020617 }));
-    slit.position.set(0, 1.85, 0.04);
-    doorGroup.add(slit);
-    b2fEyesGroup = new THREE.Group();
-    b2fEyesGroup.position.set(0, 1.85, 0.28);
-    [-0.18, 0.18].forEach((ex) => {
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-      eye.position.x = ex;
-      b2fEyesGroup.add(eye);
-    });
-    b2fEyesGroup.visible = false;
-    doorGroup.add(b2fEyesGroup);
-    const doorLbl = makeSprite('🔒 잠긴 B2F 방폭문 [E]', '#fca5a5', 'rgba(15,23,42,0.94)', 3.2);
-    doorLbl.position.set(0, 3.6, 0.2);
-    doorGroup.add(doorLbl);
-    worldGroup.add(doorGroup);
-    b2fDoorMesh = doorGroup;
-    interactables.push({ id: 'b2f_door', type: 'b2f_door', x: doorX, z: doorZ + 0.8, radius: 3.2, label: '🚪 잠긴 B2F 방폭문 노크하기' });
+      // 잠긴 B2F 방폭문
+      const doorX = -hw + 2.4;
+      const doorZ = -hd + 0.55;
+      const doorGroup = new THREE.Group();
+      doorGroup.position.set(doorX, 0, doorZ);
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.3, 0.35), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.45, roughness: 0.45 }));
+      doorFrame.position.y = 1.65;
+      doorGroup.add(doorFrame);
+      const doorSlab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.9, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.35 }));
+      doorSlab.position.y = 1.48;
+      doorGroup.add(doorSlab);
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 14), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 }));
+      wheel.position.set(0.55, 1.25, 0.25);
+      doorGroup.add(wheel);
+      const lockStrip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.46), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      lockStrip.position.set(0, 2.55, 0.04);
+      doorGroup.add(lockStrip);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.46), new THREE.MeshBasicMaterial({ color: 0x020617 }));
+      slit.position.set(0, 1.85, 0.04);
+      doorGroup.add(slit);
+      b2fEyesGroup = new THREE.Group();
+      b2fEyesGroup.position.set(0, 1.85, 0.28);
+      [-0.18, 0.18].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        eye.position.x = ex;
+        b2fEyesGroup.add(eye);
+      });
+      b2fEyesGroup.visible = false;
+      doorGroup.add(b2fEyesGroup);
+      const doorLbl = makeSprite('🔒 잠긴 B2F 방폭문 [E]', '#fca5a5', 'rgba(15,23,42,0.94)', 3.2);
+      doorLbl.position.set(0, 3.6, 0.2);
+      doorGroup.add(doorLbl);
+      worldGroup.add(doorGroup);
+      b2fDoorMesh = doorGroup;
+      interactables.push({ id: 'b2f_door', type: 'b2f_door', x: doorX, z: doorZ + 0.8, radius: 3.2, label: '🚪 잠긴 B2F 방폭문 노크하기' });
+    }
 
     const sx = spawnAt ? spawnAt[0] : 0;
     const sz = spawnAt ? spawnAt[1] : (elevZ - 2.6);
     spawnPlayer(sx, sz, Math.PI);
+    updateContextualHudButtons();
+  }
+
+  function findResidentRoom(rawNick) {
+    const clean = String(rawNick || '').trim().replace(/^@+/, '').toLowerCase();
+    if (!clean || clean === '방문자' || clean === 'tester' || clean === 'visitor') return null;
+
+    const state = getState();
+    const zones = (ZONES_BY_MODE.civil || []).filter((z) => (state.members || 0) >= (z.req || 0));
+
+    // 1. 시트에 등록된 입주자 슬롯 위치 검색
+    if (getZoneItems && clusterRoster) {
+      for (const z of zones) {
+        const items = getZoneItems(z, state);
+        const clusters = clusterRoster(items, state.mode, FACILITY_REGISTRY);
+        const cols = z.cols || 4;
+        const baseSlots = z.isFieldCamp ? Math.max(10, clusters.length) : Math.max(z.cap || 8, clusters.length);
+        const rows = Math.max(z.rows || 2, Math.ceil(baseSlots / cols));
+        for (let i = 0; i < clusters.length; i++) {
+          const grp = clusters[i];
+          const hit = grp.members.find((m, mi) => String(getHandle(m, mi)).replace(/^@+/, '').toLowerCase() === clean);
+          if (hit) {
+            const r = Math.floor(i / cols);
+            const c = i % cols;
+            const sx = (c - (cols - 1) / 2) * 5;
+            const sz = (r - (rows - 1) / 2) * 4.6;
+            const floorId = z.id === 'c1' ? 'b1f' : z.id;
+            return { floor: floorId, x: sx, z: sz + 2.0, facility: grp.label || getSlotLabel(hit, state.mode) };
+          }
+        }
+      }
+      // 예외 특별 입주자 (yoon_kkon99, kimhyunseo185, eintergen 계측기)
+      const exHit = (state.roster || []).find((r, ri) => r && r.isException && String(getHandle(r, ri)).replace(/^@+/, '').toLowerCase() === clean);
+      if (exHit) {
+        return { floor: 'b1f', x: 0, z: 1.5, facility: getSlotLabel(exHit, state.mode) };
+      }
+    }
+
+    // 2. 1F 대평원 랜드마크 매핑
+    const surfaceMap = {
+      'minjun_325_': { floor: 'surface', x: -15.5, z: -18.5, facility: '천문대' },
+      'se.ri.thy_': { floor: 'surface', x: -6.0, z: -21.2, facility: '대형냉각탑' },
+      'jeongseoyong490': { floor: 'surface', x: -24.2, z: 9.5, facility: '강가 대농장' },
+      'lji.an0925': { floor: 'surface', x: -24.6, z: -9.8, facility: '꽃밭 양봉장' },
+      'is_this_gyu': { floor: 'surface', x: 18.0, z: -8.2, facility: '건담 지상 발사대' }
+    };
+    return surfaceMap[clean] || null;
+  }
+
+  function loadFloor(targetFloor, spawnAt = null) {
+    if (targetFloor === 'surface') {
+      buildSurfaceWorld(spawnAt || [0, 4.6]);
+    } else if (targetFloor === 'sonar_b3f') {
+      buildSonarB3FWorld(spawnAt || [0, 2.2]);
+    } else {
+      buildUndergroundZone(targetFloor || 'c1', spawnAt);
+    }
+  }
+
+  function switchFloorWithFade(nextFloor, spawnAt = null) {
+    const fade = $('walkFadeOverlay');
+    if (fade) fade.style.opacity = '1';
+    playSfx('blip');
+    setTimeout(() => {
+      if (!active) return;
+      loadFloor(nextFloor, spawnAt);
+      if (fade) fade.style.opacity = '0';
+    }, 260);
+  }
+
+  function jumpToZone(zoneId) {
+    if (!zoneId || zoneId === 'overview') {
+      if (active) exitWalkMode();
+      return;
+    }
+    const targetFloor = zoneId === 'c1' ? 'b1f' : zoneId;
+    if (!active) {
+      enterWalkMode(sessionStorage.getItem('pw_walk_nick') || '@방문자', targetFloor);
+    } else {
+      switchFloorWithFade(targetFloor);
+    }
+  }
+
+  function teleportToMyRoom() {
+    if (!active) return false;
+    const room = findResidentRoom(nickname);
+    if (room) {
+      showToast(`🏠 ${nickname}님의 [${room.facility}] 앞으로 순간이동합니다!`, 'buff', 2600);
+      if (floor === room.floor && player) {
+        player.position.set(room.x, getSurfaceHeight(room.x, room.z), room.z);
+        playSfx('enter');
+      } else {
+        switchFloorWithFade(room.floor, [room.x, room.z]);
+      }
+      window.trackPWEvent?.('teleport_my_room', { found: true, floor: room.floor });
+      return true;
+    }
+    showToast('✨ 메인 광장으로 이동! 댓글로 나만의 방을 신청해 보세요!', 'info', 2600);
+    if (floor !== 'surface') {
+      switchFloorWithFade('surface', [0, 4.8]);
+    } else if (player) {
+      player.position.set(0, getSurfaceHeight(0, 4.8), 4.8);
+      playSfx('blip');
+    }
+    window.trackPWEvent?.('teleport_my_room', { found: false });
+    return false;
+  }
+
+  function triggerEmote(type) {
+    if (!active || !player) return false;
+    const now = performance.now();
+    if (type === 'jump') {
+      jump();
+      return true;
+    }
+    if (type === 'wave') {
+      emoteState = { type: 'wave', endAt: now + 2200 };
+      playSfx('blip');
+      return true;
+    }
+    if (type === 'dance') {
+      if (emoteState && emoteState.type === 'dance') {
+        emoteState = null;
+      } else {
+        emoteState = { type: 'dance', endAt: Infinity };
+      }
+      playSfx('blip');
+      return true;
+    }
+    if (type === 'emoji') {
+      const em = EMOJI_LIST[emojiCycleIdx % EMOJI_LIST.length];
+      emojiCycleIdx++;
+      const sp = makeSprite(em, '#ffffff', 'rgba(15,23,42,0.75)', 1.25);
+      sp.position.set(player.position.x, player.position.y + 2.8, player.position.z);
+      worldGroup.add(sp);
+      emojiPopups.push({ mesh: sp, life: 0, maxLife: 1.75 });
+      const btn = $('btnEmoteEmoji');
+      if (btn) btn.textContent = EMOJI_LIST[emojiCycleIdx % EMOJI_LIST.length];
+      playSfx('jump');
+      window.trackPWEvent?.('emote_emoji', { emoji: em });
+      return true;
+    }
+    return false;
   }
 
   function spawnHeartParticles(cx, cz) {
@@ -764,18 +1339,6 @@ export function createExploreController(ctx) {
     return `${facility || '이 구역'}에 오신 걸 환영합니다!`;
   }
 
-  function switchFloorWithFade(nextFloor) {
-    const fade = $('walkFadeOverlay');
-    if (fade) fade.style.opacity = '1';
-    playSfx('blip');
-    setTimeout(() => {
-      if (!active) return;
-      if (nextFloor === 'b1f') buildB1FWorld();
-      else buildSurfaceWorld([0, 4.6]);
-      if (fade) fade.style.opacity = '0';
-    }, 280);
-  }
-
   function triggerInteraction(target = nearestInteract) {
     if (!active || !target) return false;
     if (!target.data && target.id) {
@@ -784,6 +1347,9 @@ export function createExploreController(ctx) {
     if (target.type === 'hatch') {
       switchFloorWithFade(floor === 'surface' ? 'b1f' : 'surface');
       return true;
+    }
+    if (target.type === 'sonar') {
+      return triggerSonarScan();
     }
     if (target.type === 'npc') {
       const { mesh, handle, facility } = target.data || {};
@@ -840,13 +1406,14 @@ export function createExploreController(ctx) {
 
   function moveWithCollision(dx, dz) {
     if (!player) return;
+    const rad = jeepMounted ? 0.82 : 0.48;
     let nx = Math.max(mapBounds.minX, Math.min(mapBounds.maxX, player.position.x + dx));
     let pz = player.position.z;
     let hitX = false;
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
-      if (nx + AVATAR_RADIUS > c.minX && nx - AVATAR_RADIUS < c.maxX &&
-          pz + AVATAR_RADIUS > c.minZ && pz - AVATAR_RADIUS < c.maxZ) {
+      if (nx + rad > c.minX && nx - rad < c.maxX &&
+          pz + rad > c.minZ && pz - rad < c.maxZ) {
         hitX = true;
         break;
       }
@@ -858,8 +1425,8 @@ export function createExploreController(ctx) {
     let hitZ = false;
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
-      if (px + AVATAR_RADIUS > c.minX && px - AVATAR_RADIUS < c.maxX &&
-          nz + AVATAR_RADIUS > c.minZ && nz - AVATAR_RADIUS < c.maxZ) {
+      if (px + rad > c.minX && px - rad < c.maxX &&
+          nz + rad > c.minZ && nz - rad < c.maxZ) {
         hitZ = true;
         break;
       }
@@ -869,12 +1436,12 @@ export function createExploreController(ctx) {
 
   function jump() {
     if (!active || !grounded) return;
-    vy = 8.4;
+    vy = jeepMounted ? 6.8 : 8.4;
     grounded = false;
     playSfx('jump');
   }
 
-  function enterWalkMode(rawNick) {
+  function enterWalkMode(rawNick, forcedFloor = null) {
     if (document.activeElement && typeof document.activeElement.blur === 'function') {
       document.activeElement.blur();
     }
@@ -897,12 +1464,23 @@ export function createExploreController(ctx) {
     const photoBtn = $('btnPhotoMode3D');
     if (photoBtn) {
       photoBtn.classList.remove('hidden');
-      photoBtn.textContent = '📸 인증샷 모드';
+      photoBtn.textContent = '📸 UI 숨기기';
     }
     $('btnModeOrbit')?.classList.remove('is-active');
     $('btnModeWalk')?.classList.add('is-active');
 
-    buildSurfaceWorld([0, 4.6]);
+    if (forcedFloor) {
+      loadFloor(forcedFloor);
+    } else {
+      const room = findResidentRoom(nickname);
+      if (room) {
+        loadFloor(room.floor, [room.x, room.z]);
+        showToast(`🏠 ${nickname}님의 [${room.facility}] 앞으로 스폰되었습니다!`, 'buff', 2800);
+      } else {
+        loadFloor('surface', [0, 4.6]);
+      }
+      window.trackPWEvent?.('walk_mode_enter', { has_room: !!room });
+    }
   }
 
   function exitWalkMode() {
@@ -910,6 +1488,11 @@ export function createExploreController(ctx) {
     photoMode = false;
     reactorAlertEnd = 0;
     savedLighting = null;
+    gymBuffEnd = 0;
+    rollerGraceEnd = 0;
+    rollerActive = false;
+    emoteState = null;
+    setJeepMounted(false);
     keys.w = keys.a = keys.s = keys.d = false;
     joyX = joyY = 0;
 
@@ -929,6 +1512,8 @@ export function createExploreController(ctx) {
     if (hint) hint.classList.remove('hidden');
     $('walkHudOverlay')?.classList.add('hidden');
     $('btnPhotoMode3D')?.classList.add('hidden');
+    $('btnSonarScan3D')?.classList.add('hidden');
+    $('walkBuffBadge')?.classList.add('hidden');
     $('w3dModeToggle')?.classList.remove('hidden');
     $('btnModeWalk')?.classList.remove('is-active');
     $('btnModeOrbit')?.classList.add('is-active');
@@ -946,51 +1531,161 @@ export function createExploreController(ctx) {
     if (photoMode) {
       hud?.classList.add('hidden');
       modeToggle?.classList.add('hidden');
-      if (btn) btn.textContent = '📸 복귀';
+      if (btn) btn.textContent = '📸 UI 복구';
     } else {
       hud?.classList.remove('hidden');
       modeToggle?.classList.remove('hidden');
-      if (btn) btn.textContent = '📸 인증샷 모드';
+      if (btn) btn.textContent = '📸 UI 숨기기';
     }
+    updateContextualHudButtons();
     playSfx('blip');
+  }
+
+  function getSpeedMultiplier(now) {
+    let mult = 1.0;
+    if (jeepMounted && floor === 'surface') mult = 1.9;
+    else if (now < gymBuffEnd) mult = 1.5;
+    else if (rollerActive) mult = 1.35;
+    return mult;
   }
 
   function update(dt, t) {
     if (!active || !player) return;
+    const now = performance.now();
 
-    // 1. 이동 벡터 계산 (키보드 + 가상 조이스틱)
+    // 0. 구역 미니 버프 체크 (헬스장 / 롤러장)
+    for (let i = 0; i < gymZones.length; i++) {
+      const gz = gymZones[i];
+      if (Math.hypot(player.position.x - gz.x, player.position.z - gz.z) <= gz.radius) {
+        const wasActive = now < gymBuffEnd;
+        gymBuffEnd = now + 30000;
+        if (!wasActive && now - gymLastTriggerAt > 2000) {
+          gymLastTriggerAt = now;
+          showToast('💪 헬스장 펌핑 발동! 30초간 이동속도 1.5배!', 'buff', 2600);
+          playSfx('enter');
+        }
+      }
+    }
+
+    let inRoller = false;
+    for (let i = 0; i < rollerZones.length; i++) {
+      const rz = rollerZones[i];
+      if (Math.hypot(player.position.x - rz.x, player.position.z - rz.z) <= rz.radius) {
+        inRoller = true;
+        break;
+      }
+    }
+    if (inRoller) {
+      if (!rollerActive) {
+        showToast('🛼 네온 롤러스케이트 글라이딩 ON!', 'info', 2000);
+        playSfx('blip');
+      }
+      rollerGraceEnd = now + 1800;
+    }
+    rollerActive = now < rollerGraceEnd;
+
+    // 상단 미니 버프/타이머 배지 갱신
+    const buffBadge = $('walkBuffBadge');
+    if (buffBadge) {
+      if (jeepMounted && floor === 'surface') {
+        buffBadge.textContent = '🚙 지프 드라이브 ON (1.9x)';
+        buffBadge.style.borderColor = '#34d399';
+        buffBadge.style.color = '#a7f3d0';
+        buffBadge.style.background = 'rgba(6,78,59,0.9)';
+        buffBadge.classList.remove('hidden');
+      } else if (now < gymBuffEnd) {
+        const sec = Math.max(1, Math.ceil((gymBuffEnd - now) / 1000));
+        buffBadge.textContent = `💪 헬스장 펌핑 1.5x · ${sec}s`;
+        buffBadge.style.borderColor = '#facc15';
+        buffBadge.style.color = '#fef08a';
+        buffBadge.style.background = 'rgba(113,63,18,0.9)';
+        buffBadge.classList.remove('hidden');
+      } else if (rollerActive) {
+        buffBadge.textContent = '🛼 롤러 글라이딩 ON';
+        buffBadge.style.borderColor = '#f472b6';
+        buffBadge.style.color = '#fbcfe8';
+        buffBadge.style.background = 'rgba(88,28,135,0.9)';
+        buffBadge.classList.remove('hidden');
+      } else {
+        buffBadge.classList.add('hidden');
+      }
+    }
+
+    // 1. 이동 벡터 계산 (키보드 + 가상 조이스틱 + 버프 속도)
     let inX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joyX;
-    let inY = (keys.s ? 1 : 0) - (keys.w ? 1 : 0) + joyY; // +1 = 뒤, -1 = 앞
+    let inY = (keys.s ? 1 : 0) - (keys.w ? 1 : 0) + joyY;
     const mag = Math.hypot(inX, inY);
     if (mag > 1) {
       inX /= mag;
       inY /= mag;
     }
 
-    if (!photoMode && mag > 0.05) {
-      // 카메라가 바라보는 수평 방향 기준 이동
-      const fwdX = -Math.sin(yaw);
-      const fwdZ = -Math.cos(yaw);
-      const rightX = Math.cos(yaw);
-      const rightZ = -Math.sin(yaw);
-      const moveX = (rightX * inX - fwdX * inY) * MOVE_SPEED * dt;
-      const moveZ = (rightZ * inX - fwdZ * inY) * MOVE_SPEED * dt;
-      moveWithCollision(moveX, moveZ);
+    const spd = BASE_MOVE_SPEED * getSpeedMultiplier(now);
+    const fwdX = -Math.sin(yaw);
+    const fwdZ = -Math.cos(yaw);
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
 
-      const moveHeading = Math.atan2(moveX, moveZ);
+    if (!photoMode && mag > 0.05) {
+      if (emoteState && emoteState.type === 'dance') emoteState = null;
+      const targetVx = (rightX * inX - fwdX * inY) * spd;
+      const targetVz = (rightZ * inX - fwdZ * inY) * spd;
+      if (rollerActive) {
+        velX += (targetVx - velX) * Math.min(1, dt * 5.2);
+        velZ += (targetVz - velZ) * Math.min(1, dt * 5.2);
+      } else {
+        velX = targetVx;
+        velZ = targetVz;
+      }
+    } else if (rollerActive) {
+      velX *= Math.max(0, 1 - dt * 2.6);
+      velZ *= Math.max(0, 1 - dt * 2.6);
+    } else {
+      velX = 0;
+      velZ = 0;
+    }
+
+    const moveMag = Math.hypot(velX, velZ);
+    if (moveMag > 0.15) {
+      moveWithCollision(velX * dt, velZ * dt);
+
+      const moveHeading = Math.atan2(velX, velZ);
       let diff = moveHeading - player.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       player.rotation.y += diff * Math.min(1, dt * 12);
 
-      walkPhase += dt * 11;
+      if (jeepMounted && jeepMesh && jeepMesh.userData.wheels) {
+        jeepMesh.userData.wheels.forEach((w) => { w.rotation.x += moveMag * dt * 1.4; });
+      }
+
+      if (rollerActive && now - lastTrailAt > 55) {
+        lastTrailAt = now;
+        const tCol = (Math.floor(now / 120) % 2 === 0) ? 0xf472b6 : 0x22d3ee;
+        const tr = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.05, 0.28),
+          new THREE.MeshBasicMaterial({ color: tCol, transparent: true, opacity: 0.9 })
+        );
+        tr.position.set(player.position.x, player.position.y + 0.05, player.position.z);
+        worldGroup.add(tr);
+        neonTrails.push({ mesh: tr, life: 0, maxLife: 0.72 });
+      }
+
+      walkPhase += dt * (rollerActive ? 7.5 : 11);
       const ud = player.userData || {};
-      const swing = Math.sin(walkPhase) * 0.55;
-      if (ud.leftLegPivot) ud.leftLegPivot.rotation.x = swing;
-      if (ud.rightLegPivot) ud.rightLegPivot.rotation.x = -swing;
-      if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -swing * 0.8;
-      if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = swing * 0.8;
+      if (jeepMounted) {
+        if (ud.leftLegPivot) ud.leftLegPivot.rotation.x = -0.8;
+        if (ud.rightLegPivot) ud.rightLegPivot.rotation.x = -0.8;
+      } else {
+        const swing = Math.sin(walkPhase) * 0.55;
+        if (ud.leftLegPivot) ud.leftLegPivot.rotation.x = swing;
+        if (ud.rightLegPivot) ud.rightLegPivot.rotation.x = -swing;
+        if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -swing * 0.8;
+        if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = swing * 0.8;
+      }
+      player.rotation.z = rollerActive ? Math.sin(walkPhase * 0.6) * 0.08 : 0;
     } else if (player.userData) {
+      player.rotation.z = 0;
       const ud = player.userData;
       if (ud.leftLegPivot) ud.leftLegPivot.rotation.x *= 0.8;
       if (ud.rightLegPivot) ud.rightLegPivot.rotation.x *= 0.8;
@@ -998,18 +1693,42 @@ export function createExploreController(ctx) {
       if (ud.rightArmPivot) ud.rightArmPivot.rotation.x *= 0.8;
     }
 
-    // 2. 점프 & 중력
+    // 1.5 이모션 모션 (손흔들기 / 앉기-춤)
+    if (emoteState) {
+      if (now >= emoteState.endAt) {
+        emoteState = null;
+      } else if (player.userData) {
+        const ud = player.userData;
+        if (emoteState.type === 'wave' && ud.rightArmPivot) {
+          ud.rightArmPivot.rotation.z = -2.5 + Math.sin(t * 14) * 0.35;
+          ud.rightArmPivot.rotation.x = 0;
+        } else if (emoteState.type === 'dance') {
+          if (ud.leftArmPivot) ud.leftArmPivot.rotation.x = -1.1 + Math.sin(t * 10) * 0.65;
+          if (ud.rightArmPivot) ud.rightArmPivot.rotation.x = -1.1 - Math.sin(t * 10) * 0.65;
+          if (ud.leftLegPivot) ud.leftLegPivot.rotation.x = -0.35 - Math.abs(Math.sin(t * 10)) * 0.25;
+          if (ud.rightLegPivot) ud.rightLegPivot.rotation.x = -0.35 - Math.abs(Math.cos(t * 10)) * 0.25;
+        }
+      }
+    } else if (player.userData && player.userData.rightArmPivot) {
+      player.userData.rightArmPivot.rotation.z *= 0.8;
+    }
+
+    // 2. 점프, 중력 & 지형 높이 접지 보정
+    const terrainY = getSurfaceHeight(player.position.x, player.position.z);
+    const baseFootY = terrainY + (jeepMounted ? 0.32 : 0) + (emoteState && emoteState.type === 'dance' ? Math.abs(Math.sin(t * 10)) * 0.16 : 0);
     if (!grounded) {
       vy -= 22 * dt;
       player.position.y += vy * dt;
-      if (player.position.y <= 0) {
-        player.position.y = 0;
+      if (player.position.y <= baseFootY) {
+        player.position.y = baseFootY;
         vy = 0;
         grounded = true;
       }
+    } else {
+      player.position.y += (baseFootY - player.position.y) * Math.min(1, dt * 16);
     }
 
-    // 3. 카메라 추적 (일반 3인칭 vs 인증샷 정면 모드)
+    // 3. 카메라 추적 (일반 3인칭 vs UI 숨기기 정면 촬영 모드)
     if (photoMode) {
       const faceX = Math.sin(player.rotation.y);
       const faceZ = Math.cos(player.rotation.y);
@@ -1021,7 +1740,7 @@ export function createExploreController(ctx) {
       camera.position.lerp(targetCam, 0.16);
       camera.lookAt(player.position.x, player.position.y + 1.35, player.position.z);
     } else {
-      const dist = floor === 'surface' ? 8.2 : 6.6;
+      const dist = floor === 'surface' ? (jeepMounted ? 9.6 : 8.2) : (floor === 'sonar_b3f' ? 7.6 : 6.6);
       const cx = player.position.x + Math.sin(yaw) * Math.cos(pitch) * dist;
       const cy = player.position.y + 1.5 + Math.sin(pitch) * dist;
       const cz = player.position.z + Math.cos(yaw) * Math.cos(pitch) * dist;
@@ -1066,7 +1785,7 @@ export function createExploreController(ctx) {
       }
     }
 
-    // 5. 하트 파티클 상승
+    // 5. 하트 & 이모지 & 네온 트레일 & 소나 링 파티클
     for (let i = heartParticles.length - 1; i >= 0; i--) {
       const hp = heartParticles[i];
       hp.life += dt;
@@ -1080,8 +1799,52 @@ export function createExploreController(ctx) {
       }
     }
 
+    for (let i = emojiPopups.length - 1; i >= 0; i--) {
+      const ep = emojiPopups[i];
+      ep.life += dt;
+      ep.mesh.position.y += 1.05 * dt;
+      ep.mesh.position.x = player.position.x;
+      ep.mesh.position.z = player.position.z;
+      ep.mesh.material.opacity = Math.max(0, 1 - ep.life / ep.maxLife);
+      if (ep.life >= ep.maxLife) {
+        if (ep.mesh.parent) ep.mesh.parent.remove(ep.mesh);
+        emojiPopups.splice(i, 1);
+      }
+    }
+
+    for (let i = neonTrails.length - 1; i >= 0; i--) {
+      const nt = neonTrails[i];
+      nt.life += dt;
+      const p = nt.life / nt.maxLife;
+      nt.mesh.scale.setScalar(Math.max(0.1, 1 - p * 0.8));
+      nt.mesh.material.opacity = Math.max(0, 0.9 * (1 - p));
+      if (nt.life >= nt.maxLife) {
+        if (nt.mesh.parent) nt.mesh.parent.remove(nt.mesh);
+        neonTrails.splice(i, 1);
+      }
+    }
+
+    for (let i = sonarWaves.length - 1; i >= 0; i--) {
+      const sw = sonarWaves[i];
+      if (sw.delay > 0) {
+        sw.delay -= dt;
+        continue;
+      }
+      sw.mesh.visible = true;
+      sw.elapsed += dt;
+      const p = sw.elapsed / sw.duration;
+      sw.mesh.scale.setScalar(1 + p * 26);
+      sw.mesh.material.opacity = Math.max(0, 0.92 * (1 - p));
+      if (sw.elapsed >= sw.duration) {
+        if (sw.mesh.parent) sw.mesh.parent.remove(sw.mesh);
+        sonarWaves.splice(i, 1);
+      }
+    }
+    if (sonarPulseLight && sonarPulseLight.intensity > 0.85) {
+      sonarPulseLight.intensity = Math.max(0.8, sonarPulseLight.intensity - dt * 1.8);
+    }
+
     // 6. 원자로 3초 적색 비상 경보 & 자동 복구
-    const now = performance.now();
     if (reactorAlertEnd > 0) {
       if (now < reactorAlertEnd) {
         const pulse = 0.5 + 0.5 * Math.sin(t * 14);
@@ -1114,7 +1877,7 @@ export function createExploreController(ctx) {
       }
     }
 
-    // 8. 1F 대평원 환경 애니메이션 (구름, 수증기, 풍차, 천문대 돔, 꿀벌, 경고등)
+    // 8. 1F 대평원 환경 애니메이션
     for (let i = 0; i < ambientAnimators.length; i++) {
       const a = ambientAnimators[i];
       if (!a || !a.mesh) continue;
@@ -1139,7 +1902,7 @@ export function createExploreController(ctx) {
     }
   }
 
-  // 입력 바인딩 (키보드 + 가상 조이스틱 + 캔버스 드래그)
+  // 입력 바인딩
   window.addEventListener('keydown', (e) => {
     if (!active) return;
     const ae = document.activeElement;
@@ -1209,6 +1972,14 @@ export function createExploreController(ctx) {
   $('btnWalkInteract')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); triggerInteraction(); });
   $('walkInteractPrompt')?.addEventListener('click', (e) => { e.stopPropagation(); triggerInteraction(); });
 
+  $('btnWalkMyRoom')?.addEventListener('click', (e) => { e.stopPropagation(); teleportToMyRoom(); });
+  $('btnWalkJeep')?.addEventListener('click', (e) => { e.stopPropagation(); toggleJeep(); });
+  $('btnSonarScan3D')?.addEventListener('click', (e) => { e.stopPropagation(); triggerSonarScan(); });
+  $('btnEmoteJump')?.addEventListener('click', (e) => { e.stopPropagation(); triggerEmote('jump'); });
+  $('btnEmoteWave')?.addEventListener('click', (e) => { e.stopPropagation(); triggerEmote('wave'); });
+  $('btnEmoteDance')?.addEventListener('click', (e) => { e.stopPropagation(); triggerEmote('dance'); });
+  $('btnEmoteEmoji')?.addEventListener('click', (e) => { e.stopPropagation(); triggerEmote('emoji'); });
+
   renderer.domElement.addEventListener('pointerdown', (e) => {
     if (!active || photoMode) return;
     camPointerId = e.pointerId;
@@ -1240,6 +2011,31 @@ export function createExploreController(ctx) {
     getNearestInteract: () => nearestInteract,
     isReactorAlertActive: () => performance.now() < reactorAlertEnd,
     isB2FEyesVisible: () => !!(b2fEyesGroup && b2fEyesGroup.visible),
+    isJeepMounted: () => jeepMounted,
+    getBuffState: () => {
+      const now = performance.now();
+      return {
+        gymActive: now < gymBuffEnd,
+        gymRemainingSec: Math.max(0, Math.ceil((gymBuffEnd - now) / 1000)),
+        rollerActive,
+        jeepMounted,
+        speedMult: getSpeedMultiplier(now)
+      };
+    },
+    getCounts: () => ({
+      sonarWaves: sonarWaves.length,
+      neonTrails: neonTrails.length,
+      emojiPopups: emojiPopups.length,
+      heartParticles: heartParticles.length
+    }),
+    getSurfaceHeight,
+    findResidentRoom,
+    teleportToMyRoom,
+    jumpToZone,
+    loadFloor,
+    triggerSonarScan,
+    toggleJeep,
+    triggerEmote,
     enterWalkMode,
     exitWalkMode,
     togglePhotoMode,
