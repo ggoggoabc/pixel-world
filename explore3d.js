@@ -57,8 +57,11 @@ export function createExploreController(ctx) {
   let b2fEyesUntil = 0;
   let b2fDoorMesh = null;
 
-  // Sonar Observatory Light
+  // Sonar Observatory Light & Contour Reveal
   let sonarPulseLight = null;
+  let sonarRevealMeshes = [];
+  let sonarRevealLabels = [];
+  let sonarRevealUntil = 0;
 
   const keys = { w: false, a: false, s: false, d: false };
   let joyX = 0;
@@ -127,6 +130,9 @@ export function createExploreController(ctx) {
     b2fEyesGroup = null;
     b2fDoorMesh = null;
     sonarPulseLight = null;
+    sonarRevealMeshes = [];
+    sonarRevealLabels = [];
+    sonarRevealUntil = 0;
     jeepMesh = null;
   }
 
@@ -920,13 +926,67 @@ export function createExploreController(ctx) {
       worldGroup.add(rimGlow);
     }
     // 소나 조명 (스캔 시 번쩍임)
-    sonarPulseLight = new THREE.PointLight(0x22d3ee, 0.8, 65);
-    sonarPulseLight.position.set(0, -3.5, -16);
+    sonarPulseLight = new THREE.PointLight(0x22d3ee, 0.9, 75);
+    sonarPulseLight.position.set(0, -3.5, -18);
     worldGroup.add(sonarPulseLight);
+
+    // 4. [100명 돌파 업그레이드] 소나 스캔 시 윤곽이 드러나는 심해 구조물 & 거대 개체
+    const addSonarWire = (geom, x, y, z, col = 0x22d3ee, parent = worldGroup) => {
+      const mat = new THREE.MeshBasicMaterial({ color: col, wireframe: true, transparent: true, opacity: 0.14 });
+      const m = new THREE.Mesh(geom, mat);
+      m.position.set(x, y, z);
+      parent.add(m);
+      sonarRevealMeshes.push({ mat, baseOp: 0.14, peakOp: 0.88 });
+      return m;
+    };
+    const addSonarTag = (text, x, y, z, col = '#67e8f9') => {
+      const sp = makeSprite(text, col, 'rgba(8,51,68,0.88)', 4.2);
+      sp.position.set(x, y, z);
+      sp.material.opacity = 0.0;
+      worldGroup.add(sp);
+      sonarRevealLabels.push(sp);
+      return sp;
+    };
+
+    // (A) 좌측: 고대 수중 아치 & 오벨리스크 (-15, -8, -24)
+    addSonarWire(new THREE.BoxGeometry(2.2, 10.5, 2.2), -18.5, -3.0, -24, 0x22d3ee);
+    addSonarWire(new THREE.BoxGeometry(2.2, 10.5, 2.2), -11.5, -3.0, -24, 0x22d3ee);
+    addSonarWire(new THREE.BoxGeometry(10.5, 2.0, 2.6), -15.0, 2.8, -24, 0x38bdf8);
+    addSonarTag('🏛️ [고대 수중 아치 윤곽]', -15.0, 5.2, -24, '#7dd3fc');
+
+    // (B) 중앙: B3F 심해 파워 코어 & 수중 돔 (0, -8, -30)
+    addSonarWire(new THREE.SphereGeometry(5.8, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0, -8.0, -30, 0x10b981);
+    addSonarWire(new THREE.OctahedronGeometry(2.6, 0), 0, -4.5, -30, 0x34d399);
+    addSonarWire(new THREE.CylinderGeometry(1.1, 1.4, 14, 10), 0, -1.0, -30, 0x22d3ee);
+    addSonarTag('⚡ [B3F 심해 파워 코어]', 0, 5.8, -30, '#6ee7b7');
+
+    // (C) 우측: 수몰 지하 철도 교각 (16, -8, -24)
+    addSonarWire(new THREE.BoxGeometry(11.0, 1.2, 3.2), 16, -2.2, -24, 0x38bdf8);
+    [12.5, 19.5].forEach((px) => addSonarWire(new THREE.BoxGeometry(1.8, 6.2, 2.6), px, -5.2, -24, 0x0ea5e9));
+    addSonarTag('🚄 [수몰 지하 철도 교각]', 16, 1.2, -24, '#bae6fd');
+
+    // (D) 심해를 유영하는 미확인 거대 레비아탄 실루엣
+    const levGroup = new THREE.Group();
+    levGroup.position.set(0, -5.2, -20);
+    for (let si = 0; si < 5; si++) {
+      const segSize = 2.1 - si * 0.28;
+      const seg = addSonarWire(new THREE.OctahedronGeometry(segSize, 0), -si * 2.4, Math.sin(si * 0.8) * 0.4, 0, 0xf59e0b, levGroup);
+      seg.scale.set(1.3, 0.75, 0.85);
+    }
+    const levEyeMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.25 });
+    [-0.45, 0.45].forEach((ez) => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), levEyeMat);
+      eye.position.set(1.6, 0.25, ez);
+      levGroup.add(eye);
+    });
+    sonarRevealMeshes.push({ mat: levEyeMat, baseOp: 0.25, peakOp: 1.0 });
+    worldGroup.add(levGroup);
+    const levTag = addSonarTag('⚠️ [미확인 거대 생체 반응]', 0, -1.8, -20, '#fde047');
+    ambientAnimators.push({ type: 'leviathan', mesh: levGroup, tag: levTag });
 
     spawnPlayer(spawnAt[0], spawnAt[1], Math.PI);
     updateContextualHudButtons();
-    showToast('🌊 잠금 구역 미리보기! [📡 소나 스캔] 버튼을 눌러 대공동을 탐사해 보세요.', 'sonar', 3200);
+    showToast('🌊 100명 돌파 소나 업그레이드! [📡 소나 스캔]으로 심해 윤곽을 포착해 보세요!', 'sonar', 3500);
   }
 
   function triggerSonarScan() {
@@ -947,9 +1007,10 @@ export function createExploreController(ctx) {
         duration: 2.3
       });
     }
-    if (sonarPulseLight) sonarPulseLight.intensity = 4.2;
+    sonarRevealUntil = performance.now() + 6500;
+    if (sonarPulseLight) sonarPulseLight.intensity = 4.8;
     playSfx('sonar');
-    showToast('📡 [소나 스캔] 지하 바다 심해 반응 탐지! 다음 팔로워 마일스톤 달성 시 개방 예정', 'sonar', 3400);
+    showToast('📡 [소나 정밀 탐지] 고대 수중 아치 · 심해 파워 코어 · 거대 생체 윤곽 포착! (500명 달성 시 B3F 개방)', 'sonar', 4200);
     window.trackPWEvent?.('sonar_scan');
     return true;
   }
@@ -1840,8 +1901,19 @@ export function createExploreController(ctx) {
         sonarWaves.splice(i, 1);
       }
     }
-    if (sonarPulseLight && sonarPulseLight.intensity > 0.85) {
-      sonarPulseLight.intensity = Math.max(0.8, sonarPulseLight.intensity - dt * 1.8);
+    if (sonarPulseLight && sonarPulseLight.intensity > 0.9) {
+      sonarPulseLight.intensity = Math.max(0.9, sonarPulseLight.intensity - dt * 1.4);
+    }
+    if (sonarRevealMeshes.length) {
+      const rem = Math.max(0, sonarRevealUntil - now);
+      const factor = rem > 0 ? Math.min(1, rem / 1600) : 0;
+      for (let i = 0; i < sonarRevealMeshes.length; i++) {
+        const s = sonarRevealMeshes[i];
+        s.mat.opacity = s.baseOp + (s.peakOp - s.baseOp) * factor;
+      }
+      for (let i = 0; i < sonarRevealLabels.length; i++) {
+        sonarRevealLabels[i].material.opacity = factor;
+      }
     }
 
     // 6. 원자로 3초 적색 비상 경보 & 자동 복구
@@ -1898,6 +1970,12 @@ export function createExploreController(ctx) {
         a.mesh.position.set(a.cx + Math.cos(ang) * a.radius, 1.65 + Math.sin(t * 4 + a.phase) * 0.3, a.cz + Math.sin(ang) * a.radius);
       } else if (a.type === 'beacon' && a.mesh.material) {
         a.mesh.material.emissiveIntensity = 0.4 + 0.9 * (0.5 + 0.5 * Math.sin(t * 4 + a.phase));
+      } else if (a.type === 'leviathan') {
+        const lx = Math.sin(t * 0.28) * 16;
+        const lz = -21 + Math.cos(t * 0.22) * 5;
+        a.mesh.position.set(lx, -5.2 + Math.sin(t * 1.4) * 0.45, lz);
+        a.mesh.rotation.y = Math.cos(t * 0.28) >= 0 ? 0 : Math.PI;
+        if (a.tag) a.tag.position.set(lx, -2.0, lz);
       }
     }
   }
