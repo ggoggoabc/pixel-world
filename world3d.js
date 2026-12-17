@@ -104,7 +104,7 @@ async function bootWorld3D() {
       ({ OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm'));
     }
     try {
-      ({ createExploreController } = await import('./explore3d.js?v=20261217_v27'));
+      ({ createExploreController } = await import('./explore3d.js?v=20261217_v29'));
     } catch (e) {
       console.warn('explore3d.js load skipped:', e);
     }
@@ -5867,18 +5867,22 @@ let damageEffects = []; let gymAnimators = [];
         exploreCtrl.togglePhotoMode();
       });
       document.getElementById('btnStartWalkConfirm')?.addEventListener('click', () => {
+        nickInput?.blur();
         modal?.classList.add('hidden');
         exploreCtrl.enterWalkMode(nickInput ? nickInput.value : '@방문자');
       });
       document.getElementById('btnStartWalkSkip')?.addEventListener('click', () => {
+        nickInput?.blur();
         modal?.classList.add('hidden');
         exploreCtrl.enterWalkMode('@방문자');
       });
       document.getElementById('btnCloseWalkModal')?.addEventListener('click', () => {
+        nickInput?.blur();
         modal?.classList.add('hidden');
       });
       nickInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
+          nickInput.blur();
           modal?.classList.add('hidden');
           exploreCtrl.enterWalkMode(nickInput.value);
         }
@@ -5956,7 +5960,7 @@ let damageEffects = []; let gymAnimators = [];
         }
       });
 
-      updateSocialSystem(t, 0.016);
+      if (!inWalk) updateSocialSystem(t, 0.016);
 
       elevators.forEach((el) => {
         const mid = (el.minY + el.maxY) * 0.5;
@@ -6132,7 +6136,7 @@ let damageEffects = []; let gymAnimators = [];
       }
 
       if (inWalk) {
-        exploreCtrl.update(frameDt, t);
+        try { exploreCtrl.update(frameDt, t); } catch (e) { console.error('exploreCtrl.update:', e); }
       } else {
         controls.update();
       }

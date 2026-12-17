@@ -105,9 +105,16 @@ export function createExploreController(ctx) {
     player.position.set(x, 0, z);
     player.rotation.y = faceYaw;
     worldGroup.add(player);
-    yaw = faceYaw;
+    yaw = 0;
     vy = 0;
     grounded = true;
+    const dist = floor === 'surface' ? 8.2 : 6.6;
+    camera.position.set(
+      x + Math.sin(yaw) * Math.cos(pitch) * dist,
+      1.5 + Math.sin(pitch) * dist,
+      z + Math.cos(yaw) * Math.cos(pitch) * dist
+    );
+    camera.lookAt(x, 1.35, z);
   }
 
   function makeGrassTexture() {
@@ -640,6 +647,11 @@ export function createExploreController(ctx) {
   }
 
   function enterWalkMode(rawNick) {
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+    keys.w = keys.a = keys.s = keys.d = false;
+    joyX = joyY = 0;
     nickname = normalizeNick(rawNick);
     sessionStorage.setItem('pw_walk_nick', nickname);
     active = true;
@@ -878,12 +890,17 @@ export function createExploreController(ctx) {
   // 입력 바인딩 (키보드 + 가상 조이스틱 + 캔버스 드래그)
   window.addEventListener('keydown', (e) => {
     if (!active) return;
-    const tag = (document.activeElement && document.activeElement.tagName) || '';
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.w = true;
-    else if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.s = true;
-    else if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.a = true;
-    else if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.d = true;
+    const ae = document.activeElement;
+    const tag = (ae && ae.tagName) || '';
+    if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && ae.offsetParent !== null) return;
+    if (e.code === 'KeyW') keys.w = true;
+    else if (e.code === 'ArrowUp') { e.preventDefault(); keys.w = true; }
+    else if (e.code === 'KeyS') keys.s = true;
+    else if (e.code === 'ArrowDown') { e.preventDefault(); keys.s = true; }
+    else if (e.code === 'KeyA') keys.a = true;
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); keys.a = true; }
+    else if (e.code === 'KeyD') keys.d = true;
+    else if (e.code === 'ArrowRight') { e.preventDefault(); keys.d = true; }
     else if (e.code === 'Space') { e.preventDefault(); jump(); }
     else if (e.code === 'KeyE') { triggerInteraction(); }
   });
@@ -916,6 +933,7 @@ export function createExploreController(ctx) {
     };
     joyBase.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       joyPointerId = e.pointerId;
       joyBase.setPointerCapture?.(e.pointerId);
       updateJoy(e.clientX, e.clientY);
@@ -935,9 +953,9 @@ export function createExploreController(ctx) {
     joyBase.addEventListener('pointercancel', resetJoy);
   }
 
-  $('btnWalkJump')?.addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
-  $('btnWalkInteract')?.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerInteraction(); });
-  $('walkInteractPrompt')?.addEventListener('click', () => triggerInteraction());
+  $('btnWalkJump')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); jump(); });
+  $('btnWalkInteract')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); triggerInteraction(); });
+  $('walkInteractPrompt')?.addEventListener('click', (e) => { e.stopPropagation(); triggerInteraction(); });
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
     if (!active || photoMode) return;
@@ -975,6 +993,7 @@ export function createExploreController(ctx) {
     togglePhotoMode,
     jump,
     triggerInteraction,
-    moveWithCollision
+    moveWithCollision,
+    update
   };
 }
