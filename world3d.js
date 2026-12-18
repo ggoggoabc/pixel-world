@@ -308,7 +308,11 @@ renderer.domElement.style.zIndex = '1';
         pool = ['🏊 물 온도 27°C 최고야!', '💦 자유형 100m 기록 갱신 중!', '🛟 안전요원 상시 대기 중!'];
       } else if (/스파이더|거미|spider/i.test(txt)) {
         pool = ['🕷️ 거미줄 보안망 이상 무!', '🕸️ 벙커 천장 순찰 완료!', '⚡ 친절한 이웃 스파이더맨!'];
-      } else if (/건담|격납고|메카|로봇|gundam/i.test(txt)) {
+      } else if (/로봇연구소|로봇공학|로봇|robotics|robot/i.test(txt)) {
+        pool = ['🤖 차세대 AI 로봇 서보 튜닝 중!', '🦾 로봇팔 정밀도 99.9% 달성!', '⚙️ 자율주행 로버 테스트 완료!'];
+      } else if (/개인\s?하우스|내\s?집|하우스|마이홈|my\s?home|house/i.test(txt)) {
+        pool = ['🏠 역시 지하 벙커 내 집이 최고야!', '🛋️ 오늘 저녁은 집에서 푹 쉬어야지~', '☕ 따뜻한 홈카페 한 잔 어때요?'];
+      } else if (/건담|격납고|메카|gundam/i.test(txt)) {
         pool = ['🤖 건담 장갑 용접 98% 완료!', '🔧 빔 라이플 출력 체크 중!', '⚡ 출격 준비 완료, 파일럿 대기!'];
       } else if (/편의점|마트|점장|24시|cvs/i.test(txt)) {
         pool = ['🏪 24시간 편의점 어서오세요!', '🍙 삼각김밥 방금 입고됐어요!'];
@@ -4143,7 +4147,122 @@ let damageEffects = []; let gymAnimators = [];
     sign.position.set(0, 2.48, -1.05); slotGroup.add(sign);
   }
 
-  const FACILITY_REGISTRY = [ { name: '전차 제1사단 기지', match: /전차|탱크|제1사단|기갑|tank/i, build: buildTankDivisionBase }, { name: '혼술바 (칸막이 1인석)', match: /혼술바|혼술|바텐더|칸막이|solobar/i, build: buildSoloBar }, { name: '레슬링장', match: /레슬링|wrestling/i, build: buildWrestlingRing }, { name: '클럽', match: /클럽|나이트|club/i, build: buildNightClub }, { name: '아쿠아리움', match: /아쿠아리움|수족관|물고기|상어|aquarium/i, build: buildAquarium }, { name: '파충류샵', match: /파충류|도마뱀|게코|테라리움|reptile/i, build: buildReptileShop }, { name: '남측 사령부', match: /남측\s?사령|사령부|사령관|command|general/i, build: buildSouthernCommand }, { name: '야구 훈련장', match: /야구|타격|배팅|baseball|kia/i, build: buildBaseballPark }, { name: '코스어존', match: /코스어|코스프레|cosplay/i, build: buildCosplayZone }, { name: '우리집 화장실', match: /화장실|변기|욕실|bathroom|toilet/i, build: buildHomeBathroom }, { name: '카페', match: /^(?!.*만화).*(카페|커피|바리스타|cafe|coffee)/i, build: buildCoffeeCafe }, { name: '청와대', match: /청와대|청화대|대통령|blue\s?house|president/i, build: buildBlueHouse }, { name: '당구장', match: /당구|포켓볼|3쿠션|큐대|billiard/i, build: buildBilliardHall }, { name: '국악 연습실', match: /국악|가야금|장구|사물놀이|gugak/i, build: buildGugakStudio }, { name: '만화카페', match: /만화카페|만화방|만화|코믹|manga|comic/i, build: buildMangaCafe }, { name: '질량형 제진 장치 (TMD)', match: /제진|TMD|구조진동|내진|댐퍼|damper/i, build: buildTmdRoom }, { name: '칼국수집', match: /칼국수|국수|면발|kalguksu|noodle/i, build: buildKalguksuShop }, { name: '반물질 연구소', match: /반물질|antimatter|입자|가속기/i, build: buildAntimatterLab }, { name: '롤러장', match: /롤러|스케이트|roller/i, build: buildRollerRink }, { name: '대형 도서관', match: /도서관|사서|library/i, build: buildLibrary }, { name: '대장간', match: /대장간|대장장이|모루|blacksmith|forge/i, build: buildBlacksmith }, { name: '미사일 저장고', match: /미사일|탄약|missile|depot/i, build: buildMissileDepot }, { name: '배관·용접 작업장', match: /배관|용접|파이프|welding|pipe/i, build: buildWeldingPipeShop }, { name: '대형냉각탑', match: /냉각탑|쿨링|냉각|cooling/i, build: buildCoolingTower }, { name: '천문대', match: /천문대|천문|별자리|망원경|관측소|observatory/i, build: buildObservatory }, { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|로봇|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearPowerPlant }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
+  function buildRobotLab(slotGroup) {
+    // 화이트 하이테크 실험실 바닥 + 시안 회로 테두리
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 2.3), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.15 }));
+    floor.position.set(0, 0.07, 0); slotGroup.add(floor);
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.9 });
+    const rimF = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.05, 0.06), rimMat); rimF.position.set(0, 0.15, 1.12); slotGroup.add(rimF);
+    const rimB = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.05, 0.06), rimMat); rimB.position.set(0, 0.15, -1.12); slotGroup.add(rimB);
+
+    // 후면 진단 벽면 + 듀얼 홀로그램 설계도 모니터 + 서버 랙
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.85, 0.12), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.3 }));
+    wall.position.set(0, 1.06, -1.04); slotGroup.add(wall);
+    const holoMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.25, transparent: true, opacity: 0.88 });
+    [-0.78, 0.35].forEach((mx) => {
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.58, 0.04), holoMat);
+      screen.position.set(mx, 1.28, -0.96); slotGroup.add(screen);
+    });
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.35, 0.36), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 }));
+    rack.position.set(1.32, 0.82, -0.78); slotGroup.add(rack);
+    [0.55, 0.85, 1.15].forEach((ly, i) => {
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.04), new THREE.MeshStandardMaterial({ color: i === 1 ? 0x22c55e : 0x38bdf8, emissive: i === 1 ? 0x22c55e : 0x38bdf8, emissiveIntensity: 1.5 }));
+      led.position.set(1.32, ly, -0.59); slotGroup.add(led);
+    });
+
+    // 중앙 조립 플랫폼 + 휴머노이드 프로토타입 로봇 + 산업용 로봇팔
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 }));
+    ped.position.set(-0.15, 0.23, 0.05); slotGroup.add(ped);
+    const botWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.35, roughness: 0.3 });
+    const botJoint = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+    const botEye = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.6 });
+    const proto = new THREE.Group(); proto.position.set(-0.15, 0.32, 0.05);
+    [-0.12, 0.12].forEach((lx) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.42, 0.12), botJoint); leg.position.set(lx, 0.21, 0); proto.add(leg);
+    });
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.22), botWhite); torso.position.set(0, 0.62, 0); proto.add(torso);
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 10), botEye); core.rotation.x = Math.PI / 2; core.position.set(0, 0.64, 0.12); proto.add(core);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.22), botWhite); head.position.set(0, 0.96, 0); proto.add(head);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.04), botEye); visor.position.set(0, 0.97, 0.11); proto.add(visor);
+    [-0.24, 0.24].forEach((ax) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.36, 0.10), botWhite); arm.position.set(ax, 0.60, 0); proto.add(arm);
+    });
+    slotGroup.add(proto);
+
+    // 오렌지 다관절 산업용 로봇팔 (좌측)
+    const armMat = new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.45, roughness: 0.35 });
+    const armBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.20, 12), botJoint);
+    armBase.position.set(-1.12, 0.24, 0.15); slotGroup.add(armBase);
+    const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.12), armMat);
+    arm1.position.set(-1.02, 0.62, 0.15); arm1.rotation.z = -0.35; slotGroup.add(arm1);
+    const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.10, 0.10), armMat);
+    arm2.position.set(-0.68, 0.88, 0.12); arm2.rotation.z = -0.12; slotGroup.add(arm2);
+
+    // 우측 워크스테이션 책상 + 자율주행 미니 로버
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.44, 0.52), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5 }));
+    desk.position.set(1.05, 0.36, 0.32); slotGroup.add(desk);
+    const osc = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.14), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    osc.position.set(1.05, 0.70, 0.26); slotGroup.add(osc);
+    const oscScr = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.02), new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 1.3 }));
+    oscScr.position.set(1.05, 0.70, 0.34); slotGroup.add(oscScr);
+    const rover = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.28), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.4, roughness: 0.35 }));
+    rover.position.set(0.52, 0.24, 0.76); slotGroup.add(rover);
+
+    const labLight = new THREE.PointLight(0x38bdf8, 0.9, 6.5);
+    labLight.position.set(0, 1.9, 0.4); slotGroup.add(labLight);
+    const sign = makeSprite('🤖 ROBOTICS LAB · 로봇연구소', '#38bdf8', 'rgba(15,23,42,0.94)', 2.55);
+    sign.position.set(0, 2.48, -1.05); slotGroup.add(sign);
+  }
+
+  function buildPersonalHouse(slotGroup) {
+    // 따뜻한 우드 바닥 + 민트/크림 러그
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xb48252, roughness: 0.78 });
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 2.3), woodMat);
+    floor.position.set(0, 0.07, 0); slotGroup.add(floor);
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.02, 1.15), new THREE.MeshStandardMaterial({ color: 0x99f6e4, roughness: 0.92 }));
+    rug.position.set(0.15, 0.15, 0.22); slotGroup.add(rug);
+
+    // 아늑한 크림 벽면 + 창문(밤하늘 뷰) + 화분
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.85, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 }));
+    wall.position.set(0, 1.06, -1.04); slotGroup.add(wall);
+    const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.68, 0.06), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 }));
+    winFrame.position.set(0, 1.25, -0.96); slotGroup.add(winFrame);
+    const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.56, 0.07), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65 }));
+    winGlass.position.set(0, 1.25, -0.95); slotGroup.add(winGlass);
+
+    // 좌측 포근한 침대 (하늘색 이불 + 흰 베개)
+    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.28, 1.38), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 }));
+    bedFrame.position.set(-1.08, 0.28, -0.22); slotGroup.add(bedFrame);
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.14, 1.02), new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.88 }));
+    blanket.position.set(-1.08, 0.46, -0.06); slotGroup.add(blanket);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.12, 0.26), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 }));
+    pillow.position.set(-1.08, 0.48, -0.74); slotGroup.add(pillow);
+
+    // 중앙 소파 + 커피 테이블
+    const sofa = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.34, 0.46), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.85 }));
+    sofa.position.set(0.18, 0.31, -0.48); slotGroup.add(sofa);
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.36, 0.12), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.85 }));
+    sofaBack.position.set(0.18, 0.56, -0.66); slotGroup.add(sofaBack);
+    const table = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.40), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 }));
+    table.position.set(0.18, 0.26, 0.18); slotGroup.add(table);
+
+    // 우측 책상 + 모니터 + 화분
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.44, 0.48), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.72 }));
+    desk.position.set(1.18, 0.36, -0.45); slotGroup.add(desk);
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.04), new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x38bdf8, emissiveIntensity: 0.45 }));
+    mon.position.set(1.18, 0.74, -0.58); slotGroup.add(mon);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.20, 8), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.8 }));
+    pot.position.set(1.32, 0.24, 0.65); slotGroup.add(pot);
+    const plant = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 }));
+    plant.position.set(1.32, 0.48, 0.65); slotGroup.add(plant);
+
+    const warmLight = new THREE.PointLight(0xfde68a, 0.9, 6.5);
+    warmLight.position.set(0, 1.85, 0.2); slotGroup.add(warmLight);
+    const sign = makeSprite('🏠 MY HOUSE · 개인 하우스', '#fde68a', 'rgba(120,53,15,0.94)', 2.45);
+    sign.position.set(0, 2.48, -1.05); slotGroup.add(sign);
+  }
+
+  const FACILITY_REGISTRY = [ { name: '로봇연구소', match: /로봇연구소|로봇공학|로봇|robotics|robot/i, build: buildRobotLab }, { name: '개인 하우스 (내 집)', match: /개인\s?하우스|내\s?집|하우스|마이홈|my\s?home|house/i, build: buildPersonalHouse }, { name: '전차 제1사단 기지', match: /전차|탱크|제1사단|기갑|tank/i, build: buildTankDivisionBase }, { name: '혼술바 (칸막이 1인석)', match: /혼술바|혼술|바텐더|칸막이|solobar/i, build: buildSoloBar }, { name: '레슬링장', match: /레슬링|wrestling/i, build: buildWrestlingRing }, { name: '클럽', match: /클럽|나이트|club/i, build: buildNightClub }, { name: '아쿠아리움', match: /아쿠아리움|수족관|물고기|상어|aquarium/i, build: buildAquarium }, { name: '파충류샵', match: /파충류|도마뱀|게코|테라리움|reptile/i, build: buildReptileShop }, { name: '남측 사령부', match: /남측\s?사령|사령부|사령관|command|general/i, build: buildSouthernCommand }, { name: '야구 훈련장', match: /야구|타격|배팅|baseball|kia/i, build: buildBaseballPark }, { name: '코스어존', match: /코스어|코스프레|cosplay/i, build: buildCosplayZone }, { name: '우리집 화장실', match: /화장실|변기|욕실|bathroom|toilet/i, build: buildHomeBathroom }, { name: '카페', match: /^(?!.*만화).*(카페|커피|바리스타|cafe|coffee)/i, build: buildCoffeeCafe }, { name: '청와대', match: /청와대|청화대|대통령|blue\s?house|president/i, build: buildBlueHouse }, { name: '당구장', match: /당구|포켓볼|3쿠션|큐대|billiard/i, build: buildBilliardHall }, { name: '국악 연습실', match: /국악|가야금|장구|사물놀이|gugak/i, build: buildGugakStudio }, { name: '만화카페', match: /만화카페|만화방|만화|코믹|manga|comic/i, build: buildMangaCafe }, { name: '질량형 제진 장치 (TMD)', match: /제진|TMD|구조진동|내진|댐퍼|damper/i, build: buildTmdRoom }, { name: '칼국수집', match: /칼국수|국수|면발|kalguksu|noodle/i, build: buildKalguksuShop }, { name: '반물질 연구소', match: /반물질|antimatter|입자|가속기/i, build: buildAntimatterLab }, { name: '롤러장', match: /롤러|스케이트|roller/i, build: buildRollerRink }, { name: '대형 도서관', match: /도서관|사서|library/i, build: buildLibrary }, { name: '대장간', match: /대장간|대장장이|모루|blacksmith|forge/i, build: buildBlacksmith }, { name: '미사일 저장고', match: /미사일|탄약|missile|depot/i, build: buildMissileDepot }, { name: '배관·용접 작업장', match: /배관|용접|파이프|welding|pipe/i, build: buildWeldingPipeShop }, { name: '대형냉각탑', match: /냉각탑|쿨링|냉각|cooling/i, build: buildCoolingTower }, { name: '천문대', match: /천문대|천문|별자리|망원경|관측소|observatory/i, build: buildObservatory }, { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearPowerPlant }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
     {
       name: '정수장',
       match: /정수|물|수조|펌프|수력/i,
