@@ -302,6 +302,8 @@ renderer.domElement.style.zIndex = '1';
         pool = ['🎮 랭크 승급전 중! 말 걸지 마!', '⚡ RTX 풀옵션 + 360Hz 쾌적~', '🍜 짜파게티에 계란 추가요!'];
       } else if (/원자력|원자로|핵/i.test(txt)) {
         pool = ['☢️ 노심 온도 312°C 정상 유지!', '⚡ 체렌코프 블루 출력 100%!', '🔧 냉각수 펌프 점검 완료!'];
+      } else if (/노예농장|초대형\s?농장|농장주/i.test(txt)) {
+        pool = ['🌾 오늘 할당량 1,000포대 남았다! 빨리 수확해!', '🚜 24시간 풀가동! 벙커 식량은 내가 책임진다!', '💦 농장주님... 잠깐 물 한 모금만 마시면 안 될까요?'];
       } else if (/농부|농장|농원|텃밭|스마트팜|온실|farm/i.test(txt)) {
         pool = ['🌾 오늘 수확량 대풍년이야!', '🍅 유기농 토마토 먹어볼래?', '💧 지하 스마트팜 습도 완벽!'];
       } else if (/수영장|워터|풀|수영/i.test(txt)) {
@@ -4262,7 +4264,91 @@ let damageEffects = []; let gymAnimators = [];
     sign.position.set(0, 2.48, -1.05); slotGroup.add(sign);
   }
 
-  const FACILITY_REGISTRY = [ { name: '로봇연구소', match: /로봇연구소|로봇공학|로봇|robotics|robot/i, build: buildRobotLab }, { name: '개인 하우스 (내 집)', match: /개인\s?하우스|내\s?집|하우스|마이홈|my\s?home|house/i, build: buildPersonalHouse }, { name: '전차 제1사단 기지', match: /전차|탱크|제1사단|기갑|tank/i, build: buildTankDivisionBase }, { name: '혼술바 (칸막이 1인석)', match: /혼술바|혼술|바텐더|칸막이|solobar/i, build: buildSoloBar }, { name: '레슬링장', match: /레슬링|wrestling/i, build: buildWrestlingRing }, { name: '클럽', match: /클럽|나이트|club/i, build: buildNightClub }, { name: '아쿠아리움', match: /아쿠아리움|수족관|물고기|상어|aquarium/i, build: buildAquarium }, { name: '파충류샵', match: /파충류|도마뱀|게코|테라리움|reptile/i, build: buildReptileShop }, { name: '남측 사령부', match: /남측\s?사령|사령부|사령관|command|general/i, build: buildSouthernCommand }, { name: '야구 훈련장', match: /야구|타격|배팅|baseball|kia/i, build: buildBaseballPark }, { name: '코스어존', match: /코스어|코스프레|cosplay/i, build: buildCosplayZone }, { name: '우리집 화장실', match: /화장실|변기|욕실|bathroom|toilet/i, build: buildHomeBathroom }, { name: '카페', match: /^(?!.*만화).*(카페|커피|바리스타|cafe|coffee)/i, build: buildCoffeeCafe }, { name: '청와대', match: /청와대|청화대|대통령|blue\s?house|president/i, build: buildBlueHouse }, { name: '당구장', match: /당구|포켓볼|3쿠션|큐대|billiard/i, build: buildBilliardHall }, { name: '국악 연습실', match: /국악|가야금|장구|사물놀이|gugak/i, build: buildGugakStudio }, { name: '만화카페', match: /만화카페|만화방|만화|코믹|manga|comic/i, build: buildMangaCafe }, { name: '질량형 제진 장치 (TMD)', match: /제진|TMD|구조진동|내진|댐퍼|damper/i, build: buildTmdRoom }, { name: '칼국수집', match: /칼국수|국수|면발|kalguksu|noodle/i, build: buildKalguksuShop }, { name: '반물질 연구소', match: /반물질|antimatter|입자|가속기/i, build: buildAntimatterLab }, { name: '롤러장', match: /롤러|스케이트|roller/i, build: buildRollerRink }, { name: '대형 도서관', match: /도서관|사서|library/i, build: buildLibrary }, { name: '대장간', match: /대장간|대장장이|모루|blacksmith|forge/i, build: buildBlacksmith }, { name: '미사일 저장고', match: /미사일|탄약|missile|depot/i, build: buildMissileDepot }, { name: '배관·용접 작업장', match: /배관|용접|파이프|welding|pipe/i, build: buildWeldingPipeShop }, { name: '대형냉각탑', match: /냉각탑|쿨링|냉각|cooling/i, build: buildCoolingTower }, { name: '천문대', match: /천문대|천문|별자리|망원경|관측소|observatory/i, build: buildObservatory }, { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearPowerPlant }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
+  function buildMegaSlaveFarm(slotGroup) {
+    // 1. 기름진 경작지 베이스 + 중앙 관개 수로 (마인크래프트 초대형 농장 감성)
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.95 });
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 2.3), soilMat);
+    floor.position.set(0, 0.07, 0); slotGroup.add(floor);
+    const canal = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 2.15), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.35, roughness: 0.2 }));
+    canal.position.set(-0.15, 0.14, 0); slotGroup.add(canal);
+
+    // 2. 황금 밀밭 줄 + 호박/수박 작물 패치
+    const wheatMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.85 });
+    const stalkMat = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.9 });
+    [-1.15, -0.72, 0.42, 0.85].forEach((wx) => {
+      for (let wz = -0.78; wz <= 0.82; wz += 0.32) {
+        const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.20), stalkMat);
+        stalk.position.set(wx, 0.24, wz); slotGroup.add(stalk);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.22), wheatMat);
+        head.position.set(wx, 0.40, wz); slotGroup.add(head);
+      }
+    });
+    // 앞줄 호박 & 수박
+    const pumpMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.75 });
+    const melonMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+    [-1.35, -0.95].forEach((px) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.20, 0.22), pumpMat);
+      p.position.set(px, 0.24, 0.92); slotGroup.add(p);
+    });
+    [0.42, 0.78].forEach((mx) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.20, 0.22), melonMat);
+      m.position.set(mx, 0.24, 0.92); slotGroup.add(m);
+    });
+
+    // 3. 후면 좌측 목조 감시탑 (농장주 감독대 + 서치라이트)
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+    const lightWood = new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.8 });
+    [[-1.42, -0.92], [-0.88, -0.92], [-1.42, -0.42], [-0.88, -0.42]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.55, 0.08), woodMat);
+      post.position.set(px, 0.91, pz); slotGroup.add(post);
+    });
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.64), lightWood);
+    deck.position.set(-1.15, 1.18, -0.67); slotGroup.add(deck);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.08, 0.72), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.75 }));
+    roof.position.set(-1.15, 1.72, -0.67); slotGroup.add(roof);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.5 }));
+    lamp.position.set(-1.15, 1.52, -0.34); slotGroup.add(lamp);
+
+    // 4. 후면 우측 대형 곡물 사일로 + 건초 더미
+    const silo = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.45, 12), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 }));
+    silo.position.set(1.26, 0.86, -0.66); slotGroup.add(silo);
+    const siloCap = new THREE.Mesh(new THREE.ConeGeometry(0.40, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.4 }));
+    siloCap.position.set(1.26, 1.76, -0.66); slotGroup.add(siloCap);
+    const hayMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.9 });
+    [[1.22, 0.28, 0.18], [1.22, 0.28, 0.56], [1.22, 0.54, 0.36]].forEach(([hx, hy, hz]) => {
+      const hay = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.32), hayMat);
+      hay.position.set(hx, hy, hz); slotGroup.add(hay);
+    });
+
+    // 5. 24H 풀가동 일꾼 3명 (밀짚모자 + 괭이 들고 열일 중)
+    const workerCloth = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.8 });
+    const hatMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.85 });
+    [[-0.72, 0.18], [0.42, -0.18], [0.85, 0.42]].forEach(([wx, wz], idx) => {
+      const wg = new THREE.Group(); wg.position.set(wx, 0.14, wz);
+      wg.rotation.y = idx === 1 ? -0.8 : 0.6;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 0.12), workerCloth);
+      body.position.set(0, 0.22, 0); body.rotation.x = 0.28; wg.add(body);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), skinMat);
+      head.position.set(0, 0.44, 0.05); wg.add(head);
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.05, 8), hatMat);
+      hat.position.set(0, 0.53, 0.05); wg.add(hat);
+      const hoe = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.42, 0.03), woodMat);
+      hoe.position.set(0.12, 0.24, 0.12); hoe.rotation.x = -0.5; wg.add(hoe);
+      slotGroup.add(wg);
+    });
+
+    // 6. 울타리 + 24시간 생장 조명
+    const fenceF = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.16, 0.06), woodMat);
+    fenceF.position.set(0, 0.24, 1.12); slotGroup.add(fenceF);
+    const farmLight = new THREE.PointLight(0xfef08a, 0.95, 6.8);
+    farmLight.position.set(-0.2, 1.95, 0.1); slotGroup.add(farmLight);
+
+    const sign = makeSprite('🌾 MEGA FARM · 초대형 농장 (노예농장)', '#fde047', 'rgba(120,53,15,0.95)', 2.75);
+    sign.position.set(0, 2.48, -1.05); slotGroup.add(sign);
+  }
+
+  const FACILITY_REGISTRY = [ { name: '초대형 농장 (노예농장)', match: /노예농장|초대형\s?농장|농장주/i, build: buildMegaSlaveFarm }, { name: '로봇연구소', match: /로봇연구소|로봇공학|로봇|robotics|robot/i, build: buildRobotLab }, { name: '개인 하우스 (내 집)', match: /개인\s?하우스|내\s?집|하우스|마이홈|my\s?home|house/i, build: buildPersonalHouse }, { name: '전차 제1사단 기지', match: /전차|탱크|제1사단|기갑|tank/i, build: buildTankDivisionBase }, { name: '혼술바 (칸막이 1인석)', match: /혼술바|혼술|바텐더|칸막이|solobar/i, build: buildSoloBar }, { name: '레슬링장', match: /레슬링|wrestling/i, build: buildWrestlingRing }, { name: '클럽', match: /클럽|나이트|club/i, build: buildNightClub }, { name: '아쿠아리움', match: /아쿠아리움|수족관|물고기|상어|aquarium/i, build: buildAquarium }, { name: '파충류샵', match: /파충류|도마뱀|게코|테라리움|reptile/i, build: buildReptileShop }, { name: '남측 사령부', match: /남측\s?사령|사령부|사령관|command|general/i, build: buildSouthernCommand }, { name: '야구 훈련장', match: /야구|타격|배팅|baseball|kia/i, build: buildBaseballPark }, { name: '코스어존', match: /코스어|코스프레|cosplay/i, build: buildCosplayZone }, { name: '우리집 화장실', match: /화장실|변기|욕실|bathroom|toilet/i, build: buildHomeBathroom }, { name: '카페', match: /^(?!.*만화).*(카페|커피|바리스타|cafe|coffee)/i, build: buildCoffeeCafe }, { name: '청와대', match: /청와대|청화대|대통령|blue\s?house|president/i, build: buildBlueHouse }, { name: '당구장', match: /당구|포켓볼|3쿠션|큐대|billiard/i, build: buildBilliardHall }, { name: '국악 연습실', match: /국악|가야금|장구|사물놀이|gugak/i, build: buildGugakStudio }, { name: '만화카페', match: /만화카페|만화방|만화|코믹|manga|comic/i, build: buildMangaCafe }, { name: '질량형 제진 장치 (TMD)', match: /제진|TMD|구조진동|내진|댐퍼|damper/i, build: buildTmdRoom }, { name: '칼국수집', match: /칼국수|국수|면발|kalguksu|noodle/i, build: buildKalguksuShop }, { name: '반물질 연구소', match: /반물질|antimatter|입자|가속기/i, build: buildAntimatterLab }, { name: '롤러장', match: /롤러|스케이트|roller/i, build: buildRollerRink }, { name: '대형 도서관', match: /도서관|사서|library/i, build: buildLibrary }, { name: '대장간', match: /대장간|대장장이|모루|blacksmith|forge/i, build: buildBlacksmith }, { name: '미사일 저장고', match: /미사일|탄약|missile|depot/i, build: buildMissileDepot }, { name: '배관·용접 작업장', match: /배관|용접|파이프|welding|pipe/i, build: buildWeldingPipeShop }, { name: '대형냉각탑', match: /냉각탑|쿨링|냉각|cooling/i, build: buildCoolingTower }, { name: '천문대', match: /천문대|천문|별자리|망원경|관측소|observatory/i, build: buildObservatory }, { name: '제철소', match: /제철|용광로|철강|제강|압연|steel|foundry/i, build: buildSteelMill }, { name: '지하 수영장', match: /수영장|수영|풀장|pool|swim/i, build: buildSwimmingPool }, { name: '양봉장', match: /양봉|꿀벌|벌통|벌집|꿀|honey|bee|apiary/i, build: buildApiary }, { name: '스파이더맨 아지트', match: /스파이더|거미|spider|이나경/i, build: buildSpiderManHideout }, { name: '편의점', match: /편의점|마트|슈퍼|24시|cvs/i, build: buildConvenienceStore }, { name: '건담 격납고', match: /건담|격납고|메카|gundam|hangar/i, build: buildGundamHangar }, { name: '지하 농장', match: /농장|농부|텃밭|스마트팜|온실|농원|farm/i, build: buildFarm }, { name: 'PC방', match: /pc방|피시방|피씨방|게이밍|e스포츠|게임방|오락실/i, build: buildPcBang }, { name: '원자력 발전기', match: /원자력|원자로|핵융합|핵발전|핵/i, build: buildNuclearPowerPlant }, { name: 'VVIP 스위트룸', match: /스위트|호텔|펜트하우스|호화|vvip|vip룸|침실|라운지/i, build: buildVvipSuite }, { name: '헬스장', match: /헬스|PT|피트니스|운동|짐|gym|벤치|스쿼트/i, build: buildGym },
     {
       name: '정수장',
       match: /정수|물|수조|펌프|수력/i,
