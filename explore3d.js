@@ -45,6 +45,12 @@ export function createExploreController(ctx) {
   let lastTrailAt = 0;
   let jeepMounted = false;
   let jeepMesh = null;
+  let titleSprite = null;
+  let equippedTitle = '';
+  try { equippedTitle = localStorage.getItem('pw_plains_title_v1') || ''; } catch (_) {}
+  let plainsMiniGamesMod = null;
+  let jeepGates = [];
+  let jeepGateState = { nextIdx: 0, startTime: 0, active: false };
 
   // Emotes
   let emoteState = null; // { type: 'wave' | 'dance', endAt }
@@ -137,6 +143,9 @@ export function createExploreController(ctx) {
     sonarRevealLabels = [];
     sonarRevealUntil = 0;
     jeepMesh = null;
+    jeepGates = [];
+    jeepGateState = { nextIdx: 0, startTime: 0, active: false };
+    titleSprite = null;
   }
 
   function addCollider(cx, cz, w, d) {
@@ -181,6 +190,9 @@ export function createExploreController(ctx) {
 
     // 5. 건담 발사대 콘크리트 패드 (24, -12, 9x9)
     if (x >= 19.5 && x <= 28.5 && z >= -16.5 && z <= -7.5) return 0.34;
+
+    // 6. 강가 낚시터 원목 부두 (x = -19..-14.5, z = 16.5..19.5)
+    if (x >= -19.0 && x <= -14.5 && z >= 16.5 && z <= 19.5) return 0.26;
 
     return 0;
   }
@@ -318,6 +330,56 @@ export function createExploreController(ctx) {
     return jeepMounted;
   }
 
+  function isMiniGameModalOpen() {
+    const modal = $('plainsMiniGameModal');
+    return !!(modal && !modal.classList.contains('hidden'));
+  }
+
+  function updatePlayerTitleBadge(badge) {
+    const clean = String(badge || '').trim();
+    equippedTitle = clean;
+    if (!player) return;
+    if (titleSprite && titleSprite.parent) {
+      titleSprite.parent.remove(titleSprite);
+      if (titleSprite.material?.map) titleSprite.material.map.dispose();
+      titleSprite.material?.dispose();
+    }
+    titleSprite = null;
+    if (!clean) return;
+    titleSprite = makeSprite(clean, '#fde047', 'rgba(113,63,18,0.92)', 2.55);
+    titleSprite.position.set(0, 2.75, 0);
+    player.add(titleSprite);
+  }
+
+  async function launchMiniGame(gameKey) {
+    if (!gameKey) return false;
+    keys.w = keys.a = keys.s = keys.d = false;
+    joyX = joyY = 0;
+    try {
+      if (!plainsMiniGamesMod) {
+        plainsMiniGamesMod = await import('./plains-minigames.js?v=20261226_v41');
+      }
+      if (typeof plainsMiniGamesMod.openPlainsMiniGame === 'function') {
+        plainsMiniGamesMod.openPlainsMiniGame(gameKey, {
+          nickname,
+          playSfx,
+          onTitleUnlocked: (badge) => {
+            updatePlayerTitleBadge(badge);
+            if (badge) {
+              showToast(`🏆 칭호 획득 & 장착: ${badge}`, 'buff', 3200);
+            }
+          }
+        });
+        window.trackPWEvent?.('plains_minigame_open', { gameKey });
+        return true;
+      }
+    } catch (err) {
+      console.warn('[launchMiniGame] failed:', err);
+      showToast('⚠️ 미니게임을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', 'alert', 3000);
+    }
+    return false;
+  }
+
   function spawnPlayer(x, z, faceYaw = Math.PI) {
     if (player && player.parent) player.parent.remove(player);
     player = makeVoxelPerson(nickname, 'civil', {
@@ -331,6 +393,14 @@ export function createExploreController(ctx) {
     player.position.set(x, baseH, z);
     player.rotation.y = faceYaw;
     worldGroup.add(player);
+
+    try {
+      const saved = localStorage.getItem('pw_plains_title_v1') || '';
+      equippedTitle = saved;
+    } catch (_) {}
+    if (equippedTitle) {
+      updatePlayerTitleBadge(equippedTitle);
+    }
 
     if (jeepMounted && floor === 'surface') {
       setJeepMounted(true);
@@ -500,7 +570,10 @@ export function createExploreController(ctx) {
       worldGroup.add(wave);
     }
     addCollider(-20.5, -23.2, 6.4, 41.6);
-    addCollider(-20.5, 23.2, 6.4, 41.6);
+    // 남쪽 강 충돌체를 낚시터 원목 부두 (z = 16.5..19.5) 기준으로 분할하여 부두 위로 걸어갈 수 있게 함
+    addCollider(-20.5, 9.4, 6.4, 14.0);
+    addCollider(-20.5, 31.8, 6.4, 24.4);
+    addCollider(-21.5, 18.0, 4.4, 3.2);
 
     const bridge = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.28, 4.6), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.82 }));
     bridge.position.set(-20.5, 0.22, 0);
@@ -796,8 +869,8 @@ export function createExploreController(ctx) {
     const leafColors = [0x15803d, 0x16a34a, 0x22c55e];
     const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
     const treeCoords = [
-      [12, 12], [18, 16], [28, 10], [32, 22], [14, -24], [28, -28],
-      [-10, 18], [-8, 28], [10, 28], [-34, -28], [-34, 28], [33, -2], [22, 25], [-14, -32]
+      [15, 10], [28, 10], [32, 22], [14, -24], [28, -28],
+      [-12, 24], [-11, 31], [16, 31], [-34, -28], [-34, 28], [33, -2], [26, 28], [-14, -32]
     ];
     treeCoords.forEach(([tx, tz], ti) => {
       const tr = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.8, 0.65), trunkMat);
@@ -824,6 +897,189 @@ export function createExploreController(ctx) {
     catLbl.position.set(4.5, 1.5, 3.8);
     worldGroup.add(catLbl);
     interactables.push({ id: 'cat_surface', type: 'cat', x: 4.5, z: 3.8, radius: 2.9, label: '🐾 고양이 쓰다듬기', data: { mesh: surfCat } });
+
+    // 10. ⚾ 야외 야구 타격장 (@_kia__tigers_) at (20, 16)
+    const bbX = 20, bbZ = 16;
+    const bbTurf = new THREE.Mesh(
+      new THREE.BoxGeometry(8.6, 0.1, 8.6),
+      new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.88 })
+    );
+    bbTurf.position.set(bbX, 0.05, bbZ);
+    worldGroup.add(bbTurf);
+    const bbDirt = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.8, 1.8, 0.12, 10),
+      new THREE.MeshStandardMaterial({ color: 0xc28a52, roughness: 0.92 })
+    );
+    bbDirt.position.set(bbX, 0.06, bbZ + 1.6);
+    worldGroup.add(bbDirt);
+    const homePlate = new THREE.Mesh(
+      new THREE.BoxGeometry(0.65, 0.06, 0.65),
+      new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+    );
+    homePlate.rotation.y = Math.PI * 0.25;
+    homePlate.position.set(bbX, 0.13, bbZ + 1.6);
+    worldGroup.add(homePlate);
+    const cageMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+    const netMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, wireframe: true, transparent: true, opacity: 0.45 });
+    [[-3.8, -3.8], [3.8, -3.8], [-3.8, 3.8], [3.8, 3.8]].forEach(([px, pz]) => {
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.6, 0.18), cageMat);
+      pole.position.set(bbX + px, 1.8, bbZ + pz);
+      worldGroup.add(pole);
+    });
+    const topRailFront = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.16, 0.16), cageMat);
+    topRailFront.position.set(bbX, 3.55, bbZ - 3.8);
+    worldGroup.add(topRailFront);
+    const backstop = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.4), netMat);
+    backstop.position.set(bbX, 1.8, bbZ - 3.8);
+    worldGroup.add(backstop);
+    [-3.8, 3.8].forEach((sx) => {
+      const sideNet = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.4), netMat);
+      sideNet.rotation.y = Math.PI / 2;
+      sideNet.position.set(bbX + sx, 1.8, bbZ);
+      worldGroup.add(sideNet);
+    });
+    const sbPole = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.4, 0.22), cageMat);
+    sbPole.position.set(bbX + 3.2, 1.7, bbZ - 4.1);
+    worldGroup.add(sbPole);
+    const sbBoard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.35, 0.18), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    sbBoard.position.set(bbX + 3.2, 3.6, bbZ - 4.1);
+    worldGroup.add(sbBoard);
+    const sbText = makeSprite('⚾ 홈런 더비', '#fde047', 'rgba(15,23,42,0.92)', 2.4);
+    sbText.position.set(bbX + 3.2, 3.65, bbZ - 3.92);
+    worldGroup.add(sbText);
+    const bbLbl = makeSprite('⚾ 야외 야구 타격장 (@_kia__tigers_)', '#fde047', 'rgba(20,83,45,0.92)', 4.2);
+    bbLbl.position.set(bbX, 4.9, bbZ - 1.5);
+    worldGroup.add(bbLbl);
+    addCollider(bbX, bbZ - 3.8, 7.8, 0.6);
+
+    const npcBaseball = makeVoxelPerson('@_kia__tigers_', 'civil', { role: '야구 코치', tag: '@_kia__tigers_' });
+    npcBaseball.position.set(bbX - 2.6, 0, bbZ + 2.8);
+    npcBaseball.rotation.y = 0.7;
+    worldGroup.add(npcBaseball);
+    interactables.push({ id: 'npc_baseball', type: 'npc', x: bbX - 2.6, z: bbZ + 2.8, radius: 2.8, label: '💬 @_kia__tigers_와 대화', data: { mesh: npcBaseball, handle: '@_kia__tigers_', facility: '야외 야구 타격장' } });
+    interactables.push({ id: 'mg_baseball', type: 'minigame', gameKey: 'baseball', x: bbX, z: bbZ, radius: 3.4, label: '⚾ 홈런 더비 미니게임' });
+
+    // 11. 🎣 강가 낚시터 & 원목 부두 at (-16.5, 18) (x = -19..-14.5, z = 16.5..19.5)
+    const pierDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(4.5, 0.28, 3.0),
+      new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 })
+    );
+    pierDeck.position.set(-16.75, 0.12, 18.0);
+    worldGroup.add(pierDeck);
+    [[-18.8, 16.7], [-18.8, 19.3], [-14.7, 16.7], [-14.7, 19.3]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.95, 0.28), lampWood);
+      post.position.set(px, 0.35, pz);
+      worldGroup.add(post);
+    });
+    const pierLampPost = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.3, 0.2), lampWood);
+    pierLampPost.position.set(-15.0, 1.15, 16.8);
+    worldGroup.add(pierLampPost);
+    const pierLampBulb = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), lampGlow);
+    pierLampBulb.position.set(-15.0, 2.4, 16.8);
+    worldGroup.add(pierLampBulb);
+    const rodPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 2.8, 6), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+    rodPole.rotation.z = 0.95;
+    rodPole.position.set(-19.5, 1.3, 18.0);
+    worldGroup.add(rodPole);
+    const bobber = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xfacc15, emissiveIntensity: 0.65 })
+    );
+    bobber.position.set(-20.8, 0.18, 18.0);
+    worldGroup.add(bobber);
+    ambientAnimators.push({ type: 'bobber', mesh: bobber, baseY: 0.16 });
+    const fishLbl = makeSprite('🎣 강가 낚시터 & 부두', '#67e8f9', 'rgba(8,51,68,0.92)', 3.6);
+    fishLbl.position.set(-16.5, 3.0, 18.0);
+    worldGroup.add(fishLbl);
+    interactables.push({ id: 'mg_fishing', type: 'minigame', gameKey: 'fishing', x: -16.5, z: 18.0, radius: 3.3, label: '🎣 황금 찌낚시 미니게임' });
+
+    // 12. 🛡️ 전차 제1사단 야외 훈련장 (@cho_yeongj_0224) at (4, 24)
+    const tkX = 4, tkZ = 24;
+    const tkPad = new THREE.Mesh(
+      new THREE.BoxGeometry(9.2, 0.1, 7.6),
+      new THREE.MeshStandardMaterial({ color: 0x785a3a, roughness: 0.94 })
+    );
+    tkPad.position.set(tkX, 0.05, tkZ);
+    worldGroup.add(tkPad);
+    // Voxel green main battle tank
+    const tankGreen = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.62, metalness: 0.2 });
+    const tankDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78 });
+    const tankHull = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 4.4), tankGreen);
+    tankHull.position.set(tkX, 0.8, tkZ);
+    worldGroup.add(tankHull);
+    [-1.45, 1.45].forEach((tx) => {
+      const tread = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 4.6), tankDark);
+      tread.position.set(tkX + tx, 0.35, tkZ);
+      worldGroup.add(tread);
+    });
+    const tankTurret = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.75, 2.2), tankGreen);
+    tankTurret.position.set(tkX, 1.6, tkZ - 0.1);
+    worldGroup.add(tankTurret);
+    const tankBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 3.2, 8), tankDark);
+    tankBarrel.rotation.x = Math.PI * 0.5;
+    tankBarrel.position.set(tkX, 1.62, tkZ + 2.4);
+    worldGroup.add(tankBarrel);
+    // Sandbag bunker wall
+    const bagMat = new THREE.MeshStandardMaterial({ color: 0xa1887f, roughness: 0.95 });
+    for (let bi = -2; bi <= 2; bi++) {
+      const bag1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.58), bagMat);
+      bag1.position.set(tkX + bi * 1.0, 0.21, tkZ - 3.3);
+      worldGroup.add(bag1);
+      if (Math.abs(bi) <= 1) {
+        const bag2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.58), bagMat);
+        bag2.position.set(tkX + bi * 1.0, 0.62, tkZ - 3.3);
+        worldGroup.add(bag2);
+      }
+    }
+    // Shooting target boards
+    [-3.2, 3.2].forEach((tx) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.4, 0.18), lampWood);
+      post.position.set(tkX + tx, 0.7, tkZ + 2.9);
+      worldGroup.add(post);
+      const tgt = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.14), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      tgt.position.set(tkX + tx, 1.5, tkZ + 2.9);
+      worldGroup.add(tgt);
+      const bull = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.18), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      bull.position.set(tkX + tx, 1.5, tkZ + 2.9);
+      worldGroup.add(bull);
+    });
+    const tkLbl = makeSprite('🛡️ 전차 제1사단 훈련장 (@cho_yeongj_0224)', '#86efac', 'rgba(20,83,45,0.92)', 4.4);
+    tkLbl.position.set(tkX, 3.3, tkZ);
+    worldGroup.add(tkLbl);
+    addCollider(tkX, tkZ, 3.5, 4.6);
+
+    const npcTank = makeVoxelPerson('@cho_yeongj_0224', 'civil', { role: '전차 소대장', tag: '@cho_yeongj_0224' });
+    npcTank.position.set(tkX - 3.2, 0, tkZ - 1.2);
+    npcTank.rotation.y = 1.1;
+    worldGroup.add(npcTank);
+    interactables.push({ id: 'npc_tank', type: 'npc', x: tkX - 3.2, z: tkZ - 1.2, radius: 3.0, label: '💬 @cho_yeongj_0224와 대화', data: { mesh: npcTank, handle: '@cho_yeongj_0224', facility: '전차 제1사단 훈련장' } });
+
+    // 13. 🚙 지프 타임어택 게이트 (4 Checkpoints)
+    const gateCoords = [[12, 6], [12, 26], [-8, 28], [-10, 6]];
+    gateCoords.forEach(([gx, gz], gi) => {
+      const gg = new THREE.Group();
+      gg.position.set(gx, 0, gz);
+      const gMat = new THREE.MeshStandardMaterial({
+        color: gi === 0 ? 0xfacc15 : 0x22d3ee,
+        emissive: gi === 0 ? 0xeab308 : 0x06b6d4,
+        emissiveIntensity: gi === 0 ? 1.25 : 0.6,
+        roughness: 0.25
+      });
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.18, 8, 24, Math.PI), gMat);
+      arch.position.y = 0.2;
+      if (gi === 1 || gi === 3) arch.rotation.y = Math.PI * 0.5;
+      gg.add(arch);
+      const glbl = makeSprite(`🏁 게이트 ${gi + 1}/4`, gi === 0 ? '#fde047' : '#67e8f9', 'rgba(15,23,42,0.88)', 2.3);
+      glbl.position.y = 3.2;
+      gg.add(glbl);
+      worldGroup.add(gg);
+      jeepGates.push({ idx: gi, x: gx, z: gz, radius: 3.6, arch, mat: gMat });
+    });
+
+    // 14. 나머지 3개 시설 미니게임 상호작용 등록 (천문대, 건담, 농장/양봉장)
+    interactables.push({ id: 'mg_observatory', type: 'minigame', gameKey: 'observatory', x: -18.5, z: -19.5, radius: 3.4, label: '🔭 별똥별 포착 미니게임' });
+    interactables.push({ id: 'mg_gundam', type: 'minigame', gameKey: 'gundam', x: 20.5, z: -13.5, radius: 3.5, label: '🤖 건담 출격 미니게임' });
+    interactables.push({ id: 'mg_harvest', type: 'minigame', gameKey: 'harvest', x: -25.5, z: 4.5, radius: 3.4, label: '🌾 황금 수확 러시 미니게임' });
 
     spawnPlayer(spawnAt[0], spawnAt[1], Math.PI);
     updateContextualHudButtons();
@@ -1832,6 +2088,10 @@ export function createExploreController(ctx) {
       window.trackPWEvent?.('b2f_drone_decode');
       return true;
     }
+    if (target.type === 'minigame' && target.gameKey) {
+      launchMiniGame(target.gameKey);
+      return true;
+    }
     return false;
   }
 
@@ -2057,7 +2317,7 @@ export function createExploreController(ctx) {
     const rightX = Math.cos(yaw);
     const rightZ = -Math.sin(yaw);
 
-    if (!photoMode && mag > 0.05) {
+    if (!photoMode && !isMiniGameModalOpen() && mag > 0.05) {
       if (emoteState && emoteState.type === 'dance') emoteState = null;
       const targetVx = (rightX * inX - fwdX * inY) * spd;
       const targetVz = (rightZ * inX - fwdZ * inY) * spd;
@@ -2370,6 +2630,39 @@ export function createExploreController(ctx) {
         if (a.ring && a.ring.material) {
           a.ring.material.opacity = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(t * 3.5));
         }
+      } else if (a.type === 'bobber') {
+        a.mesh.position.y = a.baseY + Math.sin(t * 3.2) * 0.05;
+      }
+    }
+
+    // 8.5 지프 타임어택 게이트 통과 체크
+    if (floor === 'surface' && jeepMounted && jeepGates.length === 4) {
+      const nextGate = jeepGates[jeepGateState.nextIdx];
+      if (nextGate && Math.hypot(player.position.x - nextGate.x, player.position.z - nextGate.z) <= nextGate.radius) {
+        if (nextGate.idx === 0 && !jeepGateState.active) {
+          jeepGateState.active = true;
+          jeepGateState.startTime = now;
+          jeepGateState.nextIdx = 1;
+          playSfx('blip');
+          showToast('🏁 게이트 1/4 통과! 타임어택 시작!', 'buff', 2200);
+        } else if (jeepGateState.active && nextGate.idx < 3) {
+          jeepGateState.nextIdx = nextGate.idx + 1;
+          playSfx('blip');
+          showToast(`🏁 게이트 ${nextGate.idx + 1}/4 통과!`, 'sonar', 2000);
+        } else if (jeepGateState.active && nextGate.idx === 3) {
+          const lapSec = ((now - jeepGateState.startTime) / 1000).toFixed(1);
+          jeepGateState.active = false;
+          jeepGateState.nextIdx = 0;
+          playSfx('enter');
+          showToast(`🏆 대평원 지프 타임어택 완주: ${lapSec}초!`, 'buff', 4200);
+          window.trackPWEvent?.('jeep_timeattack_finish', { sec: Number(lapSec) });
+        }
+        jeepGates.forEach((g) => {
+          const isNext = g.idx === jeepGateState.nextIdx;
+          g.mat.color.setHex(isNext ? 0xfacc15 : 0x22d3ee);
+          g.mat.emissive.setHex(isNext ? 0xeab308 : 0x06b6d4);
+          g.mat.emissiveIntensity = isNext ? 1.35 : 0.45;
+        });
       }
     }
 
@@ -2382,7 +2675,7 @@ export function createExploreController(ctx) {
 
   // 입력 바인딩
   window.addEventListener('keydown', (e) => {
-    if (!active) return;
+    if (!active || isMiniGameModalOpen()) return;
     const ae = document.activeElement;
     const tag = (ae && ae.tagName) || '';
     if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && ae.offsetParent !== null) return;
@@ -2518,6 +2811,8 @@ export function createExploreController(ctx) {
     triggerSonarScan,
     captureWalkStorySnap,
     drawMinimap,
+    updatePlayerTitleBadge,
+    launchMiniGame,
     toggleJeep,
     triggerEmote,
     enterWalkMode,
