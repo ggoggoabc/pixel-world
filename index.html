@@ -21,298 +21,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&display=swap" />
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
-    <style>
-    :root {
-      --bg-base: #0b1120;
-      --bg-panel: #0f172a;
-      --bg-card: #162238;
-      --border-outer: #020617;
-      --border-inner: #1e3a3a;
-      --accent: #10b981;
-      --accent-2: #f59e0b;
-      --warn: #fb923c;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-    }
-    body.mode-civil {
-      --bg-base: #0b1120;
-      --bg-panel: #0f172a;
-      --bg-card: #162238;
-      --border-inner: #10b981;
-      --accent: #10b981;
-      --accent-2: #f59e0b;
-      --warn: #fb923c;
-    }
-    body.mode-military {
-      --bg-base: #050a18;
-      --bg-panel: #091124;
-      --bg-card: #0f1b36;
-      --border-inner: #06b6d4;
-      --accent: #06b6d4;
-      --accent-2: #22c55e;
-      --warn: #ef4444;
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      overflow-x: hidden;
-      max-width: 100vw;
-      background-color: var(--bg-base);
-      color: var(--text-main);
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
-      letter-spacing: -0.015em;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-    .font-pixel {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-    }
-    .scanline-grid-bg {
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.16), transparent 65%),
-        linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px),
-        linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 32px 32px, 32px 32px;
-    }
-    body.mode-military.scanline-grid-bg {
-      background-image:
-        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(6, 182, 212, 0.18), transparent 65%),
-        linear-gradient(90deg, rgba(148,163,184,0.04) 1px, transparent 1px),
-        linear-gradient(rgba(148,163,184,0.04) 1px, transparent 1px);
-    }
-    .container { max-width: 1120px; margin: 0 auto; padding: 0 14px; }
-    .pixel-box {
-      background: rgba(15, 23, 42, 0.76);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      border-radius: 14px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 12px 32px -12px rgba(2,6,23,0.75);
-      padding: 16px;
-    }
-    .pixel-card {
-      background: rgba(22, 34, 56, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.15);
-      border-radius: 12px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 6px 18px -8px rgba(2,6,23,0.65);
-      padding: 14px;
-    }
-    .pixel-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 10px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 8px rgba(2,6,23,0.35);
-      padding: 9px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #f8fafc;
-      background: rgba(30, 41, 59, 0.85);
-      text-decoration: none;
-      cursor: pointer;
-      user-select: none;
-      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .pixel-btn:hover { background: rgba(51, 65, 85, 0.92); border-color: rgba(148, 163, 184, 0.42); }
-    .pixel-btn:active { transform: scale(0.97); }
-    .btn-accent { background: linear-gradient(135deg, var(--accent), #059669); color: #020617; border-color: rgba(167, 243, 208, 0.55); font-weight: 800; box-shadow: 0 4px 14px -4px rgba(16, 185, 129, 0.55); }
-    body.mode-military .btn-accent { background: linear-gradient(135deg, var(--accent), #0284c7); border-color: rgba(103, 232, 249, 0.55); box-shadow: 0 4px 14px -4px rgba(6, 182, 212, 0.55); }
-    .btn-amber { background: linear-gradient(135deg, #f59e0b, #eab308); color: #020617; border-color: rgba(253, 230, 138, 0.55); font-weight: 800; }
-    .btn-sky { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; border-color: rgba(125, 211, 252, 0.5); font-weight: 800; }
-    .pixel-led {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
-      animation: pulseLed 1.3s steps(2, start) infinite;
-      flex-shrink: 0;
-    }
-    @keyframes pulseLed { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-    @keyframes pulseTarget {
-      0%, 100% { border-color: #facc15; box-shadow: 0 0 0 2px #020617, 0 0 14px rgba(250,204,21,0.5); }
-      50% { border-color: #f59e0b; box-shadow: 0 0 0 2px #020617, 0 0 4px rgba(245,158,11,0.2); }
-    }
-    .roadmap-next { animation: pulseTarget 1.3s ease-in-out infinite; background: rgba(120, 53, 15, 0.25); }
-    .roadmap-done { border-color: #10b981; background: rgba(6, 78, 59, 0.25); }
-    .roadmap-locked { border-color: #1e293b; background: rgba(2, 6, 23, 0.7); opacity: 0.9; }
-    .hidden { display: none !important; }
-
-    header.lobby-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(6, 11, 24, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-      padding: 10px 0;
-    }
-    .header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-    .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    main { padding: 18px 0 56px; display: flex; flex-direction: column; gap: 16px; }
-    .hero-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
-    .badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .next-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; font-size: 12px; font-weight: 800; border-radius: 999px;
-      background: rgba(245, 158, 11, 0.14); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45);
-    }
-    .mode-pill {
-      padding: 4px 10px; font-size: 11px; border-radius: 999px; background: rgba(2, 6, 23, 0.65);
-      border: 1px solid rgba(16, 185, 129, 0.45); color: var(--accent);
-    }
-    body.mode-military .mode-pill { border-color: rgba(6, 182, 212, 0.45); }
-    h1 { margin: 0 0 6px; font-size: 24px; font-weight: 900; color: #fff; letter-spacing: -0.025em; }
-    .muted { color: var(--text-muted); font-size: 13px; margin: 0; }
-    .progress-wrap { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(148, 163, 184, 0.14); }
-    .progress-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
-    .progress-track { width: 100%; height: 14px; background: rgba(2, 6, 23, 0.8); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 999px; padding: 2px; overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.4s ease; }
-    .progress-foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 6px; font-weight: 600; flex-wrap: wrap; gap: 6px; }
-      .progress-sub-wrap { margin-bottom: 10px; }
-      .progress-sub-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
-      .progress-track-sub { width: 100%; height: 7px; background: rgba(2, 6, 23, 0.8); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 999px; padding: 1px; overflow: hidden; }
-      .progress-fill-sub { height: 100%; border-radius: 999px; background: #64748b; transition: width 0.4s ease; }
-      .progress-main-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
-      .progress-track-main { width: 100%; height: 12px; background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 999px; padding: 2px; overflow: hidden; }
-      .progress-fill-main { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #10b981, #f59e0b); box-shadow: 0 0 12px rgba(16, 185, 129, 0.65); transition: width 0.4s ease; }
-      body.mode-military .progress-fill-main { background: linear-gradient(90deg, #06b6d4, #22c55e); box-shadow: 0 0 12px rgba(6, 182, 212, 0.65); }
-    
-    .tabs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 5px; background: rgba(15, 23, 42, 0.68); border: 1px solid rgba(148, 163, 184, 0.14); border-radius: 13px; backdrop-filter: blur(10px); }
-    .scene-subtabs { display: none; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; }
-    .scene-subtabs .pixel-btn { padding: 7px 6px; font-size: 11px; }
-    .zone-jump-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
-    .zone-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; font-size: 11px; font-weight: 700; background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.2); color: #cbd5e1; cursor: pointer; border-radius: 999px; font-family: inherit; transition: all .15s ease; }
-    .zone-chip:hover { border-color: var(--accent); color: #fff; background: rgba(30, 41, 59, 0.9); }
-    .zone-chip.is-open { border-color: rgba(16, 185, 129, 0.55); color: #ecfdf5; background: rgba(16,185,129,0.16); }
-    body.mode-military .zone-chip.is-open { border-color: rgba(6, 182, 212, 0.55); color: #ecfeff; background: rgba(6,182,212,0.16); }
-    .zone-chip.is-locked { opacity: 0.55; border-style: dashed; color: #64748b; }
-    .neighbor-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; font-size: 11px; font-weight: 700; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.28); color: #bae6fd; cursor: pointer; border-radius: 999px; font-family: inherit; }
-    .neighbor-chip:hover { border-color: var(--accent); color: #fff; }
-    .vote-opt-btn { width: 100%; text-align: left; background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(148, 163, 184, 0.2); color: #f8fafc; padding: 9px 12px; cursor: pointer; position: relative; overflow: hidden; border-radius: 10px; font-family: inherit; transition: border-color .15s, background .15s; }
-    .vote-opt-btn:hover { border-color: var(--accent); }
-    .vote-opt-btn.is-voted { border-color: #facc15; box-shadow: 0 0 0 1px rgba(250,204,21,0.35); }
-    .vote-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(16,185,129,0.22); transition: width 0.35s ease; pointer-events: none; }
-    body.mode-military .vote-bar-fill { background: rgba(6,182,212,0.22); }
-    .vote-opt-btn.is-voted .vote-bar-fill { background: rgba(250,204,21,0.22); }
-    .vote-opt-inner { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; gap: 8px; }
-    .w3d-toolbar { position: absolute; top: 10px; right: 10px; z-index: 20; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; align-items: center; max-width: calc(100% - 178px); }
-    .w3d-btn { font-size: 11px; padding: 5px 9px; background: rgba(10, 16, 30, 0.76); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(148, 163, 184, 0.28); color: #f8fafc; border-radius: 8px; cursor: pointer; font-weight: 700; font-family: inherit; line-height: 1.2; white-space: nowrap; transition: border-color .15s, background .15s; }
-    .w3d-btn:hover { border-color: var(--accent); background: rgba(15, 23, 42, 0.92); }
-    .w3d-btn.is-active { border-color: #facc15; color: #fde047; }
-    .w3d-btn-alert { border-color: rgba(239, 68, 68, 0.65); color: #fecaca; background: rgba(127, 29, 29, 0.78); }
-    .w3d-joy-base { width: 92px; height: 92px; }
-    .w3d-joy-knob { width: 38px; height: 38px; }
-    .w3d-emote-btn { width: 32px; height: 28px; border-radius: 8px; background: rgba(10, 16, 30, 0.82); border: 1px solid rgba(148, 163, 184, 0.35); color: #f8fafc; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; touch-action: none; }
-    .w3d-emote-btn:hover { border-color: #facc15; }
-    .fp-board { margin-bottom: 8px; padding: 8px 11px; border-radius: 10px; background: linear-gradient(90deg, rgba(15, 23, 42, 0.92), rgba(6, 78, 59, 0.28)); border: 1px solid rgba(250, 204, 21, 0.42); display: flex; flex-direction: column; gap: 5px; }
-    .fp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .fp-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(148, 163, 184, 0.2); overflow: hidden; }
-    .fp-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #facc15, #10b981); box-shadow: 0 0 10px rgba(250, 204, 21, 0.65); transition: width 0.4s ease; }
-    #world3dContainer { border-radius: 14px !important; border: 1px solid rgba(16, 185, 129, 0.28) !important; box-shadow: 0 0 38px -12px rgba(16, 185, 129, 0.32), 0 12px 28px -10px rgba(2, 6, 23, 0.85) !important; }
-    body.mode-military #world3dContainer { border-color: rgba(6, 182, 212, 0.3) !important; box-shadow: 0 0 38px -12px rgba(6, 182, 212, 0.35), 0 12px 28px -10px rgba(2, 6, 23, 0.85) !important; }
-    @media (max-width: 640px) {
-      header.lobby-header { padding: 6px 0; }
-      .header-inner { gap: 6px; }
-      .header-actions { gap: 4px; }
-      .header-actions .pixel-btn { font-size: 11px; padding: 5px 7px; }
-      main { padding: 8px 0 36px; gap: 10px; }
-      .pixel-box { padding: 10px; }
-      .hero-top { gap: 8px; }
-      .badge-row { margin-bottom: 4px; gap: 5px; }
-      .next-badge { padding: 3px 7px; font-size: 11px; }
-      h1 { font-size: 17px; margin-bottom: 2px; }
-      #heroDesc { display: none; }
-      .progress-wrap { margin-top: 8px; padding-top: 8px; }
-      .progress-sub-wrap { margin-bottom: 6px; }
-      .tabs-grid { grid-template-columns: repeat(2, 1fr); gap: 5px; }
-      .pixel-btn { font-size: 11px; padding: 7px 8px; }
-      #quickHandleBar { padding: 8px 10px !important; margin-bottom: 0 !important; }
-      #quickSearchInput, #passHandleInput, #storyCustomLine { font-size: 16px !important; }
-      .scene-subtabs { display: grid; }
-      .scene-pane.mobile-hidden { display: none !important; }
-      .w3d-toolbar { top: 6px; right: 6px; gap: 3px; max-width: calc(100% - 156px); }
-      .w3d-btn { font-size: 10px; padding: 4px 6px; }
-      .w3d-joy-base { width: 80px; height: 80px; }
-      .w3d-joy-knob { width: 34px; height: 34px; }
-      .w3d-emote-btn { width: 29px; height: 26px; font-size: 13px; }
-      #btnExitInterior3D { top: 36px !important; left: 6px !important; font-size: 10px !important; padding: 4px 7px !important; }
-    }
-
-    .canvas-frame { width: 100%; background: #020617; border: 2px solid #334155; overflow: hidden; }
-    .pixel-canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    @media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
-
-    .field-label { display: block; font-size: 12px; font-weight: 800; color: #cbd5e1; margin-bottom: 5px; }
-    .pixel-input {
-      width: 100%; padding: 9px 12px; font-size: 13px;
-      background: #020617; border: 2px solid #475569; color: #fff; outline: none;
-    }
-    .pixel-input:focus { border-color: var(--accent); }
-    .roster-empty {
-      padding: 18px; text-align: center; font-weight: 800; font-size: 13px;
-      background: #020617; border: 2px dashed #475569; color: #cbd5e1;
-    }
-    .toast-ok {
-      padding: 8px 12px; font-size: 12px; font-weight: 800;
-      background: rgba(6, 78, 59, 0.9); border: 2px solid #10b981; color: #a7f3d0;
-    }    .w-full { width: 100%; }
-    .max-w-full { max-width: 100%; }
-    .overflow-hidden { overflow: hidden; }
-    .box-border { box-sizing: border-box; }
-    #noticeBanner { display: none; width: 100%; box-sizing: border-box; background: #020617; border: 2px solid var(--accent); box-shadow: 0 3px 0 #020617; color: var(--accent); font-size: 12px; font-weight: 800; padding: 7px 10px; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; border-radius: 2px; }
-    #viewGame { width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; }
-    #viewGame > div { width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
-    #viewGame > div > div:first-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-    #pwGameTabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    #pwGameTabs button { background: #1e293b; color: #cbd5e1; border: 2px solid var(--border-inner); box-shadow: 0 3px 0 #020617; padding: 8px 12px; font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit; }
-    #pwGameTabs button.bg-cyan-400 { background: var(--accent); color: #020617; border-color: #ffffff; font-weight: 900; }
-    #pwModeBadge { font-size: 11px; font-weight: 800; padding: 4px 10px; background: #020617; border: 2px solid var(--border-inner); color: var(--accent); }
-    #viewGame > div > div:nth-child(2) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; background: #020617; border: 2px solid var(--border-inner); box-sizing: border-box; }
-    #pwTitle { margin: 0; font-size: 15px; font-weight: 900; color: #ffffff; }
-    #pwDesc { margin: 4px 0 0; font-size: 12px; color: #94a3b8; }
-    #viewGame > div > div:nth-child(2) > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    #viewGame > div > div:nth-child(2) > div:last-child > div { font-size: 12px; font-weight: 800; padding: 6px 10px; background: var(--bg-panel); border: 2px solid var(--border-inner); color: #e2e8f0; }
-    #pwScore { color: #fbbf24; }
-    #pwCombo { color: #38bdf8; }
-    #pwBest { color: #34d399; }
-    #pwStartBtn { padding: 8px 14px; font-size: 12px; font-weight: 900; background: var(--accent); color: #020617; border: 2px solid #ffffff; box-shadow: 0 3px 0 #020617; cursor: pointer; font-family: inherit; }
-    #viewGame > div > div:last-child { width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; background: #020617; border: 2px solid var(--border-inner); }
-    #viewGame canvas { width: 100% !important; max-width: 100% !important; height: auto !important; display: block !important; }
-    #viewGame canvas.hidden { display: none !important; }
-    
-     .grid-remain-badge { display:inline-block;padding:4px 10px;font-size:12px;font-weight:900;background:rgba(250,204,21,0.16);border:1px solid #facc15;color:#fde047;border-radius:2px; }
-    .grid-legend { display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:11px;font-weight:800; }
-    .grid-leg-item { padding:2px 7px;border-radius:2px;border:1px solid #334155;background:#0f172a;color:#94a3b8; }
-    .grid-leg-item.is-open { border-color:#22c55e;color:#86efac;background:rgba(22,101,52,0.25); }
-    .pixel-light-grid { display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;max-width:440px;margin:8px auto; }
-    .pg-cell { aspect-ratio:1/1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:800;line-height:1.1;border-radius:2px;user-select:none;overflow:hidden;position:relative;transition:transform .12s; }
-    .pg-cell.pg-open-empty { background:#0b1220;border:1px dashed #475569;color:#64748b; }
-    .pg-cell.pg-locked { background:#090d16;border:1px solid #1e293b;color:#334155;opacity:0.48; }
-    .pg-cell.pg-lit { cursor:pointer;color:#020617;font-weight:900; }
-    .pg-cell.pg-lit:hover { transform:scale(1.06);z-index:2; }
-    body.mode-civil .pg-cell.pg-lit { background:linear-gradient(135deg,#fde047,#6ee7b7);border:1px solid #fef08a;box-shadow:0 0 8px rgba(250,204,21,0.45); }
-    body.mode-military .pg-cell.pg-lit { background:linear-gradient(135deg,#22d3ee,#4ade80);border:1px solid #67e8f9;box-shadow:0 0 8px rgba(34,211,238,0.45); }
-    .pg-cell.pg-lit.pg-vip { border:2px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.8); }
-    .grid-cell-info { margin-top:8px;padding:8px 10px;background:#020617;border:1px solid #334155;border-radius:2px;font-size:12px;font-weight:800;color:#e2e8f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px; }
-    .qa-bar { display:grid;grid-template-columns:1fr 1fr 0.8fr auto;gap:8px; }
-    @media(max-width:640px) { .qa-bar { grid-template-columns:1fr; } }
-    .qa-input { background:#020617;border:2px solid #334155;color:#f8fafc;padding:8px 10px;font-size:13px;border-radius:2px;min-width:0;width:100%;box-sizing:border-box; }
-    .qa-btn { background:var(--accent,#38bdf8);color:#020617;border:2px solid #fff;padding:8px 14px;font-size:13px;font-weight:900;border-radius:2px;cursor:pointer;white-space:nowrap; }
-    .grid-toast { position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fde047;border:2px solid #facc15;padding:10px 16px;font-size:13px;font-weight:900;border-radius:2px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.6);max-width:90vw;text-align:center; }
-    .grid-toast.hidden { display:none; }
- .pw-status-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:900;padding:1px 6px;border:1px solid;line-height:1.2;vertical-align:middle}.pw-st-broken{background:rgba(127,29,29,0.92);color:#fecaca;border-color:#ef4444}.pw-st-mvp{background:rgba(113,63,18,0.92);color:#fef08a;border-color:#facc15}.pw-st-alive{background:rgba(20,83,45,0.92);color:#bbf7d0;border-color:#22c55e}.pw-st-normal{background:rgba(30,41,59,0.85);color:#cbd5e1;border-color:#64748b}.pg-cell.pg-status-broken{border:2px solid #ef4444!important;box-shadow:inset 0 0 0 1px #991b1b,0 0 6px rgba(239,68,68,0.65)!important;background-image:linear-gradient(135deg,transparent 44%,rgba(239,68,68,0.85) 48%,transparent 52%)!important}.pg-cell.pg-status-mvp{border:2px solid #facc15!important;box-shadow:0 0 8px rgba(250,204,21,0.75)!important}.pg-cell.pg-status-mvp::after{content:"👑";position:absolute;top:-5px;right:-4px;font-size:9px;line-height:1}.pg-cell.pg-status-alive{border:2px solid #22c55e!important;box-shadow:0 0 6px rgba(34,197,94,0.55)!important}.roster-card.roster-broken{border-color:#ef4444!important;box-shadow:0 0 0 1px rgba(239,68,68,0.45)!important}.roster-card.roster-mvp{border-color:#facc15!important;box-shadow:0 0 0 1px rgba(250,204,21,0.5)!important}.pw-mission-banner{background:linear-gradient(90deg,rgba(15,23,42,0.96),rgba(30,41,59,0.96));border:2px solid var(--accent);box-shadow:4px 4px 0 #020617;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pw-hof-board{margin-top:14px;background:rgba(2,6,23,0.92);border:2px solid #facc15;box-shadow:4px 4px 0 #020617;padding:12px 14px}.pw-hof-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:rgba(15,23,42,0.9);border:1px solid #334155;font-size:12px;margin-top:6px}@keyframes pulseThreat{0%,100%{opacity:1;}50%{opacity:0.55;}}</style>
+  <link rel="stylesheet" href="styles.css?v=20261226_v40" />
   <!-- Vercel Web Analytics (방문자수·페이지뷰·유입경로·국가·기기 통계) -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -348,129 +57,98 @@
 
   <main class="container">
 
-    <!-- 1-SECOND @HANDLE SEARCH & DEEP-LINK BAR -->
-    <section id="quickHandleBar" class="pixel-box" style="margin-bottom:12px;padding:10px 14px;">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <span class="font-pixel" style="font-size:11px;color:var(--accent);white-space:nowrap;">🔍 내 칸 1초 찾기</span>
-        <input id="quickSearchInput" type="text" class="pixel-input" placeholder="@인스타아이디 입력 (예: pixel_hero)" autocomplete="off" spellcheck="false" style="flex:1;min-width:180px;padding:8px 11px;font-size:13px;" />
-        <button id="btnQuickSearch" type="button" class="pixel-btn btn-accent" style="padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;">3D 위치 찾기</button>
-      </div>
-      <div id="quickSearchResult" class="hidden" style="margin-top:8px;padding:10px 12px;border-radius:2px;background:rgba(2,6,23,0.92);border:1px solid var(--accent);display:flex;flex-direction:column;gap:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div id="quickSearchInfo" style="font-size:12px;line-height:1.45;color:#f8fafc;"></div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button id="btnQuickFocus3D" type="button" class="pixel-btn btn-sky" style="padding:6px 10px;font-size:11px;cursor:pointer;">🎯 3D 줌인</button>
-            <button id="btnQuickStoryCard" type="button" class="pixel-btn btn-amber" style="padding:6px 10px;font-size:11px;cursor:pointer;">📲 9:16 스토리 공유</button>
-            <button id="btnQuickOpenPass" type="button" class="pixel-btn" style="padding:6px 10px;font-size:11px;cursor:pointer;">🪪 입주권 보기</button>
-          </div>
-        </div>
-        <div id="quickSearchNeighbors" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding-top:6px;border-top:1px dashed #334155;"></div>
-        <div id="quickSearchInstaCta" class="hidden" style="padding-top:6px;border-top:1px dashed #334155;">
-          <a id="quickSearchInstaLink" href="https://www.instagram.com/civil_pix/" target="_blank" rel="noopener noreferrer" class="pixel-btn btn-amber" style="width:100%;padding:7px 10px;font-size:12px;">💬 인스타 릴스 댓글로 내 시설·무기 신청하기 →</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- HERO DASHBOARD -->
-    <section class="pixel-box">
-<div id="noticeBanner"></div>
-      <div class="hero-top">
-        <div style="flex:1;min-width:240px;">
-          <div class="badge-row">
-            <span id="nextUnlockBadge" class="next-badge">⚡ 다음 해금 [Lv.1 B2F 기초 구역]까지 1명 남음!</span>
-            <span id="heroBadge" class="font-pixel mode-pill">CIVIL-PIX S1</span>
-          </div>
+    <!-- UNIFIED COMPACT HERO & LIVE FOLLOW POWER STATUS STRIP -->
+    <section class="pixel-box hero-strip">
+      <div id="noticeBanner"></div>
+      <div class="hero-strip-top">
+        <div class="hero-strip-title-wrap">
           <h1 id="heroTitle">지하 벙커-100 건설 프로젝트</h1>
-          <p id="heroDesc" class="muted">인스타 팔로우 &amp; 댓글 신청으로 32비트 픽셀 지하 벙커의 각 층과 생존 시설을 함께 해금하세요.</p>
+          <span id="heroBadge" class="font-pixel mode-pill">CIVIL-PIX S1</span>
+          <span id="nextUnlockBadge" class="next-badge">⚡ 다음 해금까지 계산 중...</span>
         </div>
-        <div>
-          <a id="followCta" href="https://www.instagram.com/civil_pix/" target="_blank" rel="noopener noreferrer" class="pixel-btn btn-amber">
-            📸 @civil_pix 팔로우 &amp; 참전
-          </a>
+        <div class="hero-strip-actions">
+          <button id="btnOpenIdeaModal" type="button" class="pixel-btn" style="padding:5px 9px;font-size:11px;font-weight:800;border-color:rgba(250,204,21,0.45);color:#fde68a;">💡 투표·제보</button>
+          <a id="followCta" href="https://www.instagram.com/civil_pix/" target="_blank" rel="noopener noreferrer" class="pixel-btn btn-amber" style="padding:5px 10px;font-size:11px;">📸 @civil_pix 팔로우</a>
         </div>
       </div>
 
-      <div class="progress-wrap">
-          <div class="progress-sub-wrap">
-            <div class="progress-sub-head">
-              <span id="goalProgressLabel">시즌 1 전체 목표</span>
-              <span id="goalSubStat">0 / 100명 (0%)</span>
-            </div>
-            <div class="progress-track-sub">
-              <div id="goalSubFill" class="progress-fill-sub" style="width:0%;"></div>
-            </div>
+      <div id="followPowerBoard" class="unified-progress-row">
+        <div class="unified-progress-meta">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="fp-pill">⚡ 팔로우 전력선</span>
+            <strong id="fpStatText" class="font-pixel" style="font-size:11.5px;color:#f8fafc;">-</strong>
+            <span id="fpTagline" style="font-size:11px;color:#a7f3d0;font-weight:700;">팔로우 전력선으로 방에 불이 켜집니다</span>
           </div>
-          <div class="progress-main-wrap">
-            <div class="progress-main-head">
-              <span id="nextGoalLabel">다음 해금 · -</span>
-              <span id="nextGoalStat" class="font-pixel" style="color:var(--accent);font-size:12px;">0 / 0명 (0명 남음)</span>
-            </div>
-            <div class="progress-track-main">
-              <div id="nextGoalFill" class="progress-fill-main" style="width:0%;"></div>
-            </div>
-          </div>
-        <div class="progress-foot">
-          <span id="stageLeft">현재: Lv.1 창립 1호</span>
-          <span id="stageRight">최종: Lv.MAX 100명 완공</span>
+          <span id="nextGoalStat" class="font-pixel" style="color:var(--accent);font-size:11px;">-</span>
+        </div>
+        <div class="progress-track-unified">
+          <div id="fpFill" class="progress-fill-main" style="width:0%;"></div>
+        </div>
+        <div class="unified-progress-foot" style="width:100%;">
+          <span id="fpNextUnlock" style="color:#fde68a;font-weight:700;">🎯 다음 해금 목표 불러오는 중...</span>
+          <span id="stageRight" style="color:var(--text-muted);font-weight:600;">최종: Lv.MAX</span>
         </div>
       </div>
     </section>
 
     <!-- 4 TABS -->
     <nav aria-label="메인 탭" class="tabs-grid">
-      <button id="tabScene" type="button" class="pixel-btn btn-accent">1. 실시간 32비트 도면</button>
+      <button id="tabScene" type="button" class="pixel-btn btn-accent">1. 실시간 3D 도면</button>
       <button id="tabRoadmap" type="button" class="pixel-btn">2. 해금 로드맵</button>
-      <button id="tabPass" type="button" class="pixel-btn">3. 내 입주권·군번줄</button>
+      <button id="tabPass" type="button" class="pixel-btn">3. 입주권·군번줄</button>
       <button id="tabGame" type="button" class="pixel-btn">4. 생존 미니게임</button>
     </nav>
 
-    <!-- TAB 1: 960x720 CANVAS + ROSTER -->
-    <section id="viewScene" style="display:flex;flex-direction:column;gap:12px;">
+    <!-- TAB 1: 3D WORLD + SEARCH + GRID + ROSTER -->
+    <section id="viewScene" style="display:flex;flex-direction:column;gap:10px;">
       <div id="sceneSubTabs" class="scene-subtabs" aria-label="모바일 도면 서브탭">
         <button id="btnSub3D" type="button" class="pixel-btn btn-accent">🗺️ 3D 도면</button>
         <button id="btnSubGrid" type="button" class="pixel-btn">💡 100칸 맵</button>
         <button id="btnSubRoster" type="button" class="pixel-btn">📋 명단</button>
       </div>
-      <div class="pixel-box scene-pane" data-pane="3d">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <div style="display:flex;align-items:center;gap:8px;">
+      <div class="pixel-box w3d-card scene-pane" data-pane="3d">
+        <div class="w3d-card-head">
+          <div style="display:flex;align-items:center;gap:7px;">
             <span class="pixel-led" style="background:#facc15;box-shadow:0 0 8px #facc15;"></span>
-            <h2 id="sceneTitle" style="margin:0;font-size:15px;font-weight:900;">실시간 32비트 벙커 3D WORLD</h2>
+            <h2 id="sceneTitle" style="margin:0;font-size:14px;font-weight:900;">실시간 32비트 벙커 3D WORLD</h2>
           </div>
-          <span class="font-pixel" style="font-size:10px;padding:3px 7px;background:#020617;border:1px solid #334155;color:var(--accent);">LIVE BLUEPRINT</span>
+          <span id="stageLeft" class="font-pixel" style="font-size:10px;padding:2px 7px;background:#020617;border:1px solid #334155;color:var(--accent);border-radius:6px;">LIVE BLUEPRINT</span>
         </div>
 
-        <!-- 팔로우 전력선 & 다음 해금 전광판 -->
-        <div id="followPowerBoard" class="fp-board">
-          <div class="fp-top">
-            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-              <span style="padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.55);color:#fde047;font-size:11px;font-weight:900;">⚡ 팔로우 전력선</span>
-              <strong id="fpStatText" class="font-pixel" style="font-size:12px;color:#f8fafc;">100 / 500 · 100명 돌파! 🎉</strong>
-              <span id="fpTagline" style="font-size:11px;color:#a7f3d0;font-weight:700;">팔로우 전력선으로 방에 불이 켜집니다</span>
-            </div>
-            <button id="btnOpenIdeaModal" type="button" class="pixel-btn btn-amber" style="padding:4px 9px;font-size:11px;font-weight:900;white-space:nowrap;cursor:pointer;">💡 다음 시설/사건 제보</button>
-          </div>
-          <div class="fp-track"><div id="fpFill" class="fp-fill" style="width:20%;"></div></div>
-          <div id="fpNextUnlock" style="font-size:11px;color:#fde68a;font-weight:700;">🎯 500명 달성 시: B3F 확장 구역 &amp; 심해 소나 전망대 정식 개방</div>
-        </div>
-
-        <style>.hidden{display:none!important;}#world3dContainer{width:100%;height:340px;background:#020617;border-radius:2px;overflow:hidden;position:relative;border:2px solid #334155;}@media(min-width:640px){#world3dContainer{height:460px;}}@keyframes pulseThreat{0%,100%{opacity:1;}50%{opacity:0.55;}}</style>
         <div id="world3dContainer" class="w-full bg-slate-950 overflow-hidden relative">
-          <div id="w3dModeToggle" style="position:absolute;top:6px;left:6px;z-index:25;display:flex;gap:4px;">
+          <div id="w3dModeToggle" style="position:absolute;top:8px;left:8px;z-index:25;display:flex;gap:4px;">
             <button id="btnModeOrbit" type="button" class="w3d-btn is-active">🎥 관전 모드</button>
             <button id="btnModeWalk" type="button" class="w3d-btn">🚶 직접 걷기</button>
           </div>
-          <button id="btnExitInterior3D" type="button" class="pixel-btn hidden" style="position:absolute;top:40px;left:6px;z-index:20;font-size:11px;padding:5px 8px;background:rgba(15,23,42,0.92);border:1px solid #475569;color:#f8fafc;border-radius:2px;cursor:pointer;">← 나가기</button>
-          <button id="btnPhotoMode3D" type="button" class="w3d-btn hidden" style="position:absolute;top:6px;right:6px;z-index:38;">📸 UI 숨기기</button>
+          <button id="btnExitInterior3D" type="button" class="pixel-btn hidden" style="position:absolute;top:40px;left:8px;z-index:25;font-size:11px;padding:5px 8px;background:rgba(15,23,42,0.92);border:1px solid #475569;color:#f8fafc;border-radius:8px;cursor:pointer;">← 나가기</button>
+          <button id="btnPhotoMode3D" type="button" class="w3d-btn hidden" style="position:absolute;top:8px;right:8px;z-index:38;">📸 UI 숨기기</button>
           <button id="btnSonarScan3D" type="button" class="w3d-btn hidden" style="position:absolute;bottom:42px;left:50%;transform:translateX(-50%);z-index:27;border-color:#22d3ee;color:#a5f3fc;background:rgba(8,51,68,0.88);box-shadow:0 0 12px rgba(34,211,238,0.45);">📡 소나 스캔</button>
+
+          <!-- Earthquake / Power Surge Live HUD Overlay -->
+          <div id="quakeHudOverlay" class="hidden" role="status" aria-live="polite">
+            <div class="quake-hud-top">
+              <span id="quakeHudTitle">⚠️ 지진 생존 테스트</span>
+              <span id="quakeHudMag" class="font-pixel">M 0.0</span>
+            </div>
+            <div class="quake-safety-row">
+              <div class="quake-safety-track">
+                <div id="quakeHudSafetyFill"></div>
+              </div>
+              <span id="quakeHudSafetyPct" class="font-pixel">100%</span>
+            </div>
+            <div id="quakeHudStatus">구조물 안전도 모니터링 중...</div>
+          </div>
+
           <div id="walkHudOverlay" class="hidden" style="position:absolute;inset:0;z-index:22;pointer-events:none;user-select:none;">
-            <div style="position:absolute;top:40px;left:6px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
+            <div style="position:absolute;top:42px;left:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
               <div id="walkFloorBadge" style="padding:3px 9px;border-radius:999px;background:rgba(2,6,23,0.84);border:1px solid rgba(56,189,248,0.55);color:#e0f2fe;font-size:11px;font-weight:800;white-space:nowrap;">🌿 지상 1F 대평원</div>
               <div id="walkBuffBadge" class="hidden" style="padding:3px 9px;border-radius:999px;background:rgba(113,63,18,0.9);border:1px solid #facc15;color:#fef08a;font-size:10px;font-weight:900;white-space:nowrap;">💪 헬스장 펌핑 1.5x</div>
+              <canvas id="walkMinimapCanvas" width="108" height="108" aria-label="미니맵"></canvas>
             </div>
-            <div style="position:absolute;top:40px;right:6px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:auto;touch-action:none;">
+            <div style="position:absolute;top:42px;right:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:auto;touch-action:none;">
               <button id="btnWalkMyRoom" type="button" class="w3d-btn" style="font-size:10px;padding:4px 8px;border-color:#facc15;color:#fef08a;">🏠 내 방으로</button>
               <button id="btnWalkJeep" type="button" class="w3d-btn hidden" style="font-size:10px;padding:4px 8px;border-color:#34d399;color:#a7f3d0;">🚙 지프 탑승</button>
+              <button id="btnWalkSnap916" type="button" class="w3d-btn" style="font-size:10px;padding:4px 8px;border-color:#f472b6;color:#fce7f3;">📸 9:16 찰칵</button>
             </div>
             <div id="walkToastBanner" class="hidden" style="position:absolute;top:86px;left:50%;transform:translateX(-50%);max-width:90%;padding:6px 12px;border-radius:6px;background:rgba(127,29,29,0.92);border:1px solid #f87171;color:#fef2f2;font-size:11px;font-weight:800;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,0.5);"></div>
             <div id="walkInteractPrompt" class="hidden" style="position:absolute;bottom:110px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.92);border:1px solid #facc15;color:#fef08a;font-size:11px;font-weight:800;white-space:nowrap;pointer-events:auto;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.45);">[E / 탭] 상호작용</div>
@@ -488,19 +166,45 @@
               <button id="btnWalkInteract" type="button" style="width:56px;height:56px;border-radius:50%;background:rgba(15,23,42,0.72);border:2px solid rgba(148,163,184,0.65);color:#cbd5e1;font-size:11px;font-weight:900;cursor:pointer;touch-action:none;">상호작용</button>
             </div>
           </div>
+
           <div id="walkFadeOverlay" style="position:absolute;inset:0;z-index:40;background:#020617;opacity:0;pointer-events:none;transition:opacity 0.28s ease;"></div>
+
+          <!-- Decluttered Primary Toolbar -->
           <div class="w3d-toolbar">
-            <button id="btnAtmoDay" type="button" class="w3d-btn" title="주간 조명" onclick="setAtmosphereMode('day')">☀️</button>
-            <button id="btnAtmoNight" type="button" class="w3d-btn is-active" title="야간 조명" onclick="setAtmosphereMode('night')">🌙</button>
-            <button id="btnAtmoAlert" type="button" class="w3d-btn" title="적색 경보" onclick="setAtmosphereMode('alert')">🚨</button>
-            <button id="btnDefenseDrill3D" type="button" class="w3d-btn w3d-btn-alert" onclick="triggerDefenseDrillUI()">🚨 방어훈련</button>
-            <button id="btnResetCam3D" type="button" class="w3d-btn">시점 초기화</button>
-            <button id="btnAutoRotate3D" type="button" class="w3d-btn">자동 회전</button>
-            <button id="btnCinemaTour3D" type="button" class="w3d-btn" onclick="window.toggleWorld3DCinematicTour?.()">🎬 투어</button>
-            <button id="btnTouchMode3D" type="button" class="w3d-btn" onclick="window.toggleWorld3DTouchMode?.()" title="모바일 1손가락 회전/이동 전환">🔄 회전</button>
-            <button id="btnCamHelp3D" type="button" class="w3d-btn" onclick="var p=document.getElementById('camHelpPopover3D');if(p)p.classList.toggle('hidden');" style="border-color:#38bdf8;color:#bae6fd;">?</button>
+            <button id="btnQuakeSim3D" type="button" class="w3d-btn w3d-btn-quake" onclick="window.triggerEarthquakeTest?.()" title="지진 생존 테스트">🌍 지진</button>
+            <button id="btnPowerSurge3D" type="button" class="w3d-btn w3d-btn-power" onclick="window.triggerPowerSurgeTest?.()" title="전력선 점등 테스트">⚡ 전력</button>
+            <button id="btnFullscreen3D" type="button" class="w3d-btn" title="전체화면 전환" aria-label="전체화면 전환">⛶</button>
+            <button id="btnW3dSettings" type="button" class="w3d-btn" title="추가 제어 메뉴" aria-expanded="false" aria-controls="w3dControlMenu">⚙️ 설정</button>
           </div>
-          <div id="camHelpPopover3D" class="hidden" style="position:absolute;top:44px;right:8px;z-index:30;width:248px;max-width:calc(100% - 16px);padding:10px 12px;border-radius:2px;background:rgba(2,6,23,0.95);border:2px solid #38bdf8;color:#e2e8f0;font-size:11px;line-height:1.55;box-shadow:0 8px 24px rgba(0,0,0,0.65);">
+
+          <!-- Collapsible Secondary Controls Popover -->
+          <div id="w3dControlMenu" class="w3d-control-menu hidden" role="menu" aria-label="3D 제어 메뉴">
+            <div class="w3d-menu-head">
+              <span>🎛️ 3D 환경 &amp; 시점 제어</span>
+              <button type="button" id="btnCloseW3dMenu" style="background:none;border:none;color:#94a3b8;font-size:13px;font-weight:900;cursor:pointer;padding:0 2px;line-height:1;">✕</button>
+            </div>
+            <div>
+              <span class="w3d-menu-group-label">조명 분위기</span>
+              <div class="w3d-menu-grid-3">
+                <button id="btnAtmoDay" type="button" class="w3d-btn" title="주간 조명" onclick="setAtmosphereMode('day')">☀️ 주간</button>
+                <button id="btnAtmoNight" type="button" class="w3d-btn is-active" title="야간 조명" onclick="setAtmosphereMode('night')">🌙 야간</button>
+                <button id="btnAtmoAlert" type="button" class="w3d-btn" title="적색 경보" onclick="setAtmosphereMode('alert')">🚨 경보</button>
+              </div>
+            </div>
+            <div>
+              <span class="w3d-menu-group-label">시뮬레이션 / 카메라</span>
+              <div class="w3d-menu-grid-2">
+                <button id="btnDefenseDrill3D" type="button" class="w3d-btn w3d-btn-alert" onclick="triggerDefenseDrillUI()">🚨 방어훈련</button>
+                <button id="btnCinemaTour3D" type="button" class="w3d-btn" onclick="window.toggleWorld3DCinematicTour?.()">🎬 투어</button>
+                <button id="btnResetCam3D" type="button" class="w3d-btn">시점 초기화</button>
+                <button id="btnAutoRotate3D" type="button" class="w3d-btn">자동 회전</button>
+                <button id="btnTouchMode3D" type="button" class="w3d-btn" onclick="window.toggleWorld3DTouchMode?.()" title="모바일 1손가락 회전/이동 전환">🔄 회전</button>
+                <button id="btnCamHelp3D" type="button" class="w3d-btn" onclick="var p=document.getElementById('camHelpPopover3D');if(p)p.classList.toggle('hidden');var m=document.getElementById('w3dControlMenu');if(m)m.classList.add('hidden');" style="border-color:#38bdf8;color:#bae6fd;">? 조작법</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="camHelpPopover3D" class="hidden" style="position:absolute;top:44px;right:8px;z-index:34;width:248px;max-width:calc(100% - 16px);padding:10px 12px;border-radius:10px;background:rgba(2,6,23,0.95);border:1.5px solid #38bdf8;color:#e2e8f0;font-size:11px;line-height:1.55;box-shadow:0 8px 24px rgba(0,0,0,0.65);">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid rgba(56,189,248,0.28);"><strong style="color:#7dd3fc;font-size:12px;">🎥 3D 카메라 이동법</strong><button type="button" onclick="document.getElementById('camHelpPopover3D').classList.add('hidden');" style="background:none;border:none;color:#94a3b8;font-size:13px;font-weight:900;cursor:pointer;padding:0 2px;line-height:1;">✕</button></div>
             <div style="display:flex;flex-direction:column;gap:4px;">
               <div><span style="color:#fde047;font-weight:800;">PC (마우스)</span><br>• <b>좌클릭 드래그</b>: 카메라 회전<br>• <b>우클릭 드래그</b> (또는 Shift+드래그): 화면 이동<br>• <b>마우스 휠</b>: 확대 / 축소</div>
@@ -508,11 +212,34 @@
               <div style="margin-top:3px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);color:#cbd5e1;">• <b>해금 구역 클릭</b>: 내부 입장<br>• <b>주민 클릭</b>: 말풍선 &amp; 실시간 추적</div>
             </div>
           </div>
-          <div id="w3dOrbitHint" style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:20;font-size:10px;color:#cbd5e1;background:rgba(2,6,23,0.78);border:1px solid #334155;padding:3px 8px;border-radius:2px;pointer-events:none;white-space:nowrap;">드래그 회전 · 휠/핀치 줌 · 구역/주민 클릭</div>
+          <div id="w3dOrbitHint" style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:20;font-size:10px;color:#cbd5e1;background:rgba(2,6,23,0.78);border:1px solid #334155;padding:3px 8px;border-radius:6px;pointer-events:none;white-space:nowrap;">드래그 회전 · 휠/핀치 줌 · 구역/주민 클릭</div>
         </div>
         <div id="zoneQuickJumpBar" class="zone-jump-bar" aria-label="구역 빠른 이동"></div>
-        <div id="canvasUnitPopup" style="display:none;margin-top:8px;padding:8px 12px;border-radius:2px;background:#0f172a;border:1px solid #38bdf8;color:#e2e8f0;font-size:12px;font-weight:700;"></div>
+        <div id="canvasUnitPopup" style="display:none;margin-top:8px;padding:8px 12px;border-radius:8px;background:#0f172a;border:1px solid #38bdf8;color:#e2e8f0;font-size:12px;font-weight:700;"></div>
       </div>
+
+      <!-- 1-SECOND @HANDLE SEARCH & DEEP-LINK BAR (placed below 3D canvas so 3D stays above the fold) -->
+      <section id="quickHandleBar" class="pixel-box scene-pane" data-pane="3d" style="padding:10px 12px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span class="font-pixel" style="font-size:11px;color:var(--accent);white-space:nowrap;">🔍 내 칸 1초 찾기</span>
+          <input id="quickSearchInput" type="text" class="pixel-input" placeholder="@인스타아이디 입력 (예: pixel_hero)" autocomplete="off" spellcheck="false" style="flex:1;min-width:180px;padding:8px 11px;font-size:13px;" />
+          <button id="btnQuickSearch" type="button" class="pixel-btn btn-accent" style="padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;">3D 위치 찾기</button>
+        </div>
+        <div id="quickSearchResult" class="hidden" style="margin-top:8px;padding:10px 12px;border-radius:8px;background:rgba(2,6,23,0.92);border:1px solid var(--accent);display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div id="quickSearchInfo" style="font-size:12px;line-height:1.45;color:#f8fafc;"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="btnQuickFocus3D" type="button" class="pixel-btn btn-sky" style="padding:6px 10px;font-size:11px;cursor:pointer;">🎯 3D 줌인</button>
+              <button id="btnQuickStoryCard" type="button" class="pixel-btn btn-amber" style="padding:6px 10px;font-size:11px;cursor:pointer;">📲 9:16 스토리 공유</button>
+              <button id="btnQuickOpenPass" type="button" class="pixel-btn" style="padding:6px 10px;font-size:11px;cursor:pointer;">🪪 입주권 보기</button>
+            </div>
+          </div>
+          <div id="quickSearchNeighbors" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding-top:6px;border-top:1px dashed #334155;"></div>
+          <div id="quickSearchInstaCta" class="hidden" style="padding-top:6px;border-top:1px dashed #334155;">
+            <a id="quickSearchInstaLink" href="https://www.instagram.com/civil_pix/" target="_blank" rel="noopener noreferrer" class="pixel-btn btn-amber" style="width:100%;padding:7px 10px;font-size:12px;">💬 인스타 릴스 댓글로 내 시설·무기 신청하기 →</a>
+          </div>
+        </div>
+      </section>
       <div class="pixel-box scene-pane" data-pane="grid">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
           <h3 id="gridHeaderTitle" style="margin:0;font-size:15px;font-weight:900;">💡 100칸 픽셀 불빛 맵 (#001 ~ #100)</h3>
@@ -525,13 +252,19 @@
         <div id="gridOverflowBadge" class="hidden" style="margin-top:8px;padding:8px 10px;border-radius:2px;background:rgba(56,189,248,0.12);border:1px solid #38bdf8;color:#bae6fd;font-size:12px;font-weight:700;text-align:center;"></div>
       </div>
       <div id="nextReelsVoteBox" class="pixel-box scene-pane" data-pane="grid">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
-          <h3 id="voteBoxTitle" style="margin:0;font-size:15px;font-weight:900;">🗳️ 다음 릴스 추가 시설 1단어 투표</h3>
-          <span id="voteTotalBadge" class="font-pixel" style="font-size:10px;padding:3px 7px;background:#020617;border:1px solid #facc15;color:#fde047;">LIVE VOTE</span>
+        <div class="vote-summary-bar">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+              <h3 id="voteBoxTitle" style="margin:0;font-size:14px;font-weight:900;">🗳️ 다음 릴스 추가 시설·사건 투표</h3>
+              <span id="voteTotalBadge" class="font-pixel" style="font-size:10px;padding:2px 7px;background:#020617;border:1px solid #facc15;color:#fde047;border-radius:999px;">LIVE VOTE</span>
+            </div>
+            <p id="voteBoxSub" class="muted" style="font-size:12px;margin:0;">현재 1위 후보를 확인하고 투표 모달에서 1표를 행사해 주세요!</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnOpenVoteFromBox" type="button" class="pixel-btn btn-amber" style="padding:7px 12px;font-size:12px;font-weight:900;white-space:nowrap;">🗳️ 투표 &amp; 제보 열기</button>
+            <a id="voteInstaCta" href="https://www.instagram.com/civil_pix/" target="_blank" rel="noopener noreferrer" class="pixel-btn" style="padding:7px 11px;font-size:11px;white-space:nowrap;">💬 인스타 댓글</a>
+          </div>
         </div>
-        <p id="voteBoxSub" class="muted" style="font-size:12px;margin:0 0 10px 0;">가장 먼저 시공되었으면 하는 1단어를 골라주세요! (브라우저 저장 · 실시간 비율)</p>
-        <div id="voteOptionsList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;"></div>
-        <a id="voteInstaCta" href="https://www.instagram.com/civil_pix/" target="_blank" rel="noopener noreferrer" class="pixel-btn btn-amber" style="width:100%;font-size:12px;padding:8px 12px;">💬 인스타 릴스 댓글로 1표 더하기 &amp; 내 아이디 각인</a>
       </div>
       <div class="pixel-box scene-pane" data-pane="grid">
         <div id="missionPromptBanner" class="pw-mission-banner"><span class="font-pixel" style="font-size:10px;padding:3px 7px;background:#020617;border:1px solid var(--accent);color:var(--accent);">📢 이번 주 모집</span><span id="missionPromptText" style="font-size:12px;font-weight:800;color:#f8fafc;">B1 기초 구역 모집 중! 원하는 생존 시설을 신청하세요.</span></div>
@@ -652,10 +385,6 @@
 
   <script>
     const FOLLOW_POWER_CONFIG = {
-      current: 100,
-      target: 500,
-      dDayLabel: '100명 돌파! 🎉',
-      nextUnlockTitle: '500명 달성 시: B3F 확장 구역 & 심해 소나 전망대 정식 개방',
       tagline: '팔로우 전력선으로 방에 불이 켜집니다'
     };
     window.FOLLOW_POWER_CONFIG = FOLLOW_POWER_CONFIG;
@@ -663,7 +392,7 @@
       civil: {
         applyOpen: false,
         applyClosedMsg: '초기 시즌은 @civil_pix 인스타그램 릴스 댓글로만 입주 신청을 받습니다! 댓글에 원하는 시설을 남기면 100칸 격자와 32비트 도면에 시공해 드립니다.',
-        members: 40,
+        members: 161,
         goal: 100,
         instaUrl: 'https://www.instagram.com/civil_pix/',
         googleFormUrl: '',
@@ -930,18 +659,51 @@ async function loadGoogleSheetsData() {
     function renderFollowPowerBoard() {
       const board = document.getElementById('followPowerBoard');
       if (!board) return;
-      board.classList.toggle('hidden', currentMode !== 'civil');
-      if (currentMode !== 'civil') return;
-      const cfg = FOLLOW_POWER_CONFIG;
+      board.classList.remove('hidden');
+      const mode = currentMode === 'military' ? 'military' : 'civil';
+      const members = Number(ADMIN_CONFIG[mode]?.members || 0);
+      const steps = getResolvedMilestones(mode, members);
+      const goal = Math.max(...steps.map(x => Number(x.target) || 0), 1);
+      const nextStep = steps.find(s => Number(s.target) > members);
+      const passedSteps = steps.filter(s => Number(s.target) <= members);
+      const prevTarget = passedSteps.length ? Number(passedSteps[passedSteps.length - 1].target) : 0;
+
       const stat = document.getElementById('fpStatText');
       const tag = document.getElementById('fpTagline');
       const fill = document.getElementById('fpFill');
       const nextEl = document.getElementById('fpNextUnlock');
-      const pct = cfg.target > 0 ? Math.min(100, Math.max(0, (cfg.current / cfg.target) * 100)) : 0;
-      if (stat) stat.textContent = `${cfg.current} / ${cfg.target} · ${cfg.dDayLabel}`;
-      if (tag) tag.textContent = cfg.tagline;
-      if (fill) fill.style.width = `${pct}%`;
-      if (nextEl) nextEl.textContent = `🎯 ${cfg.nextUnlockTitle}`;
+      const nextStatEl = document.getElementById('nextGoalStat');
+
+      if (!nextStep || members >= goal) {
+        if (stat) stat.textContent = `${members.toLocaleString()} / ${goal.toLocaleString()}명 · 최종 달성! 🎉`;
+        if (tag) tag.textContent = FOLLOW_POWER_CONFIG.tagline;
+        if (fill) fill.style.width = '100%';
+        if (nextEl) nextEl.textContent = `🎉 전 단계 해금 완료! (${goal.toLocaleString()}명 돌파)`;
+        if (nextStatEl) nextStatEl.textContent = '100%';
+        return;
+      }
+
+      const target = Number(nextStep.target) || 1;
+      const remain = Math.max(0, target - members);
+      const stepPct = Math.min(100, Math.max(0, ((members - prevTarget) / Math.max(1, target - prevTarget)) * 100));
+      const overallPct = Math.min(100, Math.max(0, (members / goal) * 100));
+      const nextTitle = nextStep.displayTitle || nextStep.title || '';
+      const nextLevel = nextStep.level || nextStep.lv || '';
+      const labelTxt = nextLevel ? `${nextLevel} ${nextTitle}` : nextTitle;
+
+      FOLLOW_POWER_CONFIG.current = members;
+      FOLLOW_POWER_CONFIG.target = target;
+      FOLLOW_POWER_CONFIG.dDayLabel = `D-${remain.toLocaleString()}명`;
+      FOLLOW_POWER_CONFIG.nextUnlockTitle = `${target.toLocaleString()}명 달성 시: ${labelTxt}`;
+
+      if (stat) stat.textContent = `${members.toLocaleString()} / ${target.toLocaleString()}명 · D-${remain.toLocaleString()}명`;
+      if (tag) tag.textContent = FOLLOW_POWER_CONFIG.tagline;
+      if (fill) {
+        fill.style.width = `${stepPct}%`;
+        fill.style.minWidth = members > prevTarget ? '6px' : '0';
+      }
+      if (nextEl) nextEl.textContent = `🎯 ${target.toLocaleString()}명 달성 시: ${labelTxt}`;
+      if (nextStatEl) nextStatEl.textContent = `전체 ${overallPct < 1 ? overallPct.toFixed(1) : Math.round(overallPct)}% (${members.toLocaleString()}/${goal.toLocaleString()})`;
     }
 
     function updateUI() {
@@ -1931,52 +1693,47 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
     }
 
     const VOTE_PRESETS = {
-      civil: { title: '🗳️ 다음 릴스 추가 시설 1단어 투표', options: [
-        { key: 'pool', label: '🏊 수영장', base: 18 },
-        { key: 'cinema', label: '🎬 영화관', base: 14 },
-        { key: 'helipad', label: '🚁 헬기장', base: 11 }
+      civil: { title: '🗳️ 다음 시설 / 사건 통합 투표', options: [
+        { key: 'sonar', label: '🌊 B3F 소나 전망대 정식 개방', base: 42 },
+        { key: 'meteor', label: '☄️ 운석 낙하 긴급 방호 이벤트', base: 36 },
+        { key: 'ktx', label: '🚄 지하 고속철도역 (KTX 셔틀)', base: 31 },
+        { key: 'bridge', label: '🌉 대평원 대형 현수교 다리', base: 27 },
+        { key: 'pool', label: '🏊 지하 온수 수영장', base: 22 },
+        { key: 'geo', label: '🌋 지하 화산 지열 발전소', base: 19 }
       ]},
-      military: { title: '🗳️ 다음 릴스 추가 무기 1단어 투표', options: [
-        { key: 'railgun', label: '⚡ 레일건', base: 21 },
-        { key: 'sub', label: '🌊 핵잠수함', base: 15 },
-        { key: 'carrier', label: '🛸 드론모함', base: 13 }
+      military: { title: '🗳️ 다음 무기 / 작전 통합 투표', options: [
+        { key: 'railgun', label: '⚡ 전자기 레일건 포탑', base: 28 },
+        { key: 'sub', label: '🌊 심해 핵잠수함 기지', base: 21 },
+        { key: 'carrier', label: '🛸 공중 드론모함 배치', base: 18 },
+        { key: 'emp', label: '🌩️ 광역 EMP 방어막', base: 15 }
       ]}
     };
-    function renderVoteWidget() {
-      const listEl = document.getElementById('voteOptionsList');
-      const titleEl = document.getElementById('voteBoxTitle');
-      const totalEl = document.getElementById('voteTotalBadge');
-      const ctaEl = document.getElementById('voteInstaCta');
-      if (!listEl) return;
+    function getUnifiedVoteState() {
       const preset = VOTE_PRESETS[currentMode] || VOTE_PRESETS.civil;
       const storageKey = 'pw_vote_v1_' + currentMode;
       let savedChoice = '';
       try { savedChoice = localStorage.getItem(storageKey) || ''; } catch (e) {}
+      const counts = preset.options.map(o => o.base + (savedChoice === o.key ? 1 : 0));
+      const total = counts.reduce((a, b) => a + b, 0) || 1;
+      let topIdx = 0;
+      counts.forEach((c, i) => { if (c > counts[topIdx]) topIdx = i; });
+      return { preset, storageKey, savedChoice, counts, total, topOpt: preset.options[topIdx], topPct: Math.round((counts[topIdx] / total) * 100) };
+    }
+    function renderVoteWidget() {
+      const titleEl = document.getElementById('voteBoxTitle');
+      const subEl = document.getElementById('voteBoxSub');
+      const totalEl = document.getElementById('voteTotalBadge');
+      const ctaEl = document.getElementById('voteInstaCta');
+      const { preset, total, topOpt, topPct } = getUnifiedVoteState();
       if (titleEl) titleEl.textContent = preset.title;
+      if (totalEl) totalEl.textContent = total + '표 참여중';
+      if (subEl && topOpt) subEl.textContent = `현재 1위: ${topOpt.label} (${topPct}%) · 클릭해서 투표/제보`;
       if (ctaEl) {
         ctaEl.href = ADMIN_CONFIG[currentMode].instaUrl;
         ctaEl.textContent = currentMode === 'military'
-          ? '💬 @pixel.tactical 릴스 댓글로 1표 더하기 & 무기 각인'
-          : '💬 @civil_pix 릴스 댓글로 1표 더하기 & 시설 각인';
+          ? '💬 @pixel.tactical 댓글로 제보'
+          : '💬 @civil_pix 댓글로 제보';
       }
-      const counts = preset.options.map(o => o.base + (savedChoice === o.key ? 1 : 0));
-      const total = counts.reduce((a, b) => a + b, 0) || 1;
-      if (totalEl) totalEl.textContent = total + '표 참여중';
-      listEl.innerHTML = '';
-      preset.options.forEach((opt, idx) => {
-        const pct = Math.round((counts[idx] / total) * 100);
-        const isVoted = savedChoice === opt.key;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'vote-opt-btn' + (isVoted ? ' is-voted' : '');
-        btn.innerHTML = `<div class="vote-bar-fill" style="width:${pct}%;"></div><div class="vote-opt-inner"><span>${opt.label}${isVoted ? ' ✓' : ''}</span><span class="font-pixel" style="color:${isVoted ? '#fde047' : 'var(--accent)'};">${pct}% (${counts[idx]})</span></div>`;
-        btn.onclick = () => {
-          try { localStorage.setItem(storageKey, opt.key); } catch (e) {}
-          renderVoteWidget();
-          showGridToast(opt.label + '에 투표 완료! 릴스 댓글도 남겨보세요!');
-        };
-        listEl.appendChild(btn);
-      });
     }
 
     document.getElementById('btnRosterDone')?.addEventListener('click', () => { currentRosterSubTab = 'done'; renderRoster(); });
@@ -2007,51 +1764,126 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
     document.getElementById('chkStory3DBg')?.addEventListener('change', capture3DBgForStoryCard);
     document.getElementById('storyCustomLine')?.addEventListener('input', () => renderStoryPassCard(lastIssuedPass));
 
-    const IDEA_CANDIDATES = [
-      { key: 'ktx', label: '🚄 지하 고속철도역 (KTX 셔틀)', base: 31 },
-      { key: 'bridge', label: '🌉 대평원 대형 현수교 다리', base: 27 },
-      { key: 'sonar', label: '🌊 B3F 소나 전망대 정식 개방', base: 42 },
-      { key: 'geo', label: '🌋 지하 화산 지열 발전소', base: 19 },
-      { key: 'meteor', label: '☄️ 운석 낙하 긴급 방호 이벤트', base: 36 }
-    ];
     function renderIdeaVoteModal() {
       const list = document.getElementById('ideaVoteList');
       const cta = document.getElementById('ideaInstaCta');
       if (!list) return;
-      const key = 'pw_idea_vote_v1';
-      let picked = '';
-      try { picked = localStorage.getItem(key) || ''; } catch (e) {}
-      if (cta) cta.href = (ADMIN_CONFIG[currentMode] && ADMIN_CONFIG[currentMode].instaUrl) || 'https://www.instagram.com/civil_pix/';
-      const counts = IDEA_CANDIDATES.map((o) => o.base + (picked === o.key ? 1 : 0));
-      const total = counts.reduce((a, b) => a + b, 0) || 1;
+      const { preset, storageKey, savedChoice, counts, total } = getUnifiedVoteState();
+      if (cta) {
+        cta.href = (ADMIN_CONFIG[currentMode] && ADMIN_CONFIG[currentMode].instaUrl) || 'https://www.instagram.com/civil_pix/';
+        cta.textContent = currentMode === 'military'
+          ? '📸 인스타 @pixel.tactical 최신 릴스에 댓글로 참여하기 →'
+          : '📸 인스타 @civil_pix 최신 릴스에 댓글로 참여하기 →';
+      }
       list.innerHTML = '';
-      IDEA_CANDIDATES.forEach((opt, i) => {
+      preset.options.forEach((opt, i) => {
         const pct = Math.round((counts[i] / total) * 100);
-        const voted = picked === opt.key;
+        const voted = savedChoice === opt.key;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'vote-opt-btn' + (voted ? ' is-voted' : '');
         btn.innerHTML = `<div class="vote-bar-fill" style="width:${pct}%;"></div><div class="vote-opt-inner"><span>${opt.label}${voted ? ' ✓' : ''}</span><span class="font-pixel" style="color:${voted ? '#fde047' : '#7dd3fc'};">${pct}% (${counts[i]})</span></div>`;
         btn.onclick = () => {
-          try { localStorage.setItem(key, opt.key); } catch (e) {}
-          window.trackPWEvent?.('idea_vote', { choice: opt.key });
+          try { localStorage.setItem(storageKey, opt.key); } catch (e) {}
+          window.trackPWEvent?.('idea_vote', { choice: opt.key, mode: currentMode });
           renderIdeaVoteModal();
+          renderVoteWidget();
           showGridToast(`${opt.label}에 1표 완료! 인스타 댓글로도 제보해 주세요!`);
         };
         list.appendChild(btn);
       });
     }
-    document.getElementById('btnOpenIdeaModal')?.addEventListener('click', () => {
+    const openIdeaModalFn = () => {
       renderIdeaVoteModal();
       document.getElementById('ideaSuggestModal')?.classList.remove('hidden');
       window.trackPWEvent?.('idea_modal_open');
-    });
+    };
+    document.getElementById('btnOpenIdeaModal')?.addEventListener('click', openIdeaModalFn);
+    document.getElementById('btnOpenVoteFromBox')?.addEventListener('click', openIdeaModalFn);
     document.getElementById('btnCloseIdeaModal')?.addEventListener('click', () => {
       document.getElementById('ideaSuggestModal')?.classList.add('hidden');
     });
     document.getElementById('ideaSuggestModal')?.addEventListener('click', (e) => {
       if (e.target && e.target.id === 'ideaSuggestModal') document.getElementById('ideaSuggestModal').classList.add('hidden');
     });
+
+    // 3D Control Menu Popover & Fullscreen Toggle (with CSS fixed-inset fallback for iOS/in-app browsers)
+    (function setupW3dToolbarAndFullscreen() {
+      const btnSettings = document.getElementById('btnW3dSettings');
+      const menu = document.getElementById('w3dControlMenu');
+      const btnCloseMenu = document.getElementById('btnCloseW3dMenu');
+      const setMenuOpen = (open) => {
+        if (!menu || !btnSettings) return;
+        menu.classList.toggle('hidden', !open);
+        btnSettings.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btnSettings.classList.toggle('is-active', open);
+      };
+      btnSettings?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMenuOpen(menu.classList.contains('hidden'));
+      });
+      btnCloseMenu?.addEventListener('click', () => setMenuOpen(false));
+      document.addEventListener('click', (e) => {
+        if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && e.target !== btnSettings) {
+          setMenuOpen(false);
+        }
+      });
+
+      const btnFs = document.getElementById('btnFullscreen3D');
+      const container = document.getElementById('world3dContainer');
+      let fsFallbackActive = false;
+      const syncFsUi = () => {
+        const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        const active = isNativeFs || fsFallbackActive;
+        if (btnFs) {
+          btnFs.textContent = active ? '✕' : '⛶';
+          btnFs.title = active ? '전체화면 종료' : '전체화면 전환';
+          btnFs.classList.toggle('is-active', active);
+        }
+        document.body.classList.toggle('w3d-fs-locked', fsFallbackActive);
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+      };
+      const toggleFullscreen = async () => {
+        if (!container) return;
+        const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        if (isNativeFs) {
+          try {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch (e) {}
+          return;
+        }
+        if (fsFallbackActive) {
+          fsFallbackActive = false;
+          container.classList.remove('is-fullscreen-fallback');
+          syncFsUi();
+          return;
+        }
+        const req = container.requestFullscreen || container.webkitRequestFullscreen;
+        if (typeof req === 'function') {
+          try {
+            await req.call(container);
+            syncFsUi();
+            return;
+          } catch (e) {
+            // Fall through to CSS fixed-inset fallback (e.g. iOS Safari / Instagram in-app browser)
+          }
+        }
+        fsFallbackActive = true;
+        container.classList.add('is-fullscreen-fallback');
+        syncFsUi();
+      };
+      btnFs?.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', syncFsUi);
+      document.addEventListener('webkitfullscreenchange', syncFsUi);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && fsFallbackActive) {
+          fsFallbackActive = false;
+          container?.classList.remove('is-fullscreen-fallback');
+          syncFsUi();
+        }
+      });
+    })();
 
     setSceneSubTab('3d');
     setMode(detectInitialMode(), false);
@@ -2067,5 +1899,5 @@ window.showGridToast = showGridToast; window.getPixelWorld3DState = () => ({ mod
   </script>
   <script src="games.js"></script>
 <script>(function(){window._canvasHitboxes=[];window.getPixelWorldBuffs=function(m){const mode=(m==='civil'||m==='military')?m:(typeof currentMode!=='undefined'?currentMode:'civil');const count=(typeof ADMIN_CONFIG!=='undefined'&&ADMIN_CONFIG[mode])?(ADMIN_CONFIG[mode].members||0):0;const { t2, t3, t4 } = getUnlockThresholds(mode);if(mode==='military')return{sam:count>=t2,radar:count>=t3,tripleDome:count>=t4,count:count,mode:'military'};return{hBeam:count>=t2,eco:count>=t3,domeShield:count>=t4,count:count,mode:'civil'};};window.renderGameBuffBar=function(){const vg=document.getElementById('viewGame');if(!vg)return;let bar=document.getElementById('pwActiveBuffBar');if(!bar){bar=document.createElement('div');bar.id='pwActiveBuffBar';bar.className='py-1.5 px-3 text-xs';bar.style.cssText='margin-bottom:8px;padding:6px 12px;border-radius:8px;background:#0f172a;border:1px solid #334155;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;';vg.prepend(bar);}const b=window.getPixelWorldBuffs();const { t2 } = getUnlockThresholds(b.mode);const a=[];if(b.mode==='military'){if(b.sam)a.push('<span style="padding:3px 8px;border-radius:6px;background:#7f1d1d;color:#fecaca;border:1px solid #f43f5e;font-weight:800;">SAM BUFF · 피버 충전 +20%</span>');if(b.radar)a.push('<span style="padding:3px 8px;border-radius:6px;background:#064e3b;color:#a7f3d0;border:1px solid #10b981;font-weight:800;">RADAR BUFF · 탄두 예고 궤적</span>');if(b.tripleDome)a.push('<span style="padding:3px 8px;border-radius:6px;background:#4c1d95;color:#ddd6fe;border:1px solid #a855f7;font-weight:800;">3-LAYER DOME · 시작 실드 +1</span>');}else{if(b.hBeam)a.push('<span style="padding:3px 8px;border-radius:6px;background:#1e3a8a;color:#bfdbfe;border:1px solid #3b82f6;font-weight:800;">H-BEAM BUFF · 흔들림 -15%</span>');if(b.eco)a.push('<span style="padding:3px 8px;border-radius:6px;background:#14532d;color:#bbf7d0;border:1px solid #22c55e;font-weight:800;">ECO BUFF · 시작 내구도 +1</span>');if(b.domeShield)a.push('<span style="padding:3px 8px;border-radius:6px;background:#4c1d95;color:#e9d5ff;border:1px solid #a855f7;font-weight:800;">DOME SHIELD · 1회 방어 실드</span>');}bar.innerHTML='<span style="font-weight:900;color:#38bdf8;">ACTIVE BUFF:</span> '+(a.length?a.join(' '):'<span style="color:#94a3b8;">대기 중 (' + t2.toLocaleString() + '명 달성 시 첫 버프 가동)</span>');};function drawUnitIcon(ctx,x,y,item,id,tick){const s=String(item||'');ctx.fillStyle='rgba(15,23,42,0.9)';ctx.fillRect(x,y,84,42);ctx.strokeStyle='#334155';ctx.lineWidth=1;ctx.strokeRect(x,y,84,42);if(/라면|치킨|식량|농장|카페/.test(s)){ctx.fillStyle='#f97316';ctx.fillRect(x+8,y+18,22,18);ctx.fillStyle='#fb923c';ctx.fillRect(x+6,y+14,26,5);const sy=(tick%20)*0.4;ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(x+13,y+10-sy,3,3);ctx.fillRect(x+21,y+8-sy,3,3);}else if(/발전|전력|PC|서버|전기/i.test(s)){ctx.fillStyle='#06b6d4';ctx.fillRect(x+8,y+15,22,18);ctx.fillStyle=(tick%16<8)?'#facc15':'#22d3ee';ctx.fillRect(x+11,y+18,16,10);ctx.fillStyle='#facc15';ctx.fillRect(x+18,y+14,4,8);ctx.fillRect(x+16,y+20,4,8);}else if(/전차|미사일|포|레이더|방공|SAM|CIWS/i.test(s)){ctx.fillStyle='#10b981';ctx.fillRect(x+8,y+24,22,12);ctx.fillStyle='#22c55e';ctx.fillRect(x+13,y+17,12,8);const a=(tick*0.08)%(Math.PI*2);ctx.strokeStyle='#4ade80';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+19,y+17);ctx.lineTo(x+19+Math.cos(a)*10,y+17+Math.sin(a)*10);ctx.stroke();}else{ctx.fillStyle='#ca8a04';ctx.fillRect(x+10,y+16,4,20);ctx.fillStyle='#facc15';ctx.fillRect(x+14,y+16+(Math.sin(tick*0.2)>0?0:1),12,8);const mx=x+24+Math.sin(tick*0.15)*6;ctx.fillStyle='#38bdf8';ctx.fillRect(mx,y+26,6,8);ctx.fillStyle='#fde68a';ctx.fillRect(mx+1,y+21,4,4);}ctx.fillStyle='rgba(2,6,23,0.92)';ctx.fillRect(x+2,y-12,80,12);ctx.strokeStyle='#38bdf8';ctx.lineWidth=1;ctx.strokeRect(x+2,y-12,80,12);ctx.fillStyle='#7dd3fc';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText(String(id||'@anon').slice(0,11),x+42,y-3);ctx.fillStyle='#e2e8f0';ctx.font='9px monospace';ctx.textAlign='left';ctx.fillText(s.slice(0,6),x+34,y+29);}window.drawDioramaAndFacilities=function(ctx,mode,members,tick){window._canvasHitboxes=[];const { t1, t2, t3, t4 } = getUnlockThresholds(mode);const roster=(typeof ADMIN_CONFIG!=='undefined'&&ADMIN_CONFIG[mode]&&ADMIN_CONFIG[mode].roster)||[];const renderZone=(z)=>{if(members<z.req||!z.slice.length)return;const big=z.slice.slice(0,z.slots.length);big.forEach((r,idx)=>{const p=z.slots[idx];drawUnitIcon(ctx,p[0],p[1],r.facility,r.id,tick);if(r.status==='파손'){ctx.strokeStyle='#ef4444';ctx.lineWidth=2;ctx.strokeRect(p[0],p[1],84,42);ctx.beginPath();ctx.moveTo(p[0]+8,p[1]+6);ctx.lineTo(p[0]+22,p[1]+18);ctx.lineTo(p[0]+14,p[1]+30);ctx.lineTo(p[0]+30,p[1]+38);ctx.stroke();ctx.fillStyle='#dc2626';ctx.fillRect(p[0]+58,p[1]+2,24,11);ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.fillText('파손',p[0]+70,p[1]+10);}else if(r.status==='MVP'){ctx.strokeStyle='#facc15';ctx.lineWidth=2;ctx.strokeRect(p[0],p[1],84,42);ctx.fillStyle='#eab308';ctx.fillRect(p[0]+50,p[1]+2,32,11);ctx.fillStyle='#0f172a';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.fillText('MVP ★',p[0]+66,p[1]+10);}else if(r.status==='생존'){ctx.fillStyle='#16a34a';ctx.fillRect(p[0]+58,p[1]+2,24,11);ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.fillText('생존',p[0]+70,p[1]+10);}window._canvasHitboxes.push({x:p[0],y:p[1]-12,w:84,h:54,num:String(z.base+idx).padStart(3,'0'),id:r.id,facility:r.facility,role:r.role});});const rest=z.slice.slice(z.slots.length);if(!rest.length)return;const tiles=[];const tw=58,th=14,gx=3,gy=3;(z.areas||[]).forEach(a=>{for(let ty=a[1];ty+th<=a[3];ty+=th+gy){for(let tx=a[0];tx+tw<=a[2];tx+=tw+gx){tiles.push([tx,ty]);}}});rest.forEach((r,idx)=>{if(idx>=tiles.length)return;const t=tiles[idx];ctx.fillStyle='rgba(15,23,42,0.92)';ctx.fillRect(t[0],t[1],tw,th);ctx.strokeStyle='rgba(56,189,248,0.45)';ctx.lineWidth=1;ctx.strokeRect(t[0],t[1],tw,th);ctx.fillStyle='#bae6fd';ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText(String(r.id||'@anon').slice(0,8),t[0]+tw/2,t[1]+10);if(r.status==='파손'){ctx.strokeStyle='#ef4444';ctx.lineWidth=1.5;ctx.strokeRect(t[0],t[1],tw,th);ctx.beginPath();ctx.moveTo(t[0]+2,t[1]+2);ctx.lineTo(t[0]+10,t[1]+8);ctx.lineTo(t[0]+6,t[1]+13);ctx.stroke();ctx.fillStyle='#dc2626';ctx.fillRect(t[0]+tw-20,t[1]+1,19,12);ctx.fillStyle='#fff';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText('파손',t[0]+tw-10.5,t[1]+10);}else if(r.status==='MVP'){ctx.strokeStyle='#facc15';ctx.lineWidth=1.5;ctx.strokeRect(t[0],t[1],tw,th);ctx.fillStyle='#eab308';ctx.fillRect(t[0]+tw-26,t[1]+1,25,12);ctx.fillStyle='#0f172a';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText('MVP ★',t[0]+tw-13.5,t[1]+10);}else if(r.status==='생존'){ctx.fillStyle='#16a34a';ctx.fillRect(t[0]+tw-20,t[1]+1,19,12);ctx.fillStyle='#fff';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText('생존',t[0]+tw-10.5,t[1]+10);}window._canvasHitboxes.push({x:t[0],y:t[1],w:tw,h:th,num:String(z.base+z.slots.length+idx).padStart(3,'0'),id:r.id,facility:r.facility,role:r.role});});if(rest.length>tiles.length){ctx.fillStyle='#0284c7';ctx.fillRect(z.bx,z.by-12,34,16);ctx.fillStyle='#fff';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText('+'+(rest.length-tiles.length),z.bx+17,z.by);}};if(mode==='civil'){if(members>=t1){const blink=(tick%24<12);ctx.fillStyle=blink?'#facc15':'#ef4444';ctx.fillRect(46,208,8,6);ctx.fillRect(906,208,8,6);ctx.fillStyle='rgba(56,189,248,0.35)';ctx.fillRect(464,204,32,112);}if(members>=t2){ctx.fillStyle='#64748b';[44,454,502,912].forEach(bx=>ctx.fillRect(bx,204,6,488));const px=40+((tick*4)%390);ctx.fillStyle='#facc15';ctx.fillRect(px,332,16,4);ctx.fillRect(520+((tick*4)%390),332,16,4);}if(members>=t3){ctx.fillStyle='#22c55e';for(let k=0;k<6;k++)ctx.fillRect(60+k*55,460,24,6);ctx.fillStyle='#38bdf8';ctx.fillRect(520+((tick*3)%380),456,22,4);}if(members>=t4){ctx.strokeStyle=(tick%30<15)?'#a855f7':'#38bdf8';ctx.lineWidth=5;ctx.beginPath();ctx.arc(480,194,215,Math.PI,0);ctx.stroke();}const zones=[{slice:roster.slice(0,10),req:t1,slots:[[52,238],[142,238],[232,238]],areas:[[322,226,436,280],[52,284,436,312],[532,226,912,312]],bx:880,by:222,base:1},{slice:roster.slice(10,35),req:t2,slots:[[52,362],[142,362],[232,362]],areas:[[322,350,436,404],[52,408,436,436],[532,350,912,436]],bx:880,by:346,base:11},{slice:roster.slice(35,75),req:t3,slots:[[52,486],[142,486],[232,486]],areas:[[322,474,436,528],[52,532,436,560],[532,474,912,560]],bx:880,by:470,base:36},{slice:roster.slice(75,100),req:t4,slots:[[52,610],[142,610],[232,610]],areas:[[322,598,436,652],[52,656,436,690],[532,598,912,690]],bx:880,by:594,base:76}];zones.forEach(renderZone);}else{if(members>=t2){ctx.fillStyle=(tick%20<10)?'#f43f5e':'#fb923c';ctx.fillRect(96,376,10,8);ctx.fillRect(210,370,12,6);}if(members>=t3){const ra=(tick*0.07)%(Math.PI*2);ctx.strokeStyle='#10b981';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(770,405);ctx.lineTo(770+Math.cos(ra)*48,405+Math.sin(ra)*48);ctx.stroke();}if(members>=t4){ctx.fillStyle=(tick%16<8)?'#ef4444':'#facc15';ctx.fillRect(245,548,20,6);ctx.fillRect(470,548,20,6);ctx.fillRect(695,548,20,6);[250,290,330].forEach((rad,idx)=>{ctx.strokeStyle=idx===0?'#f43f5e':(idx===1?'#f59e0b':'#38bdf8');ctx.lineWidth=2;ctx.beginPath();ctx.arc(480,320,rad,Math.PI,0);ctx.stroke();});}const mzones=[{slice:roster.slice(0,10),req:0,slots:[[414,384]],areas:[],bx:512,by:384,base:1},{slice:roster.slice(10,35),req:t2,slots:[[66,374],[154,374]],areas:[[242,362,316,416],[66,420,316,466]],bx:284,by:360,base:11},{slice:roster.slice(35,75),req:t3,slots:[[646,374],[734,374]],areas:[[822,362,896,416],[646,420,896,466]],bx:864,by:360,base:36},{slice:roster.slice(75,100),req:t4,slots:[[148,544],[238,544],[328,544]],areas:[[418,532,814,586],[148,590,814,666]],bx:786,by:532,base:76}];mzones.forEach(renderZone);}};const cv=document.getElementById('pixelCanvas');if(cv&&!cv._pwBound){cv._pwBound=true;cv.addEventListener('click',function(e){const rect=cv.getBoundingClientRect();const cx=(e.clientX-rect.left)*(cv.width/rect.width);const cy=(e.clientY-rect.top)*(cv.height/rect.height);const hit=(window._canvasHitboxes||[]).find(h=>cx>=h.x&&cx<=h.x+h.w&&cy>=h.y&&cy<=h.y+h.h);const pop=document.getElementById('canvasUnitPopup');if(hit&&pop){pop.style.display='block';pop.textContent='#'+hit.num+' '+hit.id+' · '+(hit.facility||'기지')+(hit.role?' · '+hit.role:'');}else if(pop){pop.style.display='none';}});}window.renderHallOfFame=function(){const vg=document.getElementById('viewGame');if(!vg)return;let box=document.getElementById('pwHallOfFame');if(!box){box=document.createElement('div');box.id='pwHallOfFame';box.style.cssText='margin-top:12px;padding:12px 16px;border-radius:10px;background:#0f172a;border:1px solid #334155;font-size:12px;';vg.appendChild(box);}const m=(typeof currentMode!=='undefined'&&currentMode==='military')||(window.getPixelWorldBuffs&&window.getPixelWorldBuffs().mode==='military')?'military':'civil';const list=(typeof ADMIN_CONFIG!=='undefined'&&ADMIN_CONFIG[m]&&Array.isArray(ADMIN_CONFIG[m].rankings))?ADMIN_CONFIG[m].rankings.slice(0,3):[];const medals=['🥇','🥈','🥉'];const header='<div style="font-weight:900;color:#fbbf24;margin-bottom:8px;font-size:13px;">🏆 명예의 전당 TOP 3 (인스타 스토리 태그 인증)</div>';if(!list.length){box.innerHTML=header+'<div style="color:#94a3b8;padding:8px 12px;">인스타 스토리에 최고 점수를 태그(@civil_pix / @pixel.tactical)하면 1호 랭커로 등재됩니다!</div>';return;}const rows=list.map((r,i)=>{const rankNum=r.rank||(i+1);const medal=medals[i]||'';const handle=String(r.handle||'').startsWith('@')?r.handle:'@'+String(r.handle||'anon');const game=r.game||'-';const score=r.score||'-';return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:4px;border-radius:6px;background:rgba(30,41,59,0.85);border:1px solid #1e293b;"><span style="font-weight:800;color:#f8fafc;">'+rankNum+'위 '+medal+' · <span style="color:#38bdf8;">'+handle+'</span> · '+game+'</span><span style="font-weight:900;color:#fbbf24;">'+score+'</span></div>';}).join('');box.innerHTML=header+rows;};document.getElementById('tabGame')?.addEventListener('click',()=>setTimeout(()=>{window.renderGameBuffBar();window.renderHallOfFame();},50));window.renderGameBuffBar();window.renderHallOfFame();})();</script>
-  <script type="module" src="world3d.js?v=20261221_v37"></script></body>
+  <script type="module" src="world3d.js?v=20261226_v40"></script></body>
 </html>

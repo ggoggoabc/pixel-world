@@ -30,8 +30,10 @@ export function createExploreController(ctx) {
   let emojiPopups = [];
   let neonTrails = [];
   let sonarWaves = [];
+  let cyanParticles = [];
   let mapBounds = { minX: -39, maxX: 39, minZ: -39, maxZ: 39 };
   let nearestInteract = null;
+  let minimapFrame = 0;
 
   // Zone Buffs & Vehicle State
   let gymZones = [];
@@ -123,6 +125,7 @@ export function createExploreController(ctx) {
     emojiPopups = [];
     neonTrails = [];
     sonarWaves = [];
+    cyanParticles = [];
     gymZones = [];
     rollerZones = [];
     nearestInteract = null;
@@ -1221,6 +1224,68 @@ export function createExploreController(ctx) {
       interactables.push({ id: 'b2f_door', type: 'b2f_door', x: doorX, z: doorZ + 0.8, radius: 3.2, label: '🚪 잠긴 B2F 방폭문 노크하기' });
     }
 
+    if (floor === 'c2') {
+      // B2F 고대드론 통신 해독 비콘 (중앙 통로 0, 0)
+      const beaconX = 0;
+      const beaconZ = 0;
+      const beaconGroup = new THREE.Group();
+      beaconGroup.position.set(beaconX, 0, beaconZ);
+
+      const bBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.68, 0.85, 0.32, 8),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.75, roughness: 0.35 })
+      );
+      bBase.position.y = 0.16;
+      beaconGroup.add(bBase);
+
+      const bRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.15, 1.38, 28),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+      );
+      bRing.rotation.x = -Math.PI / 2;
+      bRing.position.y = 0.04;
+      beaconGroup.add(bRing);
+
+      const bPillar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.92, 0.36),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
+      );
+      bPillar.position.y = 0.66;
+      beaconGroup.add(bPillar);
+
+      const bCore = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.34, 0),
+        new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x06b6d4, emissiveIntensity: 1.45, roughness: 0.18 })
+      );
+      bCore.position.y = 1.62;
+      beaconGroup.add(bCore);
+
+      const bHalo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.56, 0.04, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85 })
+      );
+      bHalo.rotation.x = Math.PI / 2.6;
+      bHalo.position.y = 1.62;
+      beaconGroup.add(bHalo);
+
+      const bLbl = makeSprite('🛰️ 고대드론 통신 비콘 [E]', '#67e8f9', 'rgba(8,51,68,0.94)', 3.6);
+      bLbl.position.y = 2.65;
+      beaconGroup.add(bLbl);
+
+      worldGroup.add(beaconGroup);
+      addCollider(beaconX, beaconZ, 1.05, 1.05);
+      ambientAnimators.push({ type: 'droneBeacon', mesh: bCore, halo: bHalo, ring: bRing, baseY: 1.62 });
+      interactables.push({
+        id: 'c2_drone_beacon',
+        type: 'drone_beacon',
+        x: beaconX,
+        z: beaconZ,
+        radius: 3.4,
+        label: '🛰️ 고대드론 통신 해독하기',
+        data: { mesh: beaconGroup }
+      });
+    }
+
     const sx = spawnAt ? spawnAt[0] : 0;
     const sz = spawnAt ? spawnAt[1] : (elevZ - 2.6);
     spawnPlayer(sx, sz, Math.PI);
@@ -1281,6 +1346,8 @@ export function createExploreController(ctx) {
     } else {
       buildUndergroundZone(targetFloor || 'c1', spawnAt);
     }
+    minimapFrame = 0;
+    drawMinimap(performance.now() * 0.001);
   }
 
   function switchFloorWithFade(nextFloor, spawnAt = null) {
@@ -1367,6 +1434,300 @@ export function createExploreController(ctx) {
       return true;
     }
     return false;
+  }
+
+  function spawnCyanParticles(cx, cz) {
+    const colors = [0x22d3ee, 0x67e8f9, 0x38bdf8, 0xa5f3fc];
+    for (let i = 0; i < 16; i++) {
+      const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.25;
+      const spd = 0.8 + Math.random() * 1.4;
+      const p = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.14, 0.14),
+        new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 1 })
+      );
+      p.position.set(cx + Math.cos(ang) * 0.35, 1.45 + Math.random() * 0.3, cz + Math.sin(ang) * 0.35);
+      worldGroup.add(p);
+      cyanParticles.push({
+        mesh: p,
+        vx: Math.cos(ang) * spd,
+        vy: 1.1 + Math.random() * 1.3,
+        vz: Math.sin(ang) * spd,
+        life: 0,
+        maxLife: 1.35 + Math.random() * 0.35
+      });
+    }
+  }
+
+  function getFloorDisplayName() {
+    const badgeText = $('walkFloorBadge')?.textContent?.trim();
+    if (badgeText) return badgeText;
+    const map = {
+      surface: '🌿 지상 1F 대평원',
+      b1f: '🏗️ 지하 B1F 벙커',
+      c0: '🚧 지상 임시 작업장',
+      c2: '🛰️ 지하 B2F 구역',
+      c3: '🏗️ 지하 B3F 구역',
+      c4: '🏗️ 지하 B4F 구역',
+      c5: '🏗️ 지하 B5F 구역',
+      sonar_b3f: '🌊 B3F 소나 전망대'
+    };
+    return map[floor] || floor;
+  }
+
+  function drawMinimap(t = 0) {
+    if (!active || photoMode || !player) return;
+    const canvas = $('walkMinimapCanvas');
+    if (!canvas) return;
+    const g = canvas.getContext('2d');
+    if (!g) return;
+
+    const w = canvas.width || 108;
+    const h = canvas.height || 108;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const rad = Math.min(cx, cy) - 3;
+
+    g.clearRect(0, 0, w, h);
+
+    // Clip to radar circle
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, rad, 0, Math.PI * 2);
+    g.clip();
+
+    // Dark sci-fi radar background
+    const bg = g.createRadialGradient(cx, cy, 4, cx, cy, rad);
+    bg.addColorStop(0, 'rgba(8, 38, 62, 0.90)');
+    bg.addColorStop(1, 'rgba(2, 8, 18, 0.94)');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+
+    // Subtle concentric grid rings & crosshair
+    g.strokeStyle = 'rgba(34, 211, 238, 0.22)';
+    g.lineWidth = 1;
+    [0.33, 0.66].forEach((k) => {
+      g.beginPath();
+      g.arc(cx, cy, rad * k, 0, Math.PI * 2);
+      g.stroke();
+    });
+    g.beginPath();
+    g.moveTo(cx - rad, cy);
+    g.lineTo(cx + rad, cy);
+    g.moveTo(cx, cy - rad);
+    g.lineTo(cx, cy + rad);
+    g.stroke();
+
+    // Rotating radar sweep line & wedge
+    const sweepAng = (t * 1.65) % (Math.PI * 2);
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.arc(cx, cy, rad, sweepAng - 0.55, sweepAng);
+    g.closePath();
+    g.fillStyle = 'rgba(34, 211, 238, 0.16)';
+    g.fill();
+
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(cx + Math.cos(sweepAng) * rad, cy + Math.sin(sweepAng) * rad);
+    g.strokeStyle = 'rgba(103, 232, 249, 0.72)';
+    g.lineWidth = 1.4;
+    g.stroke();
+
+    // Map world bounds proportionally into radar disc
+    const spanX = Math.max(1, mapBounds.maxX - mapBounds.minX);
+    const spanZ = Math.max(1, mapBounds.maxZ - mapBounds.minZ);
+    const maxSpan = Math.max(spanX, spanZ);
+    const scale = (rad * 1.56) / maxSpan;
+    const midX = (mapBounds.minX + mapBounds.maxX) * 0.5;
+    const midZ = (mapBounds.minZ + mapBounds.maxZ) * 0.5;
+    const toMap = (wx, wz) => ({
+      mx: cx + (wx - midX) * scale,
+      my: cy + (wz - midZ) * scale
+    });
+
+    // Floor bounds rectangle
+    const bx = cx - (spanX * scale) * 0.5;
+    const by = cy - (spanZ * scale) * 0.5;
+    g.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    g.lineWidth = 1.2;
+    g.strokeRect(bx, by, spanX * scale, spanZ * scale);
+
+    // Key landmarks / facilities (interactables)
+    for (let i = 0; i < interactables.length; i++) {
+      const it = interactables[i];
+      const { mx, my } = toMap(it.x, it.z);
+      let col = '#38bdf8';
+      let r = 2.4;
+      if (it.type === 'hatch' || it.type === 'b2f_door') {
+        col = '#facc15';
+        r = 3.2;
+      } else if (it.type === 'drone_beacon' || it.type === 'sonar') {
+        col = '#22d3ee';
+        r = 3.4 + 0.7 * Math.sin(t * 5);
+      } else if (it.type === 'reactor_switch') {
+        col = '#f87171';
+        r = 2.9;
+      } else if (it.type === 'cat') {
+        col = '#f9a8d4';
+        r = 2.1;
+      } else if (it.type === 'npc') {
+        col = '#fde047';
+        r = 2.3;
+      }
+      g.beginPath();
+      g.arc(mx, my, r, 0, Math.PI * 2);
+      g.fillStyle = col;
+      g.fill();
+    }
+
+    // Player directional arrow (yaw forward vector: -sin(yaw), -cos(yaw))
+    const { mx: px, my: py } = toMap(player.position.x, player.position.z);
+    const arrowAng = Math.atan2(-Math.cos(yaw), -Math.sin(yaw));
+    g.save();
+    g.translate(px, py);
+    g.rotate(arrowAng);
+    g.beginPath();
+    g.moveTo(6.2, 0);
+    g.lineTo(-4.2, -3.8);
+    g.lineTo(-2.2, 0);
+    g.lineTo(-4.2, 3.8);
+    g.closePath();
+    g.fillStyle = '#4ade80';
+    g.fill();
+    g.strokeStyle = '#ecfdf5';
+    g.lineWidth = 1.1;
+    g.stroke();
+    g.restore();
+
+    g.restore();
+
+    // Outer glowing bezel ring
+    g.beginPath();
+    g.arc(cx, cy, rad, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+    g.lineWidth = 1.8;
+    g.stroke();
+
+    // Tiny N indicator at top
+    g.fillStyle = '#bae6fd';
+    g.font = 'bold 8px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('N', cx, 11);
+  }
+
+  function captureWalkStorySnap() {
+    try {
+      // Force fresh frame so WebGL canvas is never blank
+      if (typeof window.__pwRenderNow === 'function') {
+        window.__pwRenderNow();
+      } else if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+
+      const glCanvas = renderer.domElement;
+      if (!glCanvas) throw new Error('WebGL canvas not available');
+
+      // Validate WebGL read access via toDataURL
+      const srcDataUrl = glCanvas.toDataURL('image/png');
+      if (!srcDataUrl || srcDataUrl.length < 100) {
+        throw new Error('Empty WebGL snapshot');
+      }
+
+      const W = 1080;
+      const H = 1920;
+      const off = document.createElement('canvas');
+      off.width = W;
+      off.height = H;
+      const g = off.getContext('2d');
+      if (!g) throw new Error('2D context unavailable');
+
+      g.fillStyle = '#020617';
+      g.fillRect(0, 0, W, H);
+
+      // Center-cropped cover fit from WebGL canvas
+      const srcW = glCanvas.width || glCanvas.clientWidth || W;
+      const srcH = glCanvas.height || glCanvas.clientHeight || H;
+      const srcAspect = srcW / Math.max(1, srcH);
+      const dstAspect = W / H;
+      let sx = 0, sy = 0, sw = srcW, sh = srcH;
+      if (srcAspect > dstAspect) {
+        sw = srcH * dstAspect;
+        sx = (srcW - sw) * 0.5;
+      } else {
+        sh = srcW / dstAspect;
+        sy = (srcH - sh) * 0.5;
+      }
+      g.drawImage(glCanvas, sx, sy, sw, sh, 0, 0, W, H);
+
+      // Subtle top & bottom vignettes for readability
+      const topGrad = g.createLinearGradient(0, 0, 0, 290);
+      topGrad.addColorStop(0, 'rgba(2, 6, 23, 0.72)');
+      topGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      g.fillStyle = topGrad;
+      g.fillRect(0, 0, W, 290);
+
+      const botGrad = g.createLinearGradient(0, H - 300, 0, H);
+      botGrad.addColorStop(0, 'rgba(2, 6, 23, 0)');
+      botGrad.addColorStop(1, 'rgba(2, 6, 23, 0.80)');
+      g.fillStyle = botGrad;
+      g.fillRect(0, H - 300, W, 300);
+
+      // Helper for rounded pill
+      const drawPill = (x, y, pw, ph, r, fill, stroke) => {
+        g.beginPath();
+        g.moveTo(x + r, y);
+        g.lineTo(x + pw - r, y);
+        g.quadraticCurveTo(x + pw, y, x + pw, y + r);
+        g.lineTo(x + pw, y + ph - r);
+        g.quadraticCurveTo(x + pw, y + ph, x + pw - r, y + ph);
+        g.lineTo(x + r, y + ph);
+        g.quadraticCurveTo(x, y + ph, x, y + ph - r);
+        g.lineTo(x, y + r);
+        g.quadraticCurveTo(x, y, x + r, y);
+        g.closePath();
+        g.fillStyle = fill;
+        g.fill();
+        g.strokeStyle = stroke;
+        g.lineWidth = 3;
+        g.stroke();
+      };
+
+      // Sleek top badge: PIXEL WORLD · BUNKER-100 + floor name
+      const floorName = getFloorDisplayName();
+      drawPill(110, 108, 860, 128, 36, 'rgba(8, 22, 42, 0.84)', 'rgba(56, 189, 248, 0.82)');
+      g.textAlign = 'center';
+      g.fillStyle = '#38bdf8';
+      g.font = 'bold 34px sans-serif';
+      g.fillText('PIXEL WORLD · BUNKER-100', W * 0.5, 160);
+      g.fillStyle = '#e0f2fe';
+      g.font = 'bold 30px sans-serif';
+      g.fillText(floorName, W * 0.5, 208);
+
+      // Sleek bottom watermark: <nickname> · @civil_pix
+      const nickLabel = `${nickname || '@방문자'} · @civil_pix`;
+      drawPill(160, H - 208, 760, 96, 48, 'rgba(8, 22, 42, 0.84)', 'rgba(250, 204, 21, 0.82)');
+      g.fillStyle = '#fef08a';
+      g.font = 'bold 36px sans-serif';
+      g.fillText(nickLabel, W * 0.5, H - 148);
+
+      const finalUrl = off.toDataURL('image/png');
+      const safeNick = String(nickname || 'visitor').replace(/^@+/, '').replace(/[^a-zA-Z0-9._-]/g, '_') || 'visitor';
+      const a = document.createElement('a');
+      a.href = finalUrl;
+      a.download = `bunker100-snap-${safeNick}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      playSfx('enter');
+      showToast('📸 9:16 인스타 인증샷 저장 완료! 스토리에 @civil_pix 태그해 공유해보세요!', 'buff', 3800);
+      window.trackPWEvent?.('story_snap_916', { floor });
+      return true;
+    } catch (err) {
+      console.warn('[captureWalkStorySnap] failed:', err);
+      showToast('⚠️ 인증샷 캡처에 실패했습니다. 잠시 후 다시 시도하거나 기기 스크린샷을 이용해 주세요.', 'alert', 3800);
+      return false;
+    }
   }
 
   function spawnHeartParticles(cx, cz) {
@@ -1460,6 +1821,15 @@ export function createExploreController(ctx) {
       if (b2fDoorMesh) showSpeechBubble(b2fDoorMesh, msg, '#f87171');
       showToast(`🚪 ${msg}`, 'alert', 3200);
       playSfx('blip');
+      return true;
+    }
+    if (target.type === 'drone_beacon') {
+      const msg = '🛰️ [고대드론 통신 해독] B3F 심해 유적 에너지 파동 상승 중... 팔로워 500명 도달 시 봉인 해제';
+      spawnCyanParticles(target.x, target.z);
+      if (target.data?.mesh) showSpeechBubble(target.data.mesh, '신호 해독 중… B3F 봉인 반응 ↑', '#67e8f9');
+      showToast(msg, 'sonar', 4400);
+      playSfx('sonar');
+      window.trackPWEvent?.('b2f_drone_decode');
       return true;
     }
     return false;
@@ -1885,6 +2255,20 @@ export function createExploreController(ctx) {
       }
     }
 
+    for (let i = cyanParticles.length - 1; i >= 0; i--) {
+      const cp = cyanParticles[i];
+      cp.life += dt;
+      cp.mesh.position.x += cp.vx * dt;
+      cp.mesh.position.y += cp.vy * dt;
+      cp.mesh.position.z += cp.vz * dt;
+      cp.mesh.rotation.y += dt * 5;
+      cp.mesh.material.opacity = Math.max(0, 1 - cp.life / cp.maxLife);
+      if (cp.life >= cp.maxLife) {
+        if (cp.mesh.parent) cp.mesh.parent.remove(cp.mesh);
+        cyanParticles.splice(i, 1);
+      }
+    }
+
     for (let i = sonarWaves.length - 1; i >= 0; i--) {
       const sw = sonarWaves[i];
       if (sw.delay > 0) {
@@ -1976,7 +2360,23 @@ export function createExploreController(ctx) {
         a.mesh.position.set(lx, -5.2 + Math.sin(t * 1.4) * 0.45, lz);
         a.mesh.rotation.y = Math.cos(t * 0.28) >= 0 ? 0 : Math.PI;
         if (a.tag) a.tag.position.set(lx, -2.0, lz);
+      } else if (a.type === 'droneBeacon') {
+        a.mesh.position.y = a.baseY + Math.sin(t * 2.8) * 0.12;
+        a.mesh.rotation.y = t * 1.4;
+        if (a.halo) {
+          a.halo.position.y = a.mesh.position.y;
+          a.halo.rotation.z = -t * 1.9;
+        }
+        if (a.ring && a.ring.material) {
+          a.ring.material.opacity = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(t * 3.5));
+        }
       }
+    }
+
+    // 9. Live 2D Radar Minimap (update every ~4 frames for 60fps mobile perf)
+    minimapFrame = (minimapFrame + 1) % 4;
+    if (minimapFrame === 0) {
+      drawMinimap(t);
     }
   }
 
@@ -2053,6 +2453,10 @@ export function createExploreController(ctx) {
   $('btnWalkMyRoom')?.addEventListener('click', (e) => { e.stopPropagation(); teleportToMyRoom(); });
   $('btnWalkJeep')?.addEventListener('click', (e) => { e.stopPropagation(); toggleJeep(); });
   $('btnSonarScan3D')?.addEventListener('click', (e) => { e.stopPropagation(); triggerSonarScan(); });
+  $('btnWalkSnap916')?.addEventListener('click', (e) => { e.stopPropagation(); captureWalkStorySnap(); });
+  if (typeof window !== 'undefined') {
+    window.captureWalkStorySnap = captureWalkStorySnap;
+  }
   $('btnEmoteJump')?.addEventListener('click', (e) => { e.stopPropagation(); triggerEmote('jump'); });
   $('btnEmoteWave')?.addEventListener('click', (e) => { e.stopPropagation(); triggerEmote('wave'); });
   $('btnEmoteDance')?.addEventListener('click', (e) => { e.stopPropagation(); triggerEmote('dance'); });
@@ -2112,6 +2516,8 @@ export function createExploreController(ctx) {
     jumpToZone,
     loadFloor,
     triggerSonarScan,
+    captureWalkStorySnap,
+    drawMinimap,
     toggleJeep,
     triggerEmote,
     enterWalkMode,
