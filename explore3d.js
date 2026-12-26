@@ -226,11 +226,18 @@ export function createExploreController(ctx) {
   }
 
   function makeFollowPowerSign(scaleW = 5.4) {
-    const cfg = (typeof window !== 'undefined' && window.FOLLOW_POWER_CONFIG) || {
-      current: 83,
-      target: 100,
-      dDayLabel: 'D-17',
-      nextUnlockTitle: 'B2F 봉인 셔터 개방 + 지상 다리·철도 확장'
+    const winCfg = typeof window !== 'undefined' ? window.FOLLOW_POWER_CONFIG : null;
+    const liveMembers = Number(
+      getState?.()?.members ??
+      (typeof window !== 'undefined' && window.ADMIN_CONFIG?.civil?.members) ??
+      winCfg?.current ??
+      161
+    );
+    const cfg = {
+      current: liveMembers,
+      target: Number(winCfg?.target || (liveMembers < 300 ? 300 : 500)),
+      dDayLabel: winCfg?.dDayLabel || `D-${Math.max(0, (liveMembers < 300 ? 300 : 500) - liveMembers)}`,
+      nextUnlockTitle: winCfg?.nextUnlockTitle || '300명: 지진 테스트 · 500명: B3F 확장 구역 개방'
     };
     const c = document.createElement('canvas');
     c.width = 512;
@@ -1604,7 +1611,7 @@ export function createExploreController(ctx) {
       rollerZones.push({ x: rx, z: rz, radius: Math.max(3.6, (hallD - 6) * 0.52) });
     }
 
-    // 중앙 엘리베이터 / 해치 -> 1F 대평원 이동
+    // 중앙 엘리베이터 / 해치 -> 1F 대평원 (B2F에서는 B1F로 복귀)
     const elevX = 0;
     const elevZ = hd - 1.65;
     const elevPad = new THREE.Mesh(
@@ -1615,14 +1622,23 @@ export function createExploreController(ctx) {
     worldGroup.add(elevPad);
     const elevGlow = new THREE.Mesh(
       new THREE.BoxGeometry(2.4, 0.08, 1.7),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9 })
+      new THREE.MeshStandardMaterial({ color: floor === 'c2' ? 0x34d399 : 0x38bdf8, emissive: floor === 'c2' ? 0x059669 : 0x0284c7, emissiveIntensity: 0.9 })
     );
     elevGlow.position.set(elevX, 0.17, elevZ);
     worldGroup.add(elevGlow);
-    const elevLbl = makeSprite('⬆️ 지상 1F 대평원 엘리베이터 [E]', '#7dd3fc', 'rgba(15,23,42,0.94)', 3.8);
+    const elevText = floor === 'c2' ? '⬆️ B1F 벙커로 복귀 [E]' : '⬆️ 지상 1F 대평원 엘리베이터 [E]';
+    const elevLbl = makeSprite(elevText, floor === 'c2' ? '#6ee7b7' : '#7dd3fc', 'rgba(15,23,42,0.94)', 3.8);
     elevLbl.position.set(elevX, 2.2, elevZ);
     worldGroup.add(elevLbl);
-    interactables.push({ id: 'b1f_hatch', type: 'hatch', x: elevX, z: elevZ, radius: 3.1, label: '⬆️ 지상 1F 대평원으로 올라가기' });
+    interactables.push({
+      id: floor === 'c2' ? 'c2_return_b1f' : 'b1f_hatch',
+      type: 'hatch',
+      targetFloor: floor === 'c2' ? 'b1f' : (floor === 'surface' ? 'b1f' : 'surface'),
+      x: elevX,
+      z: elevZ,
+      radius: 3.1,
+      label: floor === 'c2' ? '⬆️ 지하 B1F 벙커로 올라가기' : '⬆️ 지상 1F 대평원으로 올라가기'
+    });
 
     // NPC 및 고양이 상호작용 등록
     const curWalkers = getWalkers ? getWalkers() : [];
@@ -1695,21 +1711,46 @@ export function createExploreController(ctx) {
       addCollider(nucX, nucZ, 0.6, 0.6);
       interactables.push({ id: 'reactor_switch', type: 'reactor_switch', x: nucX, z: nucZ, radius: 2.8, label: '🚨 원자로 비상 스위치 누르기' });
 
-      // 잠긴 B2F 방폭문
+      // B2F 방폭문 (팔로워 100명 돌파 시 자동 해금!)
+      const b2fUnlocked = ((getState?.()?.members ?? (typeof window !== 'undefined' && window.FOLLOW_POWER_CONFIG?.current) ?? 161) >= 100);
       const doorX = -hw + 2.4;
       const doorZ = -hd + 0.55;
       const doorGroup = new THREE.Group();
       doorGroup.position.set(doorX, 0, doorZ);
-      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.3, 0.35), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.45, roughness: 0.45 }));
+      const doorFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(2.9, 3.3, 0.35),
+        new THREE.MeshStandardMaterial({ color: b2fUnlocked ? 0x10b981 : 0xfacc15, metalness: 0.45, roughness: 0.45 })
+      );
       doorFrame.position.y = 1.65;
       doorGroup.add(doorFrame);
-      const doorSlab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.9, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.35 }));
+      const doorSlab = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 2.9, 0.42),
+        new THREE.MeshStandardMaterial({
+          color: b2fUnlocked ? 0x064e3b : 0x1e293b,
+          emissive: b2fUnlocked ? 0x0891b2 : 0x000000,
+          emissiveIntensity: b2fUnlocked ? 0.55 : 0,
+          metalness: 0.72,
+          roughness: 0.35
+        })
+      );
       doorSlab.position.y = 1.48;
       doorGroup.add(doorSlab);
-      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 14), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 }));
-      wheel.position.set(0.55, 1.25, 0.25);
-      doorGroup.add(wheel);
-      const lockStrip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.46), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      if (b2fUnlocked) {
+        const portal = new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 2.35, 0.46),
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.42 })
+        );
+        portal.position.y = 1.32;
+        doorGroup.add(portal);
+      } else {
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 14), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 }));
+        wheel.position.set(0.55, 1.25, 0.25);
+        doorGroup.add(wheel);
+      }
+      const lockStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.14, 0.46),
+        new THREE.MeshBasicMaterial({ color: b2fUnlocked ? 0x34d399 : 0xef4444 })
+      );
       lockStrip.position.set(0, 2.55, 0.04);
       doorGroup.add(lockStrip);
       const slit = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.46), new THREE.MeshBasicMaterial({ color: 0x020617 }));
@@ -1724,12 +1765,24 @@ export function createExploreController(ctx) {
       });
       b2fEyesGroup.visible = false;
       doorGroup.add(b2fEyesGroup);
-      const doorLbl = makeSprite('🔒 잠긴 B2F 방폭문 [E]', '#fca5a5', 'rgba(15,23,42,0.94)', 3.2);
+      const doorLbl = makeSprite(
+        b2fUnlocked ? '🔓 지하 B2F (고대드론 유적) 입장 [E]' : '🔒 잠긴 B2F 방폭문 [E]',
+        b2fUnlocked ? '#6ee7b7' : '#fca5a5',
+        b2fUnlocked ? 'rgba(6,78,59,0.94)' : 'rgba(15,23,42,0.94)',
+        b2fUnlocked ? 4.0 : 3.2
+      );
       doorLbl.position.set(0, 3.6, 0.2);
       doorGroup.add(doorLbl);
       worldGroup.add(doorGroup);
       b2fDoorMesh = doorGroup;
-      interactables.push({ id: 'b2f_door', type: 'b2f_door', x: doorX, z: doorZ + 0.8, radius: 3.2, label: '🚪 잠긴 B2F 방폭문 노크하기' });
+      interactables.push({
+        id: 'b2f_door',
+        type: 'b2f_door',
+        x: doorX,
+        z: doorZ + 0.8,
+        radius: 3.2,
+        label: b2fUnlocked ? '🔓 지하 B2F (고대드론 유적) 입장하기' : '🚪 잠긴 B2F 방폭문 노크하기'
+      });
     }
 
     if (floor === 'c2') {
@@ -1791,6 +1844,46 @@ export function createExploreController(ctx) {
         radius: 3.4,
         label: '🛰️ 고대드론 통신 해독하기',
         data: { mesh: beaconGroup }
+      });
+
+      // B3F 심해 방폭문 (소나 전망대 미리보기)
+      const b3X = -hw + 2.4;
+      const b3Z = -hd + 0.55;
+      const b3Group = new THREE.Group();
+      b3Group.position.set(b3X, 0, b3Z);
+      const b3Frame = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.3, 0.35), new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.55, roughness: 0.38 }));
+      b3Frame.position.y = 1.65;
+      b3Group.add(b3Frame);
+      const b3Slab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.9, 0.42), new THREE.MeshStandardMaterial({ color: 0x082f49, metalness: 0.72, roughness: 0.32 }));
+      b3Slab.position.y = 1.48;
+      b3Group.add(b3Slab);
+      const b3Strip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.46), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+      b3Strip.position.set(0, 2.55, 0.04);
+      b3Group.add(b3Strip);
+      const b3Slit = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.46), new THREE.MeshBasicMaterial({ color: 0x020617 }));
+      b3Slit.position.set(0, 1.85, 0.04);
+      b3Group.add(b3Slit);
+      b2fEyesGroup = new THREE.Group();
+      b2fEyesGroup.position.set(0, 1.85, 0.28);
+      [-0.18, 0.18].forEach((ex, ei) => {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: ei === 0 ? 0x22d3ee : 0xef4444 }));
+        eye.position.x = ex;
+        b2fEyesGroup.add(eye);
+      });
+      b2fEyesGroup.visible = true;
+      b2fEyesUntil = performance.now() + 999999999;
+      b3Group.add(b2fEyesGroup);
+      const b3Lbl = makeSprite('🔒 B3F 심해 방폭문 · 소나 전망대 미리보기 [E]', '#67e8f9', 'rgba(8,51,68,0.94)', 4.2);
+      b3Lbl.position.set(0, 3.6, 0.2);
+      b3Group.add(b3Lbl);
+      worldGroup.add(b3Group);
+      interactables.push({
+        id: 'b3f_door',
+        type: 'b3f_door',
+        x: b3X,
+        z: b3Z + 0.8,
+        radius: 3.3,
+        label: '🌊 B3F 심해 소나 전망대 미리보기'
       });
     }
 
@@ -2281,7 +2374,8 @@ export function createExploreController(ctx) {
       target = interactables.find((it) => it.id === target.id) || target;
     }
     if (target.type === 'hatch') {
-      switchFloorWithFade(floor === 'surface' ? 'b1f' : 'surface');
+      const nextFloor = target.targetFloor || (floor === 'surface' ? 'b1f' : (floor === 'sonar_b3f' || floor === 'c2' ? 'b1f' : 'surface'));
+      switchFloorWithFade(nextFloor);
       return true;
     }
     if (target.type === 'sonar') {
@@ -2329,12 +2423,25 @@ export function createExploreController(ctx) {
       return true;
     }
     if (target.type === 'b2f_door') {
+      const b2fUnlocked = ((getState?.()?.members ?? (typeof window !== 'undefined' && window.FOLLOW_POWER_CONFIG?.current) ?? 161) >= 100);
+      if (b2fUnlocked) {
+        playSfx('elev');
+        showToast('🛰️ 지하 B2F 고대드론 유적에 입장했습니다!', 'sonar', 3200);
+        switchFloorWithFade('c2');
+        return true;
+      }
       b2fEyesUntil = performance.now() + 2600;
       if (b2fEyesGroup) b2fEyesGroup.visible = true;
       const msg = '…위층 좀 조용히 해주세요 (팔로워 100명 돌파 시 해금 예정)';
       if (b2fDoorMesh) showSpeechBubble(b2fDoorMesh, msg, '#f87171');
       showToast(`🚪 ${msg}`, 'alert', 3200);
       playSfx('blip');
+      return true;
+    }
+    if (target.type === 'b3f_door') {
+      playSfx('sonar');
+      showToast('🌊 B3F 소나 전망대로 이동합니다! (500명 달성 시 정식 개방)', 'sonar', 3400);
+      switchFloorWithFade('sonar_b3f');
       return true;
     }
     if (target.type === 'drone_beacon') {
