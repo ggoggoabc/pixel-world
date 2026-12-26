@@ -51,6 +51,16 @@ export function createExploreController(ctx) {
   let plainsMiniGamesMod = null;
   let jeepGates = [];
   let jeepGateState = { nextIdx: 0, startTime: 0, active: false };
+  let parkourPlatforms = [];
+  let parkourState = { active: false, startTime: 0, checkpoint: 0, completed: false };
+  let bouncePads = [];
+  let lastBounceAt = 0;
+  let goldenCoins = [];
+  let collectedCoinIds = new Set();
+  try {
+    const rawCoins = JSON.parse(localStorage.getItem('pw_plains_coins_v1') || '[]');
+    if (Array.isArray(rawCoins)) collectedCoinIds = new Set(rawCoins);
+  } catch (_) {}
 
   // Emotes
   let emoteState = null; // { type: 'wave' | 'dance', endAt }
@@ -145,6 +155,10 @@ export function createExploreController(ctx) {
     jeepMesh = null;
     jeepGates = [];
     jeepGateState = { nextIdx: 0, startTime: 0, active: false };
+    parkourPlatforms = [];
+    parkourState = { active: false, startTime: 0, checkpoint: 0, completed: false };
+    bouncePads = [];
+    goldenCoins = [];
     titleSprite = null;
   }
 
@@ -157,9 +171,23 @@ export function createExploreController(ctx) {
     });
   }
 
-  // 지상 1F 대평원 지형 높이 계산 (계단, 언덕, 다리, 발사대 위에서 캐릭터 발바닥 정확히 접지)
-  function getSurfaceHeight(x, z) {
+  // 지상 1F 대평원 지형 높이 계산 (계단, 언덕, 다리, 발사대, 부두, 점프맵 공중 발판)
+  function getSurfaceHeight(x, z, curY = null) {
     if (floor !== 'surface') return 0;
+
+    // 0. 하늘 점프맵 공중 발판 (curY가 발판 상단 근처/위일 때만 착지 허용 -> 아래로 자유롭게 통과 가능)
+    let bestPlatY = -1;
+    if (curY !== null && parkourPlatforms.length) {
+      for (let i = 0; i < parkourPlatforms.length; i++) {
+        const p = parkourPlatforms[i];
+        const hw = p.w * 0.5 + 0.25;
+        const hd = p.d * 0.5 + 0.25;
+        if (Math.abs(x - p.x) <= hw && Math.abs(z - p.z) <= hd && curY >= p.y - 0.55) {
+          if (p.y > bestPlatY) bestPlatY = p.y;
+        }
+      }
+      if (bestPlatY >= 0) return bestPlatY;
+    }
 
     // 1. 중앙 벙커 해치 외곽 계단/단상
     if (Math.abs(x) <= 3.3 && Math.abs(z) <= 3.3) {
@@ -357,7 +385,7 @@ export function createExploreController(ctx) {
     joyX = joyY = 0;
     try {
       if (!plainsMiniGamesMod) {
-        plainsMiniGamesMod = await import('./plains-minigames.js?v=20261226_v41');
+        plainsMiniGamesMod = await import('./plains-minigames.js?v=20261226_v42');
       }
       if (typeof plainsMiniGamesMod.openPlainsMiniGame === 'function') {
         plainsMiniGamesMod.openPlainsMiniGame(gameKey, {
@@ -869,7 +897,7 @@ export function createExploreController(ctx) {
     const leafColors = [0x15803d, 0x16a34a, 0x22c55e];
     const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
     const treeCoords = [
-      [15, 10], [28, 10], [32, 22], [14, -24], [28, -28],
+      [15, 10], [28, 10], [32, 22], [36, -18], [36, -24],
       [-12, 24], [-11, 31], [16, 31], [-34, -28], [-34, 28], [33, -2], [26, 28], [-14, -32]
     ];
     treeCoords.forEach(([tx, tz], ti) => {
@@ -1080,6 +1108,230 @@ export function createExploreController(ctx) {
     interactables.push({ id: 'mg_observatory', type: 'minigame', gameKey: 'observatory', x: -18.5, z: -19.5, radius: 3.4, label: '🔭 별똥별 포착 미니게임' });
     interactables.push({ id: 'mg_gundam', type: 'minigame', gameKey: 'gundam', x: 20.5, z: -13.5, radius: 3.5, label: '🤖 건담 출격 미니게임' });
     interactables.push({ id: 'mg_harvest', type: 'minigame', gameKey: 'harvest', x: -25.5, z: 4.5, radius: 3.4, label: '🌾 황금 수확 러시 미니게임' });
+
+    // 15. ✈️ 벙커 국제공항 (PIXEL AIRPORT) at North-East (x = 9..35, z = -34..-22)
+    const runway = new THREE.Mesh(
+      new THREE.BoxGeometry(26, 0.08, 6.0),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78 })
+    );
+    runway.position.set(22, 0.04, -29);
+    worldGroup.add(runway);
+    // White dashed centerline & threshold stripes
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    for (let sx = 11.5; sx <= 32.5; sx += 3.0) {
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.02, 0.22), stripeMat);
+      dash.position.set(sx, 0.09, -29);
+      worldGroup.add(dash);
+    }
+    [-1.8, -0.6, 0.6, 1.8].forEach((sz) => {
+      const thrL = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.42), stripeMat);
+      thrL.position.set(10.0, 0.09, -29 + sz);
+      worldGroup.add(thrL);
+      const thrR = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.42), stripeMat);
+      thrR.position.set(34.0, 0.09, -29 + sz);
+      worldGroup.add(thrR);
+    });
+    // Pulsing cyan/amber runway edge lights
+    for (let lx = 10; lx <= 34; lx += 4) {
+      [-31.9, -26.1].forEach((lz, side) => {
+        const isAmber = lx >= 30;
+        const rMat = new THREE.MeshStandardMaterial({
+          color: isAmber ? 0xfacc15 : 0x22d3ee,
+          emissive: isAmber ? 0xeab308 : 0x06b6d4,
+          emissiveIntensity: 1.0
+        });
+        const rl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.28), rMat);
+        rl.position.set(lx, 0.16, lz);
+        worldGroup.add(rl);
+        ambientAnimators.push({ type: 'runwayLight', mesh: rl, phase: lx * 0.3 + side * 0.5 });
+      });
+    }
+    // Control Tower at (12, -23.5)
+    const ctTower = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 6.2, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.55 })
+    );
+    ctTower.position.set(12, 3.1, -23.5);
+    worldGroup.add(ctTower);
+    const ctCab = new THREE.Mesh(
+      new THREE.BoxGeometry(3.1, 1.5, 3.1),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, emissive: 0x0284c7, emissiveIntensity: 0.35 })
+    );
+    ctCab.position.set(12, 6.95, -23.5);
+    worldGroup.add(ctCab);
+    const ctRoof = new THREE.Mesh(
+      new THREE.BoxGeometry(3.3, 0.35, 3.3),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 })
+    );
+    ctRoof.position.set(12, 7.85, -23.5);
+    worldGroup.add(ctRoof);
+    const radarDish = new THREE.Group();
+    radarDish.position.set(12, 8.6, -23.5);
+    const radarBar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.32, 0.35), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.5 }));
+    radarDish.add(radarBar);
+    worldGroup.add(radarDish);
+    ambientAnimators.push({ type: 'radarDish', mesh: radarDish });
+    addCollider(12, -23.5, 2.6, 2.6);
+
+    // Airport Terminal at (22, -23.5)
+    const termBody = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 2.8, 3.0),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 })
+    );
+    termBody.position.set(22, 1.4, -23.5);
+    worldGroup.add(termBody);
+    const termGlass = new THREE.Mesh(
+      new THREE.BoxGeometry(6.4, 1.2, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.55 })
+    );
+    termGlass.position.set(22, 1.45, -21.95);
+    worldGroup.add(termGlass);
+    const termRoof = new THREE.Mesh(
+      new THREE.BoxGeometry(7.8, 0.36, 3.6),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })
+    );
+    termRoof.position.set(22, 2.95, -23.5);
+    worldGroup.add(termRoof);
+    const airLbl = makeSprite('✈️ PIXEL AIRPORT · 벙커 국제공항', '#7dd3fc', 'rgba(8,33,66,0.92)', 5.0);
+    airLbl.position.set(22, 4.6, -23.5);
+    worldGroup.add(airLbl);
+    addCollider(22, -23.5, 7.6, 3.4);
+
+    // Voxel airplane helper
+    const makeVoxelPlane = (col = 0xf8fafc, stripe = 0x0ea5e9) => {
+      const pg = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 });
+      const stMat = new THREE.MeshStandardMaterial({ color: stripe, roughness: 0.4 });
+      const fuse = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.9, 1.0), bodyMat);
+      pg.add(fuse);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 4.6), stMat);
+      wing.position.set(0.2, -0.05, 0);
+      pg.add(wing);
+      const tailWing = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 1.9), stMat);
+      tailWing.position.set(-1.75, 0.15, 0);
+      pg.add(tailWing);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.16), stMat);
+      fin.position.set(-1.75, 0.72, 0);
+      pg.add(fin);
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.62, 0.72), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 }));
+      nose.position.set(2.2, 0.1, 0);
+      pg.add(nose);
+      return pg;
+    };
+    const parkedPlane = makeVoxelPlane(0xf8fafc, 0x0ea5e9);
+    parkedPlane.position.set(28, 0.65, -29);
+    parkedPlane.rotation.y = Math.PI;
+    worldGroup.add(parkedPlane);
+    addCollider(28, -29, 4.2, 1.8);
+
+    const skyPlane = makeVoxelPlane(0xfef08a, 0xf97316);
+    skyPlane.scale.setScalar(1.15);
+    skyPlane.position.set(16, 14, -22);
+    worldGroup.add(skyPlane);
+    ambientAnimators.push({ type: 'circlingPlane', mesh: skyPlane, cx: 18, cz: -18, radius: 18, y: 14.5, speed: 0.45 });
+
+    interactables.push({ id: 'mg_airport', type: 'minigame', gameKey: 'airport', x: 18, z: -24.5, radius: 3.4, label: '✈️ 공항 이륙 시뮬레이터' });
+
+    // 16. 🏃 하늘 점프맵 (SKY PARKOUR — 10 Floating Platforms)
+    const pkStart = new THREE.Mesh(
+      new THREE.RingGeometry(1.1, 1.4, 24),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    pkStart.rotation.x = -Math.PI / 2;
+    pkStart.position.set(8, 0.06, -4);
+    worldGroup.add(pkStart);
+    const pkStartLbl = makeSprite('🏃 하늘 점프맵 START', '#86efac', 'rgba(20,83,45,0.92)', 3.2);
+    pkStartLbl.position.set(8, 1.9, -4);
+    worldGroup.add(pkStartLbl);
+    interactables.push({ id: 'pk_checkpoint_pad', type: 'parkour_cp', x: 8, z: -4, radius: 2.3, label: '🔄 점프맵 체크포인트 복귀' });
+
+    // 10 platforms: horizontal center-to-center <= 2.6m (size 2.2x2.2), vertical step 0.85m (player jump peak ~1.60m!)
+    const pkColors = [0x38bdf8, 0x22d3ee, 0x34d399, 0xa3e635, 0xfacc15, 0xfb923c, 0xf472b6, 0xc084fc, 0x60a5fa, 0xfde047];
+    const pkCoords = [
+      [8.0, -1.6], [10.4, -1.2], [12.8, -0.4], [14.0, 1.8], [13.2, 4.0],
+      [10.8, 4.8], [8.8, 3.6], [8.6, 1.2], [10.8, 0.6], [12.4, 2.2]
+    ];
+    pkCoords.forEach(([px, pz], pi) => {
+      const py = 0.85 + pi * 0.85;
+      const isCp = pi === 4;
+      const isTop = pi === 9;
+      const pW = isTop || isCp ? 2.6 : 2.2;
+      const pD = isTop || isCp ? 2.6 : 2.2;
+      const pMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(pW, 0.36, pD),
+        new THREE.MeshStandardMaterial({
+          color: pkColors[pi],
+          emissive: pkColors[pi],
+          emissiveIntensity: isTop ? 0.85 : isCp ? 0.6 : 0.32,
+          roughness: 0.35
+        })
+      );
+      pMesh.position.set(px, py - 0.18, pz);
+      worldGroup.add(pMesh);
+      if (isCp) {
+        const cpLbl = makeSprite('🚩 체크포인트 #5', '#fde047', 'rgba(113,63,18,0.92)', 2.8);
+        cpLbl.position.set(px, py + 1.9, pz);
+        worldGroup.add(cpLbl);
+      } else if (isTop) {
+        const trophy = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.45, 0),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 1.2 })
+        );
+        trophy.position.set(px, py + 1.1, pz);
+        worldGroup.add(trophy);
+        ambientAnimators.push({ type: 'coinSpin', mesh: trophy, baseY: py + 1.1 });
+        const topLbl = makeSprite('🏆 정상 GOAL! (#10)', '#fef08a', 'rgba(113,63,18,0.95)', 3.0);
+        topLbl.position.set(px, py + 2.35, pz);
+        worldGroup.add(topLbl);
+      }
+      parkourPlatforms.push({ idx: pi + 1, x: px, y: py, z: pz, w: pW, d: pD });
+    });
+
+    // 17. 🎈 트램펄린 점프 패드 3개
+    [[6, 4], [-10, -10], [25, 2]].forEach(([bx, bz]) => {
+      const padBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.3, 0.22, 14),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5 })
+      );
+      padBase.position.set(bx, 0.11, bz);
+      worldGroup.add(padBase);
+      const padTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.92, 0.92, 0.12, 14),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.95 })
+      );
+      padTop.position.set(bx, 0.24, bz);
+      worldGroup.add(padTop);
+      const bLbl = makeSprite('🎈 점프!', '#fda4af', 'rgba(136,19,55,0.9)', 1.9);
+      bLbl.position.set(bx, 1.45, bz);
+      worldGroup.add(bLbl);
+      bouncePads.push({ x: bx, z: bz, radius: 1.25 });
+    });
+
+    // 18. 🪙 황금 픽셀 코인 10개 보물찾기
+    const cp5 = parkourPlatforms[4] || { x: 13.2, y: 4.25, z: 4.0 };
+    const top10 = parkourPlatforms[9] || { x: 12.4, y: 8.5, z: 2.2 };
+    const coinDefs = [
+      { id: 'coin_airport', x: 24.0, y: 0.95, z: -29.0 },
+      { id: 'coin_pk5', x: cp5.x, y: cp5.y + 0.95, z: cp5.z },
+      { id: 'coin_pk10', x: top10.x, y: top10.y + 0.95, z: top10.z },
+      { id: 'coin_pier', x: -16.5, y: 1.15, z: 18.0 },
+      { id: 'coin_obs', x: -22.0, y: 2.9, z: -20.5 },
+      { id: 'coin_tank', x: 4.0, y: 0.95, z: 20.5 },
+      { id: 'coin_gundam', x: 24.0, y: 1.25, z: -9.0 },
+      { id: 'coin_bridge', x: -20.5, y: 1.25, z: 0.0 },
+      { id: 'coin_apiary', x: -29.0, y: 1.0, z: -10.0 },
+      { id: 'coin_farm', x: -30.0, y: 1.0, z: 10.0 }
+    ];
+    const coinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.95, metalness: 0.85, roughness: 0.2 });
+    coinDefs.forEach((cd) => {
+      if (collectedCoinIds.has(cd.id)) return;
+      const cm = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.12, 12), coinMat);
+      cm.rotation.x = Math.PI * 0.5;
+      cm.position.set(cd.x, cd.y, cd.z);
+      worldGroup.add(cm);
+      ambientAnimators.push({ type: 'coinSpin', mesh: cm, baseY: cd.y });
+      goldenCoins.push({ id: cd.id, x: cd.x, y: cd.y, z: cd.z, mesh: cm, collected: false });
+    });
 
     spawnPlayer(spawnAt[0], spawnAt[1], Math.PI);
     updateContextualHudButtons();
@@ -1820,6 +2072,12 @@ export function createExploreController(ctx) {
       } else if (it.type === 'drone_beacon' || it.type === 'sonar') {
         col = '#22d3ee';
         r = 3.4 + 0.7 * Math.sin(t * 5);
+      } else if (it.gameKey === 'airport') {
+        col = '#7dd3fc';
+        r = 3.8 + 0.5 * Math.sin(t * 4);
+      } else if (it.type === 'parkour_cp') {
+        col = '#4ade80';
+        r = 2.8;
       } else if (it.type === 'reactor_switch') {
         col = '#f87171';
         r = 2.9;
@@ -2090,6 +2348,19 @@ export function createExploreController(ctx) {
     }
     if (target.type === 'minigame' && target.gameKey) {
       launchMiniGame(target.gameKey);
+      return true;
+    }
+    if (target.type === 'parkour_cp' && player) {
+      if (parkourState.checkpoint >= 5 && parkourPlatforms[4]) {
+        const cp = parkourPlatforms[4];
+        player.position.set(cp.x, cp.y, cp.z);
+        vy = 0;
+        grounded = true;
+        playSfx('enter');
+        showToast('🚩 체크포인트 #5로 복귀했습니다!', 'buff', 2200);
+      } else {
+        showToast('🏃 발판 1번부터 올라가 #5 체크포인트를 활성화해 보세요!', 'info', 2400);
+      }
       return true;
     }
     return false;
@@ -2404,8 +2675,8 @@ export function createExploreController(ctx) {
       player.userData.rightArmPivot.rotation.z *= 0.8;
     }
 
-    // 2. 점프, 중력 & 지형 높이 접지 보정
-    const terrainY = getSurfaceHeight(player.position.x, player.position.z);
+    // 2. 점프, 중력 & 지형 높이 접지 보정 (curY 전달로 하늘 점프맵 공중 발판 아래 통과 & 위 착지 지원)
+    const terrainY = getSurfaceHeight(player.position.x, player.position.z, player.position.y);
     const baseFootY = terrainY + (jeepMounted ? 0.32 : 0) + (emoteState && emoteState.type === 'dance' ? Math.abs(Math.sin(t * 10)) * 0.16 : 0);
     if (!grounded) {
       vy -= 22 * dt;
@@ -2415,8 +2686,80 @@ export function createExploreController(ctx) {
         vy = 0;
         grounded = true;
       }
+    } else if (player.position.y > baseFootY + 0.35) {
+      grounded = false;
+      vy = 0;
     } else {
       player.position.y += (baseFootY - player.position.y) * Math.min(1, dt * 16);
+    }
+
+    // 2.5 트램펄린 점프 패드, 하늘 점프맵 체크포인트/완주 & 황금 코인 수집
+    if (floor === 'surface' && !isMiniGameModalOpen()) {
+      // Bounce pads
+      if (now - lastBounceAt > 450 && (grounded || vy <= 0.5)) {
+        for (let i = 0; i < bouncePads.length; i++) {
+          const bp = bouncePads[i];
+          if (player.position.y < 0.8 && Math.hypot(player.position.x - bp.x, player.position.z - bp.z) <= bp.radius) {
+            vy = 13.5;
+            grounded = false;
+            lastBounceAt = now;
+            playSfx('jump');
+            showToast('🎈 점프 패드 발사!', 'buff', 1800);
+            break;
+          }
+        }
+      }
+      // Parkour platform triggers
+      if (grounded && parkourPlatforms.length === 10) {
+        for (let i = 0; i < parkourPlatforms.length; i++) {
+          const p = parkourPlatforms[i];
+          if (Math.abs(player.position.y - p.y) < 0.45 && Math.hypot(player.position.x - p.x, player.position.z - p.z) <= p.w * 0.55) {
+            if (p.idx === 1 && !parkourState.active) {
+              parkourState.active = true;
+              parkourState.startTime = now;
+              parkourState.completed = false;
+            } else if (p.idx === 5 && parkourState.checkpoint < 5) {
+              parkourState.checkpoint = 5;
+              playSfx('blip');
+              showToast('🚩 체크포인트 도달! (#5/10)', 'sonar', 2500);
+            } else if (p.idx === 10 && !parkourState.completed) {
+              parkourState.completed = true;
+              const elapsed = parkourState.active ? ((now - parkourState.startTime) / 1000).toFixed(1) : '0.0';
+              parkourState.active = false;
+              const badge = '🏃 파쿠르 마스터';
+              try { localStorage.setItem('pw_plains_title_v1', badge); } catch (_) {}
+              updatePlayerTitleBadge(badge);
+              playSfx('enter');
+              showToast(`🏆 하늘 점프맵 완주: ${elapsed}초! [${badge}] 칭호 장착!`, 'buff', 4500);
+              window.trackPWEvent?.('parkour_finish', { sec: Number(elapsed) });
+            }
+            break;
+          }
+        }
+      }
+      // Golden coins
+      for (let i = 0; i < goldenCoins.length; i++) {
+        const c = goldenCoins[i];
+        if (c.collected) continue;
+        const d3 = Math.hypot(player.position.x - c.x, (player.position.y + 0.9) - c.y, player.position.z - c.z);
+        if (d3 <= 1.55) {
+          c.collected = true;
+          if (c.mesh?.parent) c.mesh.parent.remove(c.mesh);
+          collectedCoinIds.add(c.id);
+          try { localStorage.setItem('pw_plains_coins_v1', JSON.stringify(Array.from(collectedCoinIds))); } catch (_) {}
+          playSfx('enter');
+          const count = collectedCoinIds.size;
+          if (count >= 10) {
+            const badge = '👑 대평원 탐험왕';
+            try { localStorage.setItem('pw_plains_title_v1', badge); } catch (_) {}
+            updatePlayerTitleBadge(badge);
+            showToast(`👑 황금 코인 10/10 올클리어! [${badge}] 칭호 장착!`, 'buff', 5000);
+            window.trackPWEvent?.('coins_all_collected');
+          } else {
+            showToast(`🪙 황금 코인 ${count}/10 발견!`, 'buff', 2400);
+          }
+        }
+      }
     }
 
     // 3. 카메라 추적 (일반 3인칭 vs UI 숨기기 정면 촬영 모드)
@@ -2632,6 +2975,20 @@ export function createExploreController(ctx) {
         }
       } else if (a.type === 'bobber') {
         a.mesh.position.y = a.baseY + Math.sin(t * 3.2) * 0.05;
+      } else if (a.type === 'runwayLight' && a.mesh.material) {
+        a.mesh.material.emissiveIntensity = 0.3 + 1.1 * (0.5 + 0.5 * Math.sin(t * 5 + a.phase));
+      } else if (a.type === 'radarDish') {
+        a.mesh.rotation.y = t * 1.8;
+      } else if (a.type === 'circlingPlane') {
+        const ang = t * a.speed;
+        const px = a.cx + Math.cos(ang) * a.radius;
+        const pz = a.cz + Math.sin(ang) * a.radius;
+        a.mesh.position.set(px, a.y + Math.sin(t * 0.9) * 0.4, pz);
+        a.mesh.rotation.y = -ang + Math.PI * 0.5;
+        a.mesh.rotation.x = 0.12;
+      } else if (a.type === 'coinSpin') {
+        a.mesh.rotation.z = t * 2.6;
+        a.mesh.position.y = a.baseY + Math.sin(t * 3.0) * 0.14;
       }
     }
 

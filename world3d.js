@@ -104,7 +104,7 @@ async function bootWorld3D() {
       ({ OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm'));
     }
     try {
-      ({ createExploreController } = await import('./explore3d.js?v=20261226_v41'));
+      ({ createExploreController } = await import('./explore3d.js?v=20261226_v42'));
     } catch (e) {
       console.warn('explore3d.js load skipped:', e);
     }

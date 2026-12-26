@@ -50,6 +50,15 @@ const GAME_META = {
     actionLabel: '🌾 빠른 수확! (터치)',
     clearScore: 400,
   },
+  airport: {
+    title: '✈️ 벙커 국제공항 이륙 시퀀스',
+    sub: '연타해 가속 후 녹색 ROTATE! 구간에서 탭해 이륙하세요!',
+    badge: '✈️ 파일럿 에이스',
+    goalLabel: '300m',
+    unit: 'm',
+    actionLabel: '🚀 가속 / ROTATE! (Space)',
+    clearScore: 300,
+  },
 };
 
 let activeSession = null;
@@ -881,6 +890,162 @@ export function openPlainsMiniGame(gameKey, opts = {}) {
         ctx.fillRect(126 + idx * 42, 194, 28, 12);
       });
 
+      session.rafId = requestAnimationFrame(loop);
+    };
+
+    refreshBar();
+    session.rafId = requestAnimationFrame(loop);
+    return;
+  }
+
+  // =========================================================================
+  // 5) HARVEST — 🌾 황금 수확 & 꿀 러시 (3x3 grid pop-up)
+  // =========================================================================
+  if (key === 'airport') {
+    // 6) AIRPORT — ✈️ 벙커 국제공항 이륙 시퀀스 (15s accelerate -> V1/ROTATE!)
+    const { canvas, ctx } = makeCanvas(stage, 360, 225);
+    let timeLeft = 15.0;
+    let speedKt = 0; // 0 .. 310 kt
+    let runwayPct = 0; // 0 .. 1
+    let phase = 'accel'; // accel | rotate | climb
+    let altitude = 0;
+    let pitch = 0;
+    let scrollX = 0;
+    let banner = '연타해서 속도를 올리세요!';
+    let bannerColor = '#7dd3fc';
+
+    const refreshBar = () =>
+      setScoreBar(scoreBar, [
+        ['남은시간', `${Math.max(0, timeLeft).toFixed(1)}s`, '#38bdf8'],
+        ['속도', `${Math.round(speedKt)}kt`, speedKt >= 195 && speedKt <= 265 ? '#4ade80' : '#facc15'],
+        ['활주로', `${Math.round(runwayPct * 100)}%`, runwayPct > 0.8 ? '#f87171' : '#93c5fd'],
+        ['최고', `${bestNow}m`, '#c4b5fd'],
+      ]);
+
+    const handleTakeoffTap = () => {
+      if (phase === 'accel') {
+        speedKt = Math.min(310, speedKt + 24);
+        playSfx('blip');
+        if (speedKt >= 195) {
+          phase = 'rotate';
+          banner = '🟢 V1! ROTATE! 지금 한 번 더 탭!';
+          bannerColor = '#4ade80';
+          if (actionBtn) actionBtn.textContent = '✈️ ROTATE! 기수 들기! (Space)';
+          playSfx('alert');
+        }
+        refreshBar();
+      } else if (phase === 'rotate') {
+        // Sweet spot centered around speed 235kt & runway 0.55..0.88
+        const sweetSpeed = Math.max(0, 1 - Math.abs(speedKt - 235) / 85);
+        const runwayBonus = runwayPct >= 0.45 && runwayPct <= 0.92 ? 1.0 : 0.72;
+        altitude = Math.round(Math.min(500, (190 + sweetSpeed * 280) * runwayBonus + Math.random() * 25));
+        phase = 'climb';
+        banner = altitude >= 300 ? `✈️ 완벽 이륙! 고도 ${altitude}m` : `⚠️ 저고도 이륙! ${altitude}m`;
+        bannerColor = altitude >= 300 ? '#4ade80' : '#facc15';
+        playSfx(altitude >= 300 ? 'enter' : 'lock');
+        setTimer(() => finishRound(altitude, `이륙 고도 ${altitude}m`), 850);
+      }
+    };
+
+    session.onAction = handleTakeoffTap;
+    listen(canvas, 'pointerdown', (e) => {
+      e.preventDefault();
+      handleTakeoffTap();
+    });
+
+    let lastTs = performance.now();
+    const loop = (ts) => {
+      if (session.ended || activeSession !== session) return;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      timeLeft -= dt;
+
+      if (phase === 'accel' || phase === 'rotate') {
+        // Natural gentle drag + runway progression
+        speedKt = Math.max(0, speedKt - dt * 14);
+        runwayPct = Math.min(1, runwayPct + dt * (0.045 + (speedKt / 280) * 0.14));
+        scrollX = (scrollX + dt * (80 + speedKt * 1.4)) % 60;
+        if (phase === 'rotate') {
+          speedKt = Math.min(310, speedKt + dt * 26);
+        }
+        if (runwayPct >= 1) {
+          altitude = Math.round(Math.min(220, speedKt * 0.65));
+          phase = 'climb';
+          banner = '❌ 활주로 끝 도달! 오버런!';
+          bannerColor = '#f87171';
+          playSfx('lock');
+          setTimer(() => finishRound(altitude, `활주로 이탈 · 고도 ${altitude}m`), 700);
+        } else if (timeLeft <= 0) {
+          altitude = Math.round(Math.min(200, speedKt * 0.6));
+          finishRound(altitude, `시간 종료 · 고도 ${altitude}m`);
+          return;
+        }
+      } else if (phase === 'climb') {
+        pitch = Math.min(0.45, pitch + dt * 1.1);
+        scrollX = (scrollX + dt * 260) % 60;
+      }
+
+      // Sky & horizon
+      ctx.fillStyle = '#071426';
+      ctx.fillRect(0, 0, 360, 140);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 140, 360, 85);
+
+      // Runway stripes & edge lights
+      for (let x = -scrollX; x < 380; x += 60) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x, 178, 32, 6);
+        ctx.fillStyle = phase === 'rotate' ? '#4ade80' : '#38bdf8';
+        ctx.fillRect(x + 12, 144, 8, 5);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x + 12, 214, 8, 5);
+      }
+
+      // ROTATE speed gauge
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(28, 16, 304, 18);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(28 + (195 / 310) * 304, 16, ((265 - 195) / 310) * 304, 18);
+      ctx.fillStyle = phase === 'rotate' ? '#4ade80' : '#38bdf8';
+      ctx.fillRect(28, 16, Math.min(1, speedKt / 310) * 304, 18);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(28, 16, 304, 18);
+
+      // Voxel Jet
+      const jetY = phase === 'climb' ? 148 - pitch * 175 : 150;
+      ctx.save();
+      ctx.translate(108, jetY);
+      ctx.rotate(-pitch);
+      // Fuselage
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-34, -10, 66, 16);
+      // Cyan stripe & cockpit
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(-30, -2, 58, 5);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(16, -9, 12, 7);
+      // Tail fin
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(-34, -26, 14, 16);
+      // Wing & engine glow
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-6, 4, 22, 6);
+      if (speedKt > 60) {
+        ctx.fillStyle = speedKt >= 195 ? '#4ade80' : '#f59e0b';
+        ctx.fillRect(-46 - Math.random() * 8, -4, 12, 6);
+      }
+      ctx.restore();
+
+      // Banner
+      ctx.fillStyle = 'rgba(2,6,23,0.72)';
+      ctx.fillRect(36, 46, 288, 30);
+      ctx.fillStyle = bannerColor;
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(banner, 180, 66);
+
+      refreshBar();
       session.rafId = requestAnimationFrame(loop);
     };
 
